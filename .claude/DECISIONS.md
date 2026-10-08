@@ -99,3 +99,20 @@ Reglas:
 - **Fecha:** 2026-10-08 · **Estado:** Firme
 - **Decisión:** se confirma D-016. La maqueta v1 (https://claude.ai/artifact/PtrLeHY6ebYxPrsBNETGRF, con el código fuente en `design/maqueta-v1/`) es la referencia visual y funcional para Finan-006 y el Sprint 1. Gonzalo: "me gusta mucho lo que veo, tiene mucho potencial".
 - **Ajuste:** el segundo miembro del hogar se llama **Ayleen** (no "Pareja") en la maqueta y en los datos de ejemplo.
+
+### D-018 — "Libre después de lo obligatorio" y ritmo por perfil de sobre
+- **Fecha:** 2026-10-08 · **Estado:** Firme
+- **Revisa:** la parte de ritmo y proyección de D-008 (el resto de D-008 sigue vigente).
+- **Contexto (Gonzalo):** un ritmo diario lineal no sirve, porque a principio de mes se paga casi todo. Uno se mueve con lo que queda después de pagar lo obligatorio. También pidió un gráfico de la distribución total que se lea más rápido que las barras.
+- **Decisión:**
+  1. El número principal de la app es **"Libre para el día a día"** = ingresos del período − obligatorios (sobres `fixed`) − ahorro y metas − personales − lo gastado de los sobres variables − los excesos de obligatorios. Los obligatorios **no** participan del ritmo.
+  2. Cada sobre variable tiene un **perfil de ritmo** (`pace_profile`):
+     - `linear`: parejo durante el período.
+     - `front_loaded`: un X% se espera al inicio del período (configurable) y el resto es parejo. Ejemplo: la compra grande del supermercado.
+     - `eventual`: sin ritmo. Solo avisa si se excede, y no se extrapola (se proyecta con su monto asignado completo).
+     - `learned` (futuro): curva aprendida del propio historial del hogar, después de 3 períodos con datos.
+  3. **Esperado(día)** = Σ asignado × perfil(día). La alerta se compara contra eso, no contra días/días_totales.
+  4. **Proyección** por sobre = gastado / esperado_fracción × asignado (los `eventual` aportan su asignado). Proyección total = Σ sobres + excesos.
+  5. Inicio y escritorio muestran un **gráfico de dona "¿Dónde está el sueldo?"** con el total del período dividido en: obligatorio pagado, obligatorio por pagar, ahorro y metas, personales, gastado del día a día, y **libre**.
+- **Alternativas:** ritmo lineal sobre todo el presupuesto (descartado: castiga el inicio de mes); excluir solo los gastos fijos pero mantener lineal el resto (descartado: el supermercado igual se ve mal al inicio).
+- **Referencia:** maqueta v1, pantallas Inicio y Escritorio (versión del 2026-10-08).

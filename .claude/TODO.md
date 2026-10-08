@@ -20,12 +20,14 @@ Objetivo: repo, CI, deploy, PWA instalable, base de datos con aislamiento probad
 | Finan-008 | Migración base: perfiles, hogares, miembros y RLS | backlog |
 | Finan-009 | Tests pgTAP de aislamiento entre hogares en CI | backlog |
 | Finan-010 | Login con Google y magic link | backlog |
+| Finan-011 | Maqueta: libre tras obligatorios, ritmo por perfil, dona | ✅ done (2026-10-08) |
 
 Bloqueos y pendientes de Gonzalo:
 - [x] Reiniciar VS Code y correr `gh auth login` (L-001)
 - [x] Aprobar la maqueta v1 (D-017)
-- [ ] Cuenta en Cloudflare (gratis) y, si se quiere que el agente la opere, autorizar el conector en claude.ai
-- [ ] Cuenta en Supabase (gratis) y proyecto en Google Cloud para OAuth
+- [x] Cuenta en Cloudflare + `wrangler login`
+- [ ] Cuenta en Supabase ✅ · falta `npx supabase@latest login`
+- [ ] GCP: proyecto creado ✅ · falta verificar que no tenga facturación y pasar el ID del proyecto
 
 ---
 
@@ -41,7 +43,9 @@ Bloqueos y pendientes de Gonzalo:
 - Sincronización Realtime entre dispositivos
 
 ### Sprint 2 — Ritmo, reparto y avisos
-- Proyección al cierre por sobre y total (RPC + tests)
+- Perfiles de ritmo por sobre (`linear`, `front_loaded`, `eventual`) y "libre" (D-018)
+- Proyección al cierre por sobre y total (RPC + tests con los casos de la maqueta)
+- Dona "¿Dónde está el sueldo?" en Inicio y Escritorio
 - Modos de reparto igual, proporcional y personalizado; aporte y remanente personal
 - Balance "quién le debe a quién" y settlements
 - Notificaciones push (VAPID, suscripciones, Edge Function `push-dispatch`)
@@ -68,6 +72,7 @@ Bloqueos y pendientes de Gonzalo:
 - Pago de tarjeta como transferencia
 
 ### Backlog sin sprint
+- Perfil de ritmo `learned` (curva aprendida tras 3 períodos de historial)
 - Modo offline (outbox en IndexedDB)
 - Passkeys / Face ID
 - Sign in with Apple (requiere Apple Developer)

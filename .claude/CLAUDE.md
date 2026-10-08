@@ -103,7 +103,9 @@ accounts            id, household_id, owner_id (NULL = compartida), visibility,
                     initial_balance, credit_limit, statement_day, due_day, archived_at
 category_groups     id, household_id, name, kind (fixed|variable|savings|personal), sort
 categories          id, household_id, group_id, name, icon, color, visibility,
-                    owner_id, split_mode_override, archived_at
+                    owner_id, split_mode_override,
+                    pace_profile (linear|front_loaded|eventual|learned), pace_params jsonb,
+                    archived_at                      -- ritmo solo aplica a grupos variable (D-018)
 
 budget_periods      id, household_id, starts_on, ends_on
 period_incomes      id, period_id, user_id, expected_amount, received_amount,
@@ -155,14 +157,18 @@ installment_plans   id, household_id, total_amount, n_installments, installment_
 1. **Login y onboarding:** Google o magic link → `profiles` → crear hogar (owner) o aceptar invitación (`household_invites`) → configurar reglas de pago y cuentas.
 2. **Registrar gasto:** update optimista en TanStack Query → `insert` → Realtime (canal filtrado por `household_id`) → los demás dispositivos invalidan sus queries.
 3. **Período de presupuesto:** cada hogar tiene `cycle_start_day`. Un ingreso que llega dentro de los últimos `income_lookahead_days` del período **financia el siguiente** (sugerido y editable vía `funds_period_id`). "Por asignar" separa lo confirmado de lo esperado.
-4. **Ritmo y proyección (por sobre y total variable):**
+4. **Libre, ritmo y proyección (D-018):**
    ```
-   ritmo_esperado = días_transcurridos / días_del_período
-   proyección     = gastado_variable / días_transcurridos × días_del_período
-                  + fijos_pendientes (recurrentes y cuotas que aún no caen)
-   estado         = over si gastado > asignado; warn si avance > ritmo + umbral; ok en otro caso
+   libre          = ingresos − obligatorios − ahorro − personales − gastado_variable − excesos_obligatorios
+   perfil(d)      = linear: d/D
+                    front_loaded(p, k): d ≤ k ? p·d/k : p + (1−p)·(d−k)/(D−k)   (p=0.4, k=3 por defecto)
+                    eventual: sin ritmo
+   esperado(d)    = Σ_sobres_con_ritmo asignado × perfil(d)
+   estado sobre   = over si gastado > asignado; warn si gastado/asignado > perfil(d) + 0,03; ok en otro caso
+   proyección     = Σ gastado/perfil(d) (con tope inferior en lo gastado) + Σ asignado de eventuales + excesos
    ```
-   Si la proyección supera lo asignado: alerta en la app + push.
+   Los obligatorios no tienen ritmo: se muestran como pagados o por pagar. Si la proyección supera el libre: alerta en la app + push.
+   Inicio muestra además la dona **"¿Dónde está el sueldo?"** (obligatorio pagado / por pagar, ahorro, personales, gastado, libre).
 5. **Reparto:** `split_mode` del hogar (o el override del sobre o la transacción). En modo proporcional se usan los `period_incomes` del período. El redondeo usa **restos mayores** para que la suma cuadre al peso. El balance del período genera `settlements`.
 6. **Tasas:** `pg_cron` diario → Edge Function `fx-sync` → CMF (`/uf`, `/dolar`) → `exchange_rates`. La CMF devuelve los valores como **texto con formato chileno** (`"41.114,54"`); hay que parsearlo. Si la CMF falla, se usa mindicador.cl.
 7. **Ingesta por correo:** filtro de Gmail (etiqueta) → Google Apps Script del usuario (trigger cada 10–15 min) → `POST` a la Edge Function `ingest-email` con el token del usuario → parser por banco → transacción `pending` + categoría sugerida por `merchant_rules` → push "¿Confirmas?". **El correo crudo no se persiste.**
