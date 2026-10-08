@@ -56,6 +56,22 @@ Formato:
 - **Solución:** se separó la línea con un regex y se quitaron las comillas al leer. Se verificó contra la API (200 OK) y contrastándola con una key inválida a propósito (421).
 - **Regla going forward:** (1) antes de agregar líneas a un archivo, asegurar que termine en salto de línea; (2) leer el `.env` con semántica dotenv (quitar comillas) o usar `--env-file` de las herramientas; (3) al validar una key de la CMF, un 421 significa "key inválida".
 
+### L-006 — Un chequeo de secretos que no bloquea no sirve
+- **Fecha:** 2026-10-08
+- **Área:** git / proceso del agente
+- **Síntoma:** antes del commit de Finan-007, el chequeo de patrones de secretos reportó 4 coincidencias, pero el script siguió y commiteó y pusheó igual.
+- **Causa:** el chequeo solo imprimía un conteo; no estaba encadenado para cortar el flujo.
+- **Resultado:** eran falsos positivos (documentación y el literal `'sb_secret_x'` de un test). Se verificó, variable por variable, que ningún valor secreto del `.env` está en el repo.
+- **Regla going forward:** el chequeo de secretos va **antes** y **separado** del commit. Si encuentra algo, se revisa y recién después se commitea. A futuro: hook pre-commit con detección de secretos (por ejemplo gitleaks) y un job de CI equivalente.
+
+### L-007 — `supabase projects api-keys` enmascara la secret key y Node aborta en Windows con `process.exit`
+- **Fecha:** 2026-10-08
+- **Área:** Supabase CLI / scripts Node
+- **Síntoma:** (1) el Auth Admin API respondió 401 con la secret key obtenida del CLI; (2) al terminar, Node abortó con `Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)`.
+- **Causa:** (1) sin `--reveal`, el CLI devuelve las secret keys enmascaradas (`sb_secret_XXXXX•••`); (2) llamar `process.exit()` mientras se cierran sockets de `fetch` dispara un bug de libuv en Windows.
+- **Solución:** usar `--reveal` y mantener la key solo en variables de entorno del proceso (nunca impresa ni en archivos); en scripts, usar `process.exitCode = n` en vez de `process.exit(n)`.
+- **Regla going forward:** igual a la solución. Además, un prefijo visible de la máscara no es una filtración.
+
 ---
 
 ## Observaciones de seguridad (SEC)

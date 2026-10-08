@@ -14,13 +14,134 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      household_members: {
+        Row: {
+          household_id: string
+          joined_at: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          household_id: string
+          joined_at?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          household_id?: string
+          joined_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_members_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      households: {
+        Row: {
+          base_currency: string
+          created_at: string
+          created_by: string | null
+          custom_split: Json | null
+          cycle_start_day: number
+          deleted_at: string | null
+          id: string
+          income_lookahead_days: number
+          name: string
+          split_mode: string
+          updated_at: string
+        }
+        Insert: {
+          base_currency?: string
+          created_at?: string
+          created_by?: string | null
+          custom_split?: Json | null
+          cycle_start_day?: number
+          deleted_at?: string | null
+          id?: string
+          income_lookahead_days?: number
+          name: string
+          split_mode?: string
+          updated_at?: string
+        }
+        Update: {
+          base_currency?: string
+          created_at?: string
+          created_by?: string | null
+          custom_split?: Json | null
+          cycle_start_day?: number
+          deleted_at?: string | null
+          id?: string
+          income_lookahead_days?: number
+          name?: string
+          split_mode?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      create_household: {
+        Args: { p_name: string }
+        Returns: {
+          base_currency: string
+          created_at: string
+          created_by: string | null
+          custom_split: Json | null
+          cycle_start_day: number
+          deleted_at: string | null
+          id: string
+          income_lookahead_days: number
+          name: string
+          split_mode: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "households"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      is_household_member: {
+        Args: { p_household_id: string }
+        Returns: boolean
+      }
+      is_household_owner: { Args: { p_household_id: string }; Returns: boolean }
+      shares_household_with: { Args: { p_user_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

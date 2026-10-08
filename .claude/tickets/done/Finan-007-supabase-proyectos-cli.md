@@ -40,7 +40,7 @@ Crear los proyectos `financia-dev` y `financia-prod` (región São Paulo, la má
 - **Cliente:** `lib/supabase.ts` (cliente único tipado con `Database`) + `lib/supabase-env.ts`, que valida las variables: avisa cuáles faltan, rechaza URLs que no son de Supabase y **rechaza una `sb_secret_` en el frontend**. Tiene 4 tests.
 - **Incidentes:**
   - El `.env` original no terminaba en salto de línea y la primera contraseña quedó pegada a la línea de `CMF_API_KEY`. Se separó y se verificó que la key de la CMF siguiera funcionando (L-005).
-  - Al listar los prefijos de las keys se mostraron 5 caracteres de la secret key de dev; con eso no se puede reconstruir, y se informó a Gonzalo por si quiere rotarla.
+  - Al listar los prefijos de las keys se mostraron 5 caracteres de la secret key de dev. **Corrección (Finan-008):** sin `--reveal`, el CLI devuelve la key enmascarada, así que esos caracteres eran el prefijo público de la máscara. No hubo filtración y no hace falta rotar.
 - **Archivos tocados:** `supabase/config.toml`, `supabase/.gitignore`, `app/package.json`, `app/package-lock.json`, `app/vite.config.ts`, `app/eslint.config.js`, `app/.prettierignore`, `app/src/lib/{supabase,supabase-env,supabase-env.test,database.types}.ts`, `.env.example`, `.claude/{CLAUDE,CONTEXT,TODO,LESSONS}.md`.
 - **Commit:** `chore(Finan-007): proyectos Supabase dev/prod, CLI enlazado y cliente tipado`.
 - **Cómo se verificó:** `projects list` muestra ambos proyectos en `ACTIVE_HEALTHY`; `secrets list` muestra `CMF_API_KEY` en ambos; `GET /auth/v1/health` en dev responde con la publishable key; `npm run db:types` genera los tipos. `typecheck`, `lint`, `format:check`, `test` (9 archivos, 57 tests) y `build` en verde.
