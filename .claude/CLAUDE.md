@@ -84,7 +84,7 @@ Convenciones globales:
 - Fechas contables (`occurred_on`, `starts_on`) son `date` en hora de Chile (`America/Santiago`). Los instantes son `timestamptz`.
 - `visibility`: `shared | private`. Lo `private` lo ve solo su `owner_id`/`created_by`.
 
-### Núcleo (Sprints 0–2)
+### Núcleo (Finan-008 y Finan-013)
 
 ```
 profiles            id (= auth.users.id), display_name, avatar_url
@@ -94,39 +94,45 @@ households          id, name, base_currency='CLP', cycle_start_day (1–28),
 household_members   household_id, user_id, role (owner|member), joined_at
 household_invites   id, household_id, email, token_hash, expires_at, accepted_at
 
-member_pay_rules    household_id, user_id, rule (fixed_day|last_business_day|variable),
-                    day, expected_amount, currency
-holidays            date, name                       -- feriados de Chile (días hábiles)
+member_pay_rules    household_id, user_id (PK compuesta), rule (fixed_day|last_business_day|variable),
+                    day, label, expected_amount, currency
+holidays            date, name, kind (legal|bank)    -- feriados de Chile (días hábiles); global
+exchange_rates      date, currency (USD|CLF), value_clp, source (cmf|mindicador|manual)  PK(date,currency)
 
-accounts            id, household_id, owner_id (NULL = compartida), visibility,
-                    bank, type (debit|credit|cash|savings), name, currency,
-                    initial_balance, credit_limit, statement_day, due_day, archived_at
+accounts            id, household_id, owner_id (titular; NULL = compartida), visibility (reservada:
+                    siempre shared, D-024), bank, type (debit|credit|cash|savings), name, currency,
+                    initial_balance, credit_limit, statement_day, due_day, sort, archived_at
 category_groups     id, household_id, name, kind (fixed|variable|savings|personal), sort
-categories          id, household_id, group_id, name, icon, color, visibility,
-                    owner_id, split_mode_override,
+                    -- un grupo por kind y hogar; se crean solos con el hogar (D-024)
+categories          id, household_id, group_id, name, icon, color (tono de la paleta env-*),
+                    visibility, owner_id, split_mode_override,
                     pace_profile (linear|front_loaded|eventual|learned), pace_params jsonb,
-                    archived_at                      -- ritmo solo aplica a grupos variable (D-018)
+                    sort, archived_at                -- ritmo solo aplica a grupos variable (D-018)
+                    -- privado ⇔ sobre personal; uno por miembro, creado al unirse (D-024)
 
-budget_periods      id, household_id, starts_on, ends_on
-period_incomes      id, period_id, user_id, expected_amount, received_amount,
-                    received_on, transaction_id    -- ingreso esperado vs confirmado
-budget_allocations  period_id, category_id, amount, rollover_mode (none|carry|to_goal)
+budget_periods      id, household_id, starts_on, ends_on   -- solo vía RPC ensure_period
+period_incomes      id, household_id, period_id, user_id, label, expected_amount,
+                    received_amount, received_on, transaction_id   -- esperado vs confirmado
+budget_allocations  household_id, period_id, category_id (PK period+category), amount,
+                    rollover_mode (none|carry|to_goal)   -- los sobres personales no se asignan
 
-transactions        id, household_id, account_id, category_id, created_by, paid_by,
-                    kind (expense|income|transfer), amount, currency, amount_clp, fx_rate,
+transactions        id, household_id, kind (expense|income|transfer), account_id,
+                    transfer_account_id, category_id, created_by (lo fija la DB), paid_by,
+                    amount, currency (CLP|USD), amount_clp (lo calcula la DB), fx_rate,
                     occurred_on, description, merchant, visibility, split_mode_override,
-                    funds_period_id, transfer_account_id,
-                    installment_plan_id, installment_no, statement_id,
-                    source (manual|email|import|recurring), fingerprint,
+                    funds_period_id, source (manual|email|import|recurring), fingerprint,
                     status (pending|confirmed), created_at, updated_at, deleted_at
-recurring_rules     id, household_id, template jsonb, rrule, next_run_on
-settlements         id, household_id, period_id, from_user, to_user, amount, settled_at
+                    -- cuotas/estados de cuenta se agregan en el Sprint 5
+recurring_rules     id, household_id, template jsonb, rrule, next_run_on      (Sprint 3)
+settlements         id, household_id, period_id, from_user, to_user, amount, settled_on, created_by
 ```
 
-### Multimoneda y metas (Sprint 3)
+Integridad (D-023): toda referencia entre tablas de dominio es una FK compuesta `(household_id, …)`; los usuarios se referencian como `(household_id, user_id) → household_members`.
+RPC: `create_household(name)`, `ensure_period(household_id, date)` (crea el período, copia asignaciones del anterior e ingresos esperados de las reglas de pago).
+
+### Metas (Finan-014)
 
 ```
-exchange_rates      date, currency (USD|CLF), value_clp, source (cmf|mindicador)  PK(date,currency)
 goals               id, household_id, name, icon, target_amount, target_currency,
                     target_date, account_id, visibility, owner_id
 goal_contributions  id, goal_id, amount, currency, amount_clp, occurred_on, transaction_id
@@ -186,6 +192,7 @@ installment_plans   id, household_id, total_amount, n_installments, installment_
 - Sistema visual (Finan-006): tokens en el `@theme` de `app/src/styles.css` (fuente única de verdad, con test de contraste AA), fuentes auto-hospedadas y componentes en `app/src/components/ui/` (`Button`, `Card`, `Amount`, `SegmentedControl`, `Chip`, `Icon`, `CategoryIcon`, `ProgressBar`, `DistributionDonut`). Lógica de ritmo en `lib/pace.ts` (D-018). Catálogo en `/dev/ui` (solo en desarrollo).
 - Supabase (Finan-007): proyectos `financia-dev` (`tftxngfkzevgaejtxcte`) y `financia-prod` (`lityigwgckenirueblao`), `supabase/` inicializado y CLI enlazado a dev.
 - Deploy (Finan-004, D-020): `ci.yml` publica `develop` → https://develop.financia-bp3.pages.dev y `main` → https://financia-bp3.pages.dev. Headers de seguridad en `app/public/_headers`. Auth de Supabase versionado en `supabase/config.toml` (Google activo en dev y prod; `[remotes.production]` para los overrides).
+- Núcleo del presupuesto (Finan-013), **aplicado solo en dev**: tasas, feriados 2026–2027, reglas de pago, cuentas, grupos y sobres, períodos (RPC `ensure_period`), ingresos, asignaciones, movimientos (`amount_clp` y reglas de privacidad por trigger) y saldos. `rls-smoke.mjs` cubre estas tablas (47 verificaciones).
 - Migración base (Finan-008), **aplicada en dev y prod**: `profiles`, `households`, `household_members`, helpers `is_household_member` / `is_household_owner` / `shares_household_with`, RPC `create_household`, trigger de perfil. Prueba de humo end-to-end del RLS: `supabase/scripts/rls-smoke.mjs` (solo dev). Cliente tipado en `app/src/lib/supabase.ts`; tipos con `npm run db:types`.
 
 ---

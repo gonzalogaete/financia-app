@@ -80,6 +80,14 @@ Formato:
 - **Solución:** recargarlo desde `.env` por stdin (`$tok | gh secret set NOMBRE -R repo`) y relanzar el job con `gh run rerun <id> --failed`.
 - **Regla going forward:** los secrets los carga el agente desde `.env` por stdin (nunca como argumento ni impresos). Después de cargar uno nuevo, validar con un run real del job que lo usa.
 
+### L-009 — `Set-Content -Encoding utf8` agrega un BOM al mensaje de commit
+- **Fecha:** 2026-10-08
+- **Área:** git / Windows
+- **Síntoma:** el commit `9384dbe` (Finan-012) quedó con un carácter invisible (BOM, U+FEFF) al inicio del asunto.
+- **Causa:** en Windows PowerShell 5.1, `Set-Content -Encoding utf8` y `Out-File -Encoding utf8` escriben UTF-8 **con** BOM, y `git commit -F` lo copia tal cual.
+- **Solución:** no se reescribió la historia (ya estaba pusheado; es cosmético).
+- **Regla going forward:** el archivo del mensaje de commit se escribe con la herramienta Write del agente o con `[IO.File]::WriteAllText(ruta, texto, [Text.UTF8Encoding]::new($false))`. Nunca con `Set-Content`/`Out-File`.
+
 ---
 
 ## Observaciones de seguridad (SEC)

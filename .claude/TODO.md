@@ -11,7 +11,7 @@ Objetivo (D-021): las 6 pantallas de la maqueta funcionando contra la base real 
 | Ticket | Título | Estado |
 |---|---|---|
 | Finan-012 | Replanificación: producto antes que acceso | ✅ done (2026-10-08) |
-| Finan-013 | Migración del núcleo: cuentas, sobres, períodos, ingresos y movimientos | backlog |
+| Finan-013 | Migración del núcleo: cuentas, sobres, períodos, ingresos y movimientos | ✅ done (2026-10-08) · solo dev |
 | Finan-014 | Migración de metas y aportes | backlog |
 | Finan-015 | Sesión de desarrollo y datos semilla de octubre | backlog |
 | Finan-016 | Motor del presupuesto: libre, ritmo, proyección, dona, reparto y balance | backlog |
