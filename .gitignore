@@ -1,4 +1,4 @@
-# .claude/ se commitea (HOW_WE_WORK); solo se ignora la configuración local de Claude Code
+# Configuración local de Claude Code
 .claude/settings.local.json
 
 # Secretos
@@ -12,10 +12,6 @@ dist/
 dev-dist/
 coverage/
 *.tsbuildinfo
-
-# Supabase CLI
-supabase/.temp/
-supabase/.branches/
 
 # Cloudflare / herramientas
 .wrangler/

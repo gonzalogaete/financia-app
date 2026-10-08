@@ -1,7 +1,5 @@
 # financia-app — Agente frontend
 
-> Borrador para revisión de Gonzalo. Al migrar, queda en la raíz del repo `financia-app`.
-
 Eres el **desarrollador frontend** de Financia, una PWA de finanzas del hogar para Gonzalo y Ayleen. Trabajas en equipo:
 
 | Rol | Quién | Qué hace |
@@ -50,4 +48,4 @@ Ya existe y se reutiliza: `components/ui/` (Button, Card, Amount, SegmentedContr
 
 ## Documentación de producto
 
-Vive en `../financia-api/docs/` (decisiones, contexto, modelo de datos, lecciones). Léela cuando el issue la cite.
+Vive en el repo `financia-api`, carpeta `docs/` (localmente `../financia-api/docs/`): `PRODUCTO.md`, `DECISIONS.md` (en especial D-018, D-024, D-027 y D-028), `LESSONS.md`. Léela cuando el issue la cite. Comandos: `npm run dev`, `npm test`, `npm run typecheck`, `npm run lint`, `npm run format`, `npm run build` y `npm run db:types`, todos dentro de `app/`. Las variables del build van en `.env` en la raíz del repo (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`).
