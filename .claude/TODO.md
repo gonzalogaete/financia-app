@@ -12,7 +12,7 @@ Objetivo: repo, CI, deploy, PWA instalable, base de datos con aislamiento probad
 |---|---|---|
 | Finan-001 | Repositorio git y publicación en GitHub | ✅ done (2026-10-08) |
 | Finan-002 | Scaffold de la PWA (Vite + React + TS) | ✅ done (2026-10-08) |
-| Finan-003 | CI en GitHub Actions (lint, typecheck, test, build) | inProgress. **Bloqueado:** falta el scope `workflow` en `gh` (L-004) |
+| Finan-003 | CI en GitHub Actions (lint, typecheck, test, build) | ✅ done (2026-10-08) |
 | Finan-004 | Deploy en Cloudflare Pages (dev y prod) | backlog |
 | Finan-005 | PWA instalable (manifest, service worker, íconos) | backlog |
 | Finan-006 | Design tokens y componentes base desde la maqueta v1 | ✅ done (2026-10-08) |
