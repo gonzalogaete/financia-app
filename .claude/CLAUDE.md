@@ -27,7 +27,7 @@ Nombre provisorio: "Financia" (puede cambiar). Prefijo de tickets: `Finan-NNN`.
 | Capa | Elección | Decisión |
 |---|---|---|
 | Plataforma | **PWA**, una sola app web instalable en iPhone, Android y Windows | D-001 |
-| Frontend | Vite + React 18 + TypeScript (strict) | D-002 |
+| Frontend | Vite 8 + React 19 + TypeScript 6 (strict) | D-002, D-019 |
 | UI | Tailwind CSS + Radix UI (vía shadcn/ui) + Framer Motion | D-002 |
 | Datos en cliente | TanStack Query + TanStack Router | D-002 |
 | Formularios | react-hook-form + zod | D-002 |
@@ -182,7 +182,7 @@ installment_plans   id, household_id, total_amount, n_installments, installment_
 - Sistema de trabajo en `.claude/`.
 - **Maqueta v1** (6 pantallas: inicio, agregar gasto, presupuesto y reparto, movimientos, metas y escritorio): https://claude.ai/artifact/PtrLeHY6ebYxPrsBNETGRF. Es la referencia visual hasta que existan los design tokens en código (Finan-006).
 - API key de la CMF en `financia/.env` (`CMF_API_KEY`), verificada el 2026-10-07.
-- Todavía no hay código de la aplicación.
+- Base de la PWA en `app/` (Finan-002): router con TanStack Router (código, sin generación de archivos), TanStack Query, `lib/money.ts` con `formatMoney` y tests. Todavía no hay estilos ni componentes visuales.
 
 ---
 

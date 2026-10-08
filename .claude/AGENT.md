@@ -74,6 +74,7 @@ Instrucciones concretas para el agente que trabaja en Financia. Se lee antes de 
 
 ## 5. Sistema de tickets (obligatorio)
 
+- Commits en Windows: siempre `git commit -F <archivo>` (ver L-003).
 - Prefijo: `Finan-NNN`, correlativo. Para saber el próximo, se revisa el número más alto entre todas las carpetas de `tickets/`.
 - Archivo: `tickets/<estado>/Finan-NNN-slug-corto.md`, a partir de `_TEMPLATE.md`.
 - Flujo: `backlog/ → inProgress/ → done/` (o `discarded/` con razón). Nunca se borra un ticket.
@@ -90,16 +91,24 @@ Instrucciones concretas para el agente que trabaja en Financia. Se lee antes de 
 
 ---
 
-## 7. Cómo correr el proyecto (se completa en Finan-002 y Finan-007)
+## 7. Cómo correr el proyecto
+
+Requiere Node 24 (`app/.nvmrc`).
 
 ```powershell
 cd app
 npm install
-npm run dev        # http://localhost:5173
-npm run test
-npm run lint
-npm run typecheck
+npm run dev           # http://localhost:5173
+npm run test          # Vitest, una pasada (test:watch para modo observador)
+npm run typecheck     # tsc --noEmit
+npm run lint          # ESLint 10 (flat config)
+npm run format        # Prettier (format:check para CI)
+npm run build         # typecheck + vite build → app/dist
 ```
+
+Antes de cada commit deben pasar: `typecheck`, `lint`, `format:check`, `test` y `build`.
+
+Estilo de código: Prettier sin punto y coma, comillas simples, 100 columnas. Alias `@/` → `app/src/`.
 
 Supabase: se trabaja contra el proyecto **dev** remoto (`npx supabase link --project-ref <ref>`). Docker Desktop es opcional para `npx supabase start` (stack local).
 

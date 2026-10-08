@@ -32,6 +32,14 @@ Formato:
 - **Solución:** se recuperó el contenido original desde el historial local de VS Code (`%APPDATA%\Code\User\History`) y se fusionó con el nuevo.
 - **Regla going forward:** antes de crear archivos en la raíz o en carpetas con dotfiles, listar con `Get-ChildItem -Force` (o `ls -la`). Si el archivo existe, leerlo y fusionar, nunca reemplazar.
 
+### L-003 — Mensajes de commit con comillas dobles se rompen en PowerShell 5.1
+- **Fecha:** 2026-10-08
+- **Área:** git / Windows
+- **Síntoma:** `git commit -m @'…'@` con comillas dobles dentro del texto dio `error: pathspec 'para' did not match any file(s)` y el commit no se hizo.
+- **Causa:** Windows PowerShell 5.1 no escapa las comillas dobles internas al pasar argumentos a ejecutables nativos, así que git recibe el mensaje partido en varios argumentos.
+- **Solución:** escribir el mensaje en un archivo temporal (en el scratchpad) y usar `git commit -F <archivo>`.
+- **Regla going forward:** en este entorno, los commits siempre se hacen con `git commit -F`. Nunca con `-m` si el mensaje tiene comillas.
+
 ---
 
 ## Observaciones de seguridad (SEC)

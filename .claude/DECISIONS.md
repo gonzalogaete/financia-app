@@ -116,3 +116,10 @@ Reglas:
   5. Inicio y escritorio muestran un **gráfico de dona "¿Dónde está el sueldo?"** con el total del período dividido en: obligatorio pagado, obligatorio por pagar, ahorro y metas, personales, gastado del día a día, y **libre**.
 - **Alternativas:** ritmo lineal sobre todo el presupuesto (descartado: castiga el inicio de mes); excluir solo los gastos fijos pero mantener lineal el resto (descartado: el supermercado igual se ve mal al inicio).
 - **Referencia:** maqueta v1, pantallas Inicio y Escritorio (versión del 2026-10-08).
+
+### D-019 — React 19 en lugar de React 18; versiones base de las herramientas
+- **Fecha:** 2026-10-08 · **Estado:** Firme
+- **Revisa:** la versión de React indicada en D-002 (el resto de D-002 sigue vigente).
+- **Decisión:** React 19 (versión estable actual). Herramientas al crear el proyecto (Finan-002): Vite 8, TypeScript 6, Vitest 5, ESLint 10 (flat config con `defineConfig`), TanStack Router 1 y TanStack Query 5. Node 24 LTS (`.nvmrc`).
+- **Razón:** "React 18" en D-002 fue un descuido. Para un proyecto nuevo en octubre de 2026, React 19 es lo estable y todo el stack lo soporta.
+- **Nota:** TypeScript 6 deja obsoleto `baseUrl`, así que el alias `@/` se define solo con `paths`.

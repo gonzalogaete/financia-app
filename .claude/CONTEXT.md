@@ -46,8 +46,8 @@ Las tarjetas de crédito todavía no existen: el Sprint 5 se activa cuando las t
 |---|---|---|---|
 | **API CMF** (`api.cmfchile.cl`) | UF y dólar diarios | Key obtenida y **verificada el 2026-10-07** (UF $41.114,54 · USD $967,79) | Devuelve los valores como texto con formato chileno (`"41.114,54"`). La UF se publica por adelantado hasta el día 9 del mes siguiente. |
 | mindicador.cl | Respaldo de tasas | Sin configurar | Gratis, sin key |
-| Supabase | Backend completo | Cuenta creada (2026-10-08), plan Free. CLI **sin login** todavía | En el plan gratis los proyectos se **pausan tras 7 días sin uso**: dev puede pausarse, prod se usa a diario |
-| Google Cloud (OAuth) | Login con Google | Proyecto creado (2026-10-08). **Regla: sin facturación vinculada** (por verificar que no la tenga). ID del proyecto y cliente OAuth pendientes | Gratis. Los scopes básicos (`openid email profile`) no requieren verificación de Google |
+| Supabase | Backend completo | Cuenta creada y CLI con sesión (2026-10-08). **Falta crear la organización** (plan Free) | En el plan gratis los proyectos se **pausan tras 7 días sin uso**: dev puede pausarse, prod se usa a diario |
+| Google Cloud (OAuth) | Login con Google | Proyecto `financia-data-lake` (2026-10-08). La consola avisa "cuenta de facturación vencida o sin pago válido": **hay que desvincular la facturación del proyecto** (regla de costo cero). Cliente OAuth pendiente | Gratis. Los scopes básicos (`openid email profile`) no requieren verificación de Google |
 | Gmail + Apps Script | Ingesta de correos de compra | Por diseñar | Gratis. Cada usuario instala el script en su cuenta. **Pendiente: confirmar que los 3 bancos envían un correo por compra** y conseguir ejemplos con datos tapados |
 | Cloudflare Pages | Hosting de la PWA | Cuenta creada (2026-10-08); `wrangler` con sesión iniciada. Proyecto Pages pendiente | El conector de Cloudflare de Claude requiere autorización en claude.ai si se quiere que el agente lo opere |
 | GitHub | Repositorio | Pendiente de `gh auth login` | Cuenta personal de Gonzalo, repo privado |

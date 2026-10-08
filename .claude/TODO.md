@@ -11,7 +11,7 @@ Objetivo: repo, CI, deploy, PWA instalable, base de datos con aislamiento probad
 | Ticket | Título | Estado |
 |---|---|---|
 | Finan-001 | Repositorio git y publicación en GitHub | ✅ done (2026-10-08) |
-| Finan-002 | Scaffold de la PWA (Vite + React + TS) | backlog |
+| Finan-002 | Scaffold de la PWA (Vite + React + TS) | ✅ done (2026-10-08) |
 | Finan-003 | CI en GitHub Actions (lint, typecheck, test, build) | backlog |
 | Finan-004 | Deploy en Cloudflare Pages (dev y prod) | backlog |
 | Finan-005 | PWA instalable (manifest, service worker, íconos) | backlog |
@@ -26,8 +26,8 @@ Bloqueos y pendientes de Gonzalo:
 - [x] Reiniciar VS Code y correr `gh auth login` (L-001)
 - [x] Aprobar la maqueta v1 (D-017)
 - [x] Cuenta en Cloudflare + `wrangler login`
-- [ ] Cuenta en Supabase ✅ · falta `npx supabase@latest login`
-- [ ] GCP: proyecto creado ✅ · falta verificar que no tenga facturación y pasar el ID del proyecto
+- [ ] Supabase: cuenta ✅ · CLI con sesión ✅ · **falta crear la organización (plan Free) en el dashboard**
+- [ ] GCP (`financia-data-lake`): el aviso de "cuenta de facturación vencida" indica que hay una cuenta de facturación (sin pago válido). Falta **desvincularla del proyecto** (Inhabilitar facturación)
 
 ---
 

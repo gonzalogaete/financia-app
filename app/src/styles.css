@@ -1,0 +1,11 @@
+/* Estilos mínimos hasta Finan-006 (Tailwind + design tokens). */
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #1b1530;
+  background: #f4f2fa;
+}
+
+body {
+  margin: 0;
+}
