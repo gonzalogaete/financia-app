@@ -37,3 +37,45 @@ jobs:
       - run: npm run format:check
       - run: npm run test
       - run: npm run build
+
+  # Finan-004 / D-013: develop → preview (dev), main → producción. Solo en push y si "app" pasó.
+  # Las variables VITE_* son públicas por diseño (URL + publishable key); la protección es RLS.
+  deploy:
+    name: Deploy a Cloudflare Pages (${{ github.ref_name }})
+    needs: app
+    if: github.event_name == 'push' && (github.ref_name == 'develop' || github.ref_name == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      deployments: write
+    concurrency:
+      group: deploy-${{ github.ref_name }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: app/.nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ github.ref_name == 'main' && vars.SUPABASE_URL_PROD || vars.SUPABASE_URL_DEV }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ github.ref_name == 'main' && vars.SUPABASE_PUBLISHABLE_KEY_PROD || vars.SUPABASE_PUBLISHABLE_KEY_DEV }}
+
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: app
+          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }} --branch=${{ github.ref_name }} --commit-hash=${{ github.sha }}

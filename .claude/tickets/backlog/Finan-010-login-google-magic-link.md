@@ -16,8 +16,8 @@ Pantalla de login con "Continuar con Google" y "Enviarme un enlace por correo", 
 
 ## Criterios de aceptación
 
-- [ ] Proyecto en GCP con pantalla de consentimiento (scopes `openid email profile`) y cliente OAuth web; redirect URIs de Supabase dev y prod
-- [ ] Proveedor Google activo en Supabase dev
+- [x] Proyecto en GCP con pantalla de consentimiento (scopes `openid email profile`) y cliente OAuth web; redirect URIs de Supabase dev y prod — *hecho por Gonzalo el 2026-10-08*
+- [x] Proveedor Google activo en Supabase dev **y prod** — *adelantado en Finan-004 vía `config push` (D-020)*
 - [ ] Magic link funcionando, con plantilla de correo en español
 - [ ] Rutas protegidas: sin sesión → `/login`
 - [ ] Sin hogar → pantalla "Crea tu hogar" → queda como owner

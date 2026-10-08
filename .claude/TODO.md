@@ -13,11 +13,11 @@ Objetivo: repo, CI, deploy, PWA instalable, base de datos con aislamiento probad
 | Finan-001 | Repositorio git y publicación en GitHub | ✅ done (2026-10-08) |
 | Finan-002 | Scaffold de la PWA (Vite + React + TS) | ✅ done (2026-10-08) |
 | Finan-003 | CI en GitHub Actions (lint, typecheck, test, build) | ✅ done (2026-10-08) |
-| Finan-004 | Deploy en Cloudflare Pages (dev y prod) | backlog |
+| Finan-004 | Deploy en Cloudflare Pages (dev y prod) | ✅ done (2026-10-08) · dev: develop.financia-bp3.pages.dev |
 | Finan-005 | PWA instalable (manifest, service worker, íconos) | backlog |
 | Finan-006 | Design tokens y componentes base desde la maqueta v1 | ✅ done (2026-10-08) |
 | Finan-007 | Proyectos Supabase dev/prod + CLI + tipos generados | ✅ done (2026-10-08) |
-| Finan-008 | Migración base: perfiles, hogares, miembros y RLS | ✅ done (2026-10-08) · aplicada en dev; **prod pendiente de confirmación** |
+| Finan-008 | Migración base: perfiles, hogares, miembros y RLS | ✅ done (2026-10-08) · aplicada en dev y prod |
 | Finan-009 | Tests pgTAP de aislamiento entre hogares en CI | backlog |
 | Finan-010 | Login con Google y magic link | backlog |
 | Finan-011 | Maqueta: libre tras obligatorios, ritmo por perfil, dona | ✅ done (2026-10-08) |

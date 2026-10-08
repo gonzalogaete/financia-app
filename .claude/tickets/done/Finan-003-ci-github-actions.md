@@ -36,4 +36,4 @@ Workflow `ci.yml` que en cada push y PR a `develop` y `main` instala dependencia
 - **Dato útil:** `npm ci` en Linux funciona con el `package-lock.json` generado en Windows (incluye los binarios opcionales de rolldown/Vite 8).
 - **Archivos tocados:** `.github/workflows/ci.yml`, `.claude/TODO.md`.
 - **Commit:** `chore(Finan-003): CI en GitHub Actions para la app`.
-- **Cómo se verificó:** los runs de arriba, más el run del push de este commit a `develop` en verde (ver TODO.md).
+- **Cómo se verificó:** los runs de arriba, más el run `37727928878` del push de este commit a `develop` (`8502303`): **success** en los 6 pasos.

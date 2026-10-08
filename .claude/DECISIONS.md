@@ -123,3 +123,13 @@ Reglas:
 - **Decisión:** React 19 (versión estable actual). Herramientas al crear el proyecto (Finan-002): Vite 8, TypeScript 6, Vitest 5, ESLint 10 (flat config con `defineConfig`), TanStack Router 1 y TanStack Query 5. Node 24 LTS (`.nvmrc`).
 - **Razón:** "React 18" en D-002 fue un descuido. Para un proyecto nuevo en octubre de 2026, React 19 es lo estable y todo el stack lo soporta.
 - **Nota:** TypeScript 6 deja obsoleto `baseUrl`, así que el alias `@/` se define solo con `paths`.
+
+### D-020 — Deploy de Pages desde GitHub Actions (wrangler) y config de Auth versionada
+- **Fecha:** 2026-10-08 · **Estado:** Firme
+- **Revisa:** el mecanismo de deploy de D-013 (Cloudflare Pages sigue siendo el hosting).
+- **Decisión:**
+  1. El proyecto de Pages `financia` (subdominio `financia-bp3.pages.dev`, porque `financia` ya estaba tomado) es de tipo *Direct Upload*. El job `deploy` de `ci.yml` construye y publica con `wrangler pages deploy`, solo si el job `app` pasó: `develop` → `develop.financia-bp3.pages.dev` (Supabase dev) y `main` → `financia-bp3.pages.dev` (Supabase prod).
+  2. Las variables públicas del build (`SUPABASE_URL_*`, `SUPABASE_PUBLISHABLE_KEY_*`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_PAGES_PROJECT`) son **variables** de GitHub Actions. El único **secret** es `CLOUDFLARE_API_TOKEN`.
+  3. La configuración de Auth de Supabase vive en `supabase/config.toml` y se aplica con `supabase config push`: la base es dev y `[remotes.production]` define los overrides de prod. Los secretos se leen con `env(...)` desde `financia/.env`. **Siempre se revisa `config diff` antes de un push**, porque el push compara toda la sección y puede debilitar valores remotos.
+- **Alternativas:** integración Git nativa de Cloudflare (descartada: no se puede usar con un proyecto creado por API, y deja el build fuera del CI); configurar Auth a mano en el dashboard (descartado: no queda versionado y no es reproducible).
+- **Razón:** un solo pipeline versionado, en el que nada se publica si los tests fallan, y una configuración de Auth reproducible para ambos entornos.

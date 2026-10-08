@@ -185,7 +185,8 @@ installment_plans   id, household_id, total_amount, n_installments, installment_
 - Base de la PWA en `app/` (Finan-002): router con TanStack Router (código, sin generación de archivos), TanStack Query, `lib/money.ts` con `formatMoney` y tests.
 - Sistema visual (Finan-006): tokens en el `@theme` de `app/src/styles.css` (fuente única de verdad, con test de contraste AA), fuentes auto-hospedadas y componentes en `app/src/components/ui/` (`Button`, `Card`, `Amount`, `SegmentedControl`, `Chip`, `Icon`, `CategoryIcon`, `ProgressBar`, `DistributionDonut`). Lógica de ritmo en `lib/pace.ts` (D-018). Catálogo en `/dev/ui` (solo en desarrollo).
 - Supabase (Finan-007): proyectos `financia-dev` (`tftxngfkzevgaejtxcte`) y `financia-prod` (`lityigwgckenirueblao`), `supabase/` inicializado y CLI enlazado a dev.
-- Migración base (Finan-008), **aplicada solo en dev**: `profiles`, `households`, `household_members`, helpers `is_household_member` / `is_household_owner` / `shares_household_with`, RPC `create_household`, trigger de perfil. Prueba de humo end-to-end del RLS: `supabase/scripts/rls-smoke.mjs` (solo dev). Cliente tipado en `app/src/lib/supabase.ts`; tipos con `npm run db:types`.
+- Deploy (Finan-004, D-020): `ci.yml` publica `develop` → https://develop.financia-bp3.pages.dev y `main` → https://financia-bp3.pages.dev. Headers de seguridad en `app/public/_headers`. Auth de Supabase versionado en `supabase/config.toml` (Google activo en dev y prod; `[remotes.production]` para los overrides).
+- Migración base (Finan-008), **aplicada en dev y prod**: `profiles`, `households`, `household_members`, helpers `is_household_member` / `is_household_owner` / `shares_household_with`, RPC `create_household`, trigger de perfil. Prueba de humo end-to-end del RLS: `supabase/scripts/rls-smoke.mjs` (solo dev). Cliente tipado en `app/src/lib/supabase.ts`; tipos con `npm run db:types`.
 
 ---
 
