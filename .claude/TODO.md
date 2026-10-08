@@ -16,7 +16,7 @@ Objetivo: repo, CI, deploy, PWA instalable, base de datos con aislamiento probad
 | Finan-004 | Deploy en Cloudflare Pages (dev y prod) | backlog |
 | Finan-005 | PWA instalable (manifest, service worker, íconos) | backlog |
 | Finan-006 | Design tokens y componentes base desde la maqueta v1 | ✅ done (2026-10-08) |
-| Finan-007 | Proyectos Supabase dev/prod + CLI + tipos generados | backlog |
+| Finan-007 | Proyectos Supabase dev/prod + CLI + tipos generados | ✅ done (2026-10-08) |
 | Finan-008 | Migración base: perfiles, hogares, miembros y RLS | backlog |
 | Finan-009 | Tests pgTAP de aislamiento entre hogares en CI | backlog |
 | Finan-010 | Login con Google y magic link | backlog |

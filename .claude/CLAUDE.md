@@ -184,6 +184,7 @@ installment_plans   id, household_id, total_amount, n_installments, installment_
 - API key de la CMF en `financia/.env` (`CMF_API_KEY`), verificada el 2026-10-07.
 - Base de la PWA en `app/` (Finan-002): router con TanStack Router (código, sin generación de archivos), TanStack Query, `lib/money.ts` con `formatMoney` y tests.
 - Sistema visual (Finan-006): tokens en el `@theme` de `app/src/styles.css` (fuente única de verdad, con test de contraste AA), fuentes auto-hospedadas y componentes en `app/src/components/ui/` (`Button`, `Card`, `Amount`, `SegmentedControl`, `Chip`, `Icon`, `CategoryIcon`, `ProgressBar`, `DistributionDonut`). Lógica de ritmo en `lib/pace.ts` (D-018). Catálogo en `/dev/ui` (solo en desarrollo).
+- Supabase (Finan-007): proyectos `financia-dev` (`tftxngfkzevgaejtxcte`) y `financia-prod` (`lityigwgckenirueblao`), ambos vacíos. `supabase/` inicializado y CLI enlazado a dev. Cliente tipado en `app/src/lib/supabase.ts`; tipos con `npm run db:types`.
 
 ---
 
@@ -198,7 +199,8 @@ Archivo `financia/.env` (local, **nunca** en git). La plantilla está en `.env.e
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Frontend | Pública por diseño (antes "anon key"); la protección real es RLS |
 | `SUPABASE_SECRET_KEY` | Edge Functions y CI | **Nunca** en el frontend (antes "service_role") |
 | `SUPABASE_ACCESS_TOKEN` | CI (Supabase CLI) | Secret de GitHub |
-| `SUPABASE_PROJECT_REF_DEV` / `_PROD` | CI | |
+| `SUPABASE_PROJECT_REF_DEV` / `_PROD` | CI, scripts | No son secretos |
+| `SUPABASE_DB_PASSWORD_DEV` / `_PROD` | Local (`supabase link`, `db push`) | Solo en `.env`, nunca en CI salvo como secret |
 | `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` | Panel de Supabase Auth | Cliente OAuth de GCP |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Push (frontend: solo la pública) | |
 

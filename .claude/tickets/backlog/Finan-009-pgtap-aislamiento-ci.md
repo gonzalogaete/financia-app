@@ -21,6 +21,7 @@ Suite pgTAP que prueba el aislamiento entre hogares y que corre en CI contra un 
 - [ ] Un usuario sin hogar no ve ningún hogar
 - [ ] Test guardián: todas las tablas de `public` tienen `relrowsecurity = true`
 - [ ] Job `db-tests` en `ci.yml`, en verde
+- [ ] Secrets de GitHub `SUPABASE_ACCESS_TOKEN` (token dedicado a CI, creado por Gonzalo en el dashboard), `SUPABASE_PROJECT_REF_DEV` y `SUPABASE_PROJECT_REF_PROD` (viene de Finan-007)
 - [ ] AGENT.md documenta cómo correr los tests localmente
 
 ## Notas técnicas

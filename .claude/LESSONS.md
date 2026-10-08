@@ -48,6 +48,14 @@ Formato:
 - **Solución:** Gonzalo ejecuta `gh auth refresh -h github.com -s workflow`.
 - **Regla going forward:** (1) nunca silenciar la salida de `git push`, y verificar con `git ls-remote` después de pushear; (2) en un equipo nuevo, hacer el login con `gh auth login -s workflow`.
 
+### L-005 — `.env` sin salto de línea final y con valores entre comillas
+- **Fecha:** 2026-10-08
+- **Área:** configuración local / scripts
+- **Síntoma:** (1) al agregar `SUPABASE_DB_PASSWORD_DEV` con `Add-Content`, la variable quedó pegada al final de la línea `CMF_API_KEY=…`; (2) después, la API de la CMF respondía HTTP 421 al usar la key leída del `.env`.
+- **Causa:** (1) el `.env` original no terminaba en `\n`; (2) el valor estaba entre comillas dobles (`CMF_API_KEY="…"`) y el script no las quitaba. La CMF responde **421** ante una key inválida, lo que despistaba (parecía un error del servidor).
+- **Solución:** se separó la línea con un regex y se quitaron las comillas al leer. Se verificó contra la API (200 OK) y contrastándola con una key inválida a propósito (421).
+- **Regla going forward:** (1) antes de agregar líneas a un archivo, asegurar que termine en salto de línea; (2) leer el `.env` con semántica dotenv (quitar comillas) o usar `--env-file` de las herramientas; (3) al validar una key de la CMF, un 421 significa "key inválida".
+
 ---
 
 ## Observaciones de seguridad (SEC)

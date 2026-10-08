@@ -21,10 +21,12 @@ Conectar el repo a Cloudflare Pages: `main` → producción y `develop` → prev
 - [ ] El deploy de `main` existe, pero **no se promueve nada a prod sin confirmación de Gonzalo**
 - [ ] Fallback de SPA configurado (`_redirects` o equivalente) para que las rutas profundas no den 404
 - [ ] URLs anotadas en CONTEXT.md (Entornos)
+- [ ] Variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en el build: dev → `financia-dev`, prod → `financia-prod` (viene de Finan-007)
 
 ## Notas técnicas
 
 - D-013. La integración Git nativa de Cloudflare no requiere API token en GitHub.
+- **Ojo (2026-10-08):** un proyecto de Pages creado con `wrangler` (Direct Upload) no se puede conectar después a la integración Git. Opción recomendada: deploy desde GitHub Actions con `wrangler pages deploy` + secrets `CLOUDFLARE_API_TOKEN` (permiso *Pages: Edit*) y `CLOUDFLARE_ACCOUNT_ID`. Requiere también el scope `workflow` de `gh` (L-004).
 - Si se quiere que el agente opere Cloudflare, Gonzalo debe autorizar el conector en claude.ai.
 - Headers de seguridad básicos (`_headers`): CSP, `X-Content-Type-Options` y `Referrer-Policy`.
 

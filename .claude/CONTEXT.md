@@ -44,9 +44,9 @@ Las tarjetas de crédito todavía no existen: el Sprint 5 se activa cuando las t
 
 | Sistema | Uso | Estado | Particularidades |
 |---|---|---|---|
-| **API CMF** (`api.cmfchile.cl`) | UF y dólar diarios | Key obtenida y **verificada el 2026-10-07** (UF $41.114,54 · USD $967,79) | Devuelve los valores como texto con formato chileno (`"41.114,54"`). La UF se publica por adelantado hasta el día 9 del mes siguiente. |
+| **API CMF** (`api.cmfchile.cl`) | UF y dólar diarios | Key obtenida y **verificada el 2026-10-07** (UF $41.114,54 · USD $967,79) | Devuelve los valores como texto con formato chileno (`"41.114,54"`). La UF se publica por adelantado hasta el día 9 del mes siguiente. **Una key inválida responde HTTP 421** (no 401). |
 | mindicador.cl | Respaldo de tasas | Sin configurar | Gratis, sin key |
-| Supabase | Backend completo | Cuenta, organización (plan Free) y CLI con sesión (2026-10-08). Proyectos dev/prod pendientes (Finan-007) | En el plan gratis los proyectos se **pausan tras 7 días sin uso**: dev puede pausarse, prod se usa a diario |
+| Supabase | Backend completo | Org "gonzalogaete dev" (Free). Proyectos `financia-dev` (`tftxngfkzevgaejtxcte`) y `financia-prod` (`lityigwgckenirueblao`) en `sa-east-1`, Postgres 17. `CMF_API_KEY` cargada como secret en ambos. Se usan las keys nuevas (publishable/secret) | En el plan gratis los proyectos se **pausan tras 7 días sin uso**: dev puede pausarse, prod se usa a diario |
 | Google Cloud (OAuth) | Login con Google | Proyecto `financia-data-lake` (el nombre es solo por costumbre; se usa **únicamente para el login**). Facturación **desvinculada** y saldo en $0, confirmado por Gonzalo el 2026-10-08. Cliente OAuth pendiente | Gratis. Los scopes básicos (`openid email profile`) no requieren verificación de Google |
 | Gmail + Apps Script | Ingesta de correos de compra | Por diseñar | Gratis. Cada usuario instala el script en su cuenta. **Pendiente: confirmar que los 3 bancos envían un correo por compra** y conseguir ejemplos con datos tapados |
 | Cloudflare Pages | Hosting de la PWA | Cuenta creada (2026-10-08); `wrangler` con sesión iniciada. Proyecto Pages pendiente | El conector de Cloudflare de Claude requiere autorización en claude.ai si se quiere que el agente lo opere |
@@ -56,10 +56,10 @@ Las tarjetas de crédito todavía no existen: el Sprint 5 se activa cuando las t
 
 | Entorno | Rama | Supabase | URL |
 |---|---|---|---|
-| dev | `develop` | `financia-dev` | por definir (preview de Pages) |
-| prod | `main` | `financia-prod` | por definir |
+| dev | `develop` | `financia-dev` · https://tftxngfkzevgaejtxcte.supabase.co | por definir (preview de Pages) |
+| prod | `main` | `financia-prod` · https://lityigwgckenirueblao.supabase.co | por definir |
 
-Todavía no hay nada desplegado.
+Bases de datos creadas y vacías. Todavía no hay frontend desplegado.
 
 ## Privacidad
 
