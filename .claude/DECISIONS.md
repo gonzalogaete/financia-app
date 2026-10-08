@@ -133,3 +133,41 @@ Reglas:
   3. La configuración de Auth de Supabase vive en `supabase/config.toml` y se aplica con `supabase config push`: la base es dev y `[remotes.production]` define los overrides de prod. Los secretos se leen con `env(...)` desde `financia/.env`. **Siempre se revisa `config diff` antes de un push**, porque el push compara toda la sección y puede debilitar valores remotos.
 - **Alternativas:** integración Git nativa de Cloudflare (descartada: no se puede usar con un proyecto creado por API, y deja el build fuera del CI); configurar Auth a mano en el dashboard (descartado: no queda versionado y no es reproducible).
 - **Razón:** un solo pipeline versionado, en el que nada se publica si los tests fallan, y una configuración de Auth reproducible para ambos entornos.
+
+### D-021 — Producto antes que acceso; sesión de desarrollo temporal
+- **Fecha:** 2026-10-08 · **Estado:** Firme
+- **Revisa:** el orden del Sprint 0 en TODO.md (D-005 sigue vigente: el login definitivo será Google + magic link).
+- **Contexto (Gonzalo):** "lo que me importa más que el login es que construyas lo que maqueteamos, y que la aplicación esté funcionable, escalable, el backend armado… el login y deploy deberían ser lo último".
+- **Decisión:**
+  1. El Sprint 1 pasa a ser **"Producto según la maqueta"**: modelo de datos completo del núcleo, motor del presupuesto y las 6 pantallas funcionando contra Supabase dev. El login (Finan-010), la PWA instalable (Finan-005) y pgTAP en CI (Finan-009) pasan al **Sprint 2 "Acceso y cierre"**, junto con las invitaciones.
+  2. Mientras tanto, la app usa una **sesión de desarrollo**: usuarios de prueba (`Gonzalo (dev)` y `Ayleen (dev)`) creados por script en `financia-dev`, con contraseña. En `npm run dev` la app inicia sesión sola con `VITE_DEV_LOGIN_EMAIL` / `VITE_DEV_LOGIN_PASSWORD` del `.env`. En el deploy de `develop` se muestra un formulario mínimo "Acceso de desarrollo" (correo y contraseña).
+  3. Todo el desarrollo pasa por **la misma RLS que producción**: no hay atajos con la secret key en el frontend.
+  4. Producción no recibe deploy de la app hasta que exista el login definitivo (Finan-010).
+- **Alternativas:** Supabase local con Docker (descartado: no hay Docker en el PC y suma peso); una capa de datos falsa en memoria (descartado: el pedido es tener el backend real armado, y duplicaría trabajo).
+- **Riesgo aceptado:** las credenciales de los usuarios de prueba viven en el `.env` local y solo dan acceso a datos sintéticos de dev.
+
+### D-022 — Motor del presupuesto en TypeScript puro; la DB garantiza integridad
+- **Fecha:** 2026-10-08 · **Estado:** Firme
+- **Decisión:** los cálculos de D-018 (libre, ritmo, proyección, dona), el reparto (D-009) y el balance entre miembros viven en un módulo TypeScript **sin dependencias de React ni Supabase** (`app/src/features/budget/engine/`), probado con los números de la maqueta. La base de datos se encarga de la integridad: constraints, RLS, triggers (conversión a CLP, reglas de privacidad) y RPC (crear períodos).
+- **Alternativas:** calcular todo en SQL con RPC (más difícil de probar, y la UI optimista igual necesitaría recalcular en el cliente); vistas materializadas (innecesario a esta escala).
+- **Razón:** una sola implementación, tests rápidos, y el mismo módulo se puede importar desde una Edge Function (Deno) para las alertas push del Sprint 3.
+
+### D-023 — Integridad multi-tenant con llaves foráneas compuestas
+- **Fecha:** 2026-10-08 · **Estado:** Firme
+- **Decisión:** cada tabla padre de dominio declara `unique (household_id, id)` y las hijas referencian `(household_id, <padre>_id)`. Los usuarios se referencian como `(household_id, user_id) → household_members`. Así, una transacción nunca puede apuntar a la cuenta, el sobre o el miembro de otro hogar, aunque una política de RLS tuviera un error.
+- **Razón:** defensa en profundidad (la RLS protege la lectura; las FK compuestas protegen la coherencia de lo que se escribe).
+
+### D-024 — Privacidad: sobres personales y movimientos privados
+- **Fecha:** 2026-10-08 · **Estado:** Firme
+- **Decisión:**
+  1. Cada hogar tiene 4 grupos de sobres: `fixed` (Obligatorios), `variable` (Día a día), `savings` (Ahorro y metas) y `personal` (Personales). Se crean solos al crear el hogar.
+  2. Cada miembro tiene **un sobre personal** propio y privado (lo crea un trigger al unirse al hogar). Su monto no se asigna: se calcula como `ingreso del miembro − su aporte a lo compartido` según el modo de reparto (maqueta: "Personales · privados · calculados").
+  3. Un movimiento `private` solo puede ir al sobre personal de quien lo crea (o sin sobre). No entra al reparto ni a los sobres compartidos, y solo lo ve su autor (RLS). Un trigger lo valida.
+  4. Las cuentas son visibles para todo el hogar; `owner_id` indica de quién son. La columna `visibility` de cuentas queda reservada.
+- **Razón:** respeta "compartido o privado lo elige cada usuario" sin que lo privado de uno descuadre los sobres del otro.
+
+### D-025 — Gráficos con CSS y SVG propios; Recharts se pospone
+- **Fecha:** 2026-10-08 · **Estado:** Firme
+- **Revisa:** la elección de Recharts en D-002 (el resto sigue vigente).
+- **Decisión:** la dona (`conic-gradient`) y el gráfico de gasto acumulado del escritorio se dibujan con CSS y elementos propios, como en la maqueta. Recharts se incorpora solo si aparece un gráfico que lo justifique (por ejemplo, estadísticas históricas).
+- **Razón:** la maqueta ya resuelve ambos gráficos sin librería; ahorra unos 100 KB de JavaScript en una PWA que se usa desde el celular.

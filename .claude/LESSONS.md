@@ -72,6 +72,14 @@ Formato:
 - **Solución:** usar `--reveal` y mantener la key solo en variables de entorno del proceso (nunca impresa ni en archivos); en scripts, usar `process.exitCode = n` en vez de `process.exit(n)`.
 - **Regla going forward:** igual a la solución. Además, un prefijo visible de la máscara no es una filtración.
 
+### L-008 — Secret de GitHub "presente" pero vacío
+- **Fecha:** 2026-10-08
+- **Área:** CI / GitHub Actions
+- **Síntoma:** el job `deploy` falló con *"In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN"*, aunque `gh secret list` mostraba el secret.
+- **Causa:** el secret se había guardado sin valor, probablemente al pegarlo en el prompt interactivo de `gh secret set`. GitHub no muestra los valores, así que la lista no lo delata.
+- **Solución:** recargarlo desde `.env` por stdin (`$tok | gh secret set NOMBRE -R repo`) y relanzar el job con `gh run rerun <id> --failed`.
+- **Regla going forward:** los secrets los carga el agente desde `.env` por stdin (nunca como argumento ni impresos). Después de cargar uno nuevo, validar con un run real del job que lo usa.
+
 ---
 
 ## Observaciones de seguridad (SEC)
