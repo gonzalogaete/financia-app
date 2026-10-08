@@ -1,11 +1,72 @@
-/* Estilos mínimos hasta Finan-006 (Tailwind + design tokens). */
-:root {
-  color-scheme: light;
-  font-family: system-ui, sans-serif;
-  color: #1b1530;
-  background: #f4f2fa;
+@import 'tailwindcss';
+@import '@fontsource-variable/manrope';
+@import '@fontsource-variable/bricolage-grotesque';
+
+/*
+ * Design tokens — fuente única de verdad (D-016, D-017, maqueta v1).
+ * Tailwind genera utilidades a partir de estos nombres: bg-accent, text-muted, rounded-card, font-display…
+ * src/styles.test.ts verifica el contraste AA de los pares de texto.
+ */
+@theme {
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Manrope Variable', sans-serif;
+
+  --color-bg: #f4f2fa;
+  --color-surface: #ffffff;
+  --color-ink: #1b1530;
+  --color-muted: #5e5873;
+  --color-line: #eeebf5;
+
+  --color-accent: #5b3fd9;
+  --color-accent-strong: #432cb0;
+  --color-accent-soft: #f1edff;
+
+  --color-warn: #e8890c;
+  --color-warn-ink: #9a5b00;
+  --color-warn-soft: #fff1d9;
+  --color-over: #b42318;
+  --color-ok-ink: #1f7a4d;
+  --color-pace: #1b1530;
+  --color-pace-on-accent: #ffd66b;
+
+  /* Segmentos de la dona "¿Dónde está el sueldo?" (D-018) */
+  --color-seg-fixed-paid: #4a4560;
+  --color-seg-fixed-pending: #b9b4cc;
+  --color-seg-savings: #5b3fd9;
+  --color-seg-personal: #e8762c;
+  --color-seg-spent: #d63a73;
+  --color-seg-free: #5cc48e;
+
+  /* Paleta de sobres: fondo de la ficha + tinta del ícono */
+  --color-env-orange: #ffe8d6;
+  --color-env-orange-ink: #8a3d06;
+  --color-env-pink: #ffe1ea;
+  --color-env-pink-ink: #8f1c48;
+  --color-env-yellow: #fff1c2;
+  --color-env-yellow-ink: #6b4c00;
+  --color-env-blue: #e0e9ff;
+  --color-env-blue-ink: #1d3a99;
+  --color-env-green: #daf3e6;
+  --color-env-green-ink: #17603c;
+  --color-env-violet: #ece6ff;
+  --color-env-violet-ink: #432cb0;
+  --color-env-gray: #eceaf2;
+  --color-env-gray-ink: #3d3852;
+
+  --radius-tile: 13px;
+  --radius-card: 22px;
+  --radius-hero: 28px;
 }
 
-body {
-  margin: 0;
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+  }
 }

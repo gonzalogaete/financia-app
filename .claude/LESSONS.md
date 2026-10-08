@@ -40,6 +40,14 @@ Formato:
 - **Solución:** escribir el mensaje en un archivo temporal (en el scratchpad) y usar `git commit -F <archivo>`.
 - **Regla going forward:** en este entorno, los commits siempre se hacen con `git commit -F`. Nunca con `-m` si el mensaje tiene comillas.
 
+### L-004 — El push de workflows de GitHub Actions requiere el scope `workflow` en `gh`
+- **Fecha:** 2026-10-08
+- **Área:** GitHub / CI
+- **Síntoma:** `! [remote rejected] … refusing to allow an OAuth App to create or update workflow .github/workflows/ci.yml without workflow scope`. Además, un `git push -q … | Out-Null` ocultó el error y el agente creyó que el push había funcionado.
+- **Causa:** `gh auth login` no pide el scope `workflow` por defecto (solo `repo`, `read:org`, `gist`, `admin:public_key`).
+- **Solución:** Gonzalo ejecuta `gh auth refresh -h github.com -s workflow`.
+- **Regla going forward:** (1) nunca silenciar la salida de `git push`, y verificar con `git ls-remote` después de pushear; (2) en un equipo nuevo, hacer el login con `gh auth login -s workflow`.
+
 ---
 
 ## Observaciones de seguridad (SEC)

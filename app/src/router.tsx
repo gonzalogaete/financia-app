@@ -2,6 +2,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   type RouterHistory,
 } from '@tanstack/react-router'
@@ -15,7 +16,17 @@ const indexRoute = createRoute({
   component: HomePage,
 })
 
-const routeTree = rootRoute.addChildren([indexRoute])
+// Catálogo de componentes: solo en desarrollo. En producción la rama se elimina y el import
+// dinámico no llega al bundle.
+const devUiRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/dev/ui',
+  component: import.meta.env.DEV
+    ? lazyRouteComponent(() => import('./routes/DevUiPage'), 'DevUiPage')
+    : () => null,
+})
+
+const routeTree = rootRoute.addChildren([indexRoute, devUiRoute])
 
 export function createAppRouter(options: { history?: RouterHistory } = {}) {
   return createRouter({ routeTree, history: options.history, defaultPreload: 'intent' })

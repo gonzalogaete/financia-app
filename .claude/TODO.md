@@ -12,10 +12,10 @@ Objetivo: repo, CI, deploy, PWA instalable, base de datos con aislamiento probad
 |---|---|---|
 | Finan-001 | Repositorio git y publicación en GitHub | ✅ done (2026-10-08) |
 | Finan-002 | Scaffold de la PWA (Vite + React + TS) | ✅ done (2026-10-08) |
-| Finan-003 | CI en GitHub Actions (lint, typecheck, test, build) | backlog |
+| Finan-003 | CI en GitHub Actions (lint, typecheck, test, build) | inProgress. **Bloqueado:** falta el scope `workflow` en `gh` (L-004) |
 | Finan-004 | Deploy en Cloudflare Pages (dev y prod) | backlog |
 | Finan-005 | PWA instalable (manifest, service worker, íconos) | backlog |
-| Finan-006 | Design tokens y componentes base desde la maqueta v1 | backlog (maqueta aprobada, D-017) |
+| Finan-006 | Design tokens y componentes base desde la maqueta v1 | ✅ done (2026-10-08) |
 | Finan-007 | Proyectos Supabase dev/prod + CLI + tipos generados | backlog |
 | Finan-008 | Migración base: perfiles, hogares, miembros y RLS | backlog |
 | Finan-009 | Tests pgTAP de aislamiento entre hogares en CI | backlog |
@@ -26,8 +26,8 @@ Bloqueos y pendientes de Gonzalo:
 - [x] Reiniciar VS Code y correr `gh auth login` (L-001)
 - [x] Aprobar la maqueta v1 (D-017)
 - [x] Cuenta en Cloudflare + `wrangler login`
-- [ ] Supabase: cuenta ✅ · CLI con sesión ✅ · **falta crear la organización (plan Free) en el dashboard**
-- [ ] GCP (`financia-data-lake`): el aviso de "cuenta de facturación vencida" indica que hay una cuenta de facturación (sin pago válido). Falta **desvincularla del proyecto** (Inhabilitar facturación)
+- [x] Supabase: cuenta, organización Free y CLI con sesión
+- [x] GCP (`financia-data-lake`): facturación desvinculada, saldo $0 (solo se usa para el login)
 
 ---
 
