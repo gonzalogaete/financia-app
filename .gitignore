@@ -1,0 +1,29 @@
+# .claude/ se commitea (HOW_WE_WORK); solo se ignora la configuración local de Claude Code
+.claude/settings.local.json
+
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Dependencias y builds
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+
+# Supabase CLI
+supabase/.temp/
+supabase/.branches/
+
+# Cloudflare / herramientas
+.wrangler/
+.vercel/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json

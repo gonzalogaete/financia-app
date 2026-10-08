@@ -1,0 +1,22 @@
+{
+  "v": 3,
+  "attachments": {},
+  "createdOnFiles": { "at": "2026-10-08T02:34:06.496Z", "v": 1 },
+  "title": "Financia — Maqueta v1",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 1280, "title": "Inicio", "is_interactive": true },
+    "AgregarGasto.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "Agregar gasto", "is_interactive": true },
+    "Presupuesto.dc.html": { "x": 940, "y": 0, "w": 390, "h": 1240, "title": "Presupuesto y reparto", "is_interactive": true },
+    "Movimientos.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 1180, "title": "Movimientos", "is_interactive": true },
+    "Metas.dc.html": { "x": 1880, "y": 0, "w": 390, "h": 1120, "title": "Metas", "is_interactive": true },
+    "Escritorio.dc.html": { "x": 0, "y": 1700, "w": 1440, "h": 1120, "title": "Escritorio (PC)", "expand": "fill" }
+  },
+  "order": ["Main.dc.html", "AgregarGasto.dc.html", "Presupuesto.dc.html", "Movimientos.dc.html", "Metas.dc.html", "Escritorio.dc.html"],
+  "notes": {
+    "t1": { "x": 0, "y": -300, "text": "iPhone — PWA instalada", "kind": "title1", "maxW": 2270 },
+    "t2": { "x": 0, "y": 1400, "text": "PC Windows — la misma PWA", "kind": "title1", "maxW": 1440 }
+  },
+  "designSystems": []
+}

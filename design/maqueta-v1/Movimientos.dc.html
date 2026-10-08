@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Financia · Movimientos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B3FD9}a:hover{color:#432CB0}
+</style>
+</helmet>
+<div style="width: 390px; height: 1180px; box-sizing: border-box; background: #F4F2FA; font-family: 'Manrope', system-ui, sans-serif; color: #1B1530; display: flex; flex-direction: column; overflow: hidden; font-variant-numeric: tabular-nums">
+  <div style="display: flex; flex-direction: column; gap: 16px; padding: 24px 20px; flex-grow: 1">
+
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.5px">Movimientos</h1>
+      <button aria-label="Buscar" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #FFFFFF; color: #1B1530; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+      </button>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 22px; padding: 16px; display: flex; align-items: center; gap: 12px">
+      <div style="display: flex; flex-shrink: 0">
+        <div style="width: 34px; height: 34px; border-radius: 17px; background: #DAF3E6; color: #17603C; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; border: 2px solid #FFFFFF">A</div>
+        <div style="width: 34px; height: 34px; border-radius: 17px; background: #FFE8D6; color: #8A3D06; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; border: 2px solid #FFFFFF; margin-left: -10px">G</div>
+      </div>
+      <div style="display: flex; flex-direction: column; flex-grow: 1; gap: 2px">
+        <div style="font-size: 12px; color: #5E5873">Balance de octubre · proporcional</div>
+        <div style="font-size: 14px; font-weight: 800">Ayleen le debe $23.400 a Gonzalo</div>
+      </div>
+      <button style="border: none; cursor: pointer; border-radius: 12px; background: #F1EDFF; color: #432CB0; padding: 0 14px; min-height: 40px; font-family: inherit; font-size: 13px; font-weight: 800">Saldar</button>
+    </div>
+
+    <div style="background: #FFF4DE; border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+      <div style="width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; background: #FFFFFF; color: #9A5B00; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"></path><path d="m7 9 5-5 5 5"></path><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"></path></svg>
+      </div>
+      <div style="display: flex; flex-direction: column; flex-grow: 1; gap: 2px">
+        <div style="font-size: 13px; font-weight: 800; color: #6B3F00">Sube la cartola de septiembre</div>
+        <div style="font-size: 12px; color: #6B3F00">Recordatorio mensual · BancoEstado</div>
+      </div>
+      <button style="border: none; cursor: pointer; border-radius: 12px; background: #FFFFFF; color: #6B3F00; padding: 0 12px; min-height: 40px; font-family: inherit; font-size: 13px; font-weight: 800">Subir</button>
+    </div>
+
+    <sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B3FD9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
+          <h2 style="margin: 0; font-size: 15px; font-weight: 800">Por confirmar · {{pendingCount}}</h2>
+          <span style="font-size: 12px; color: #5E5873">detectados en tus correos</span>
+        </div>
+        <sc-for list="{{pending}}" as="t" hint-placeholder-count="2">
+          <div style="background: #FFFFFF; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 12px; border: 2px solid #E4DCFF">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <div style="width: 40px; height: 40px; flex-shrink: 0; border-radius: 13px; background: {{t.tint}}; color: {{t.ink}}; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px">{{t.initial}}</div>
+              <div style="display: flex; flex-direction: column; flex-grow: 1; gap: 2px">
+                <div style="font-weight: 700; font-size: 15px">{{t.merchant}}</div>
+                <div style="font-size: 12px; color: #5E5873">{{t.meta}}</div>
+              </div>
+              <div style="font-size: 15px; font-weight: 800">{{t.amount}}</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 6px; flex-grow: 1; font-size: 13px; font-weight: 700">
+                <span style="width: 12px; height: 12px; border-radius: 6px; background: {{t.dot}}"></span>{{t.category}}
+                <span style="font-weight: 500; color: #5E5873">sugerido</span>
+              </div>
+              <button style="border: none; cursor: pointer; border-radius: 12px; background: #F4F2FA; color: #1B1530; padding: 0 12px; min-height: 40px; font-family: inherit; font-size: 13px; font-weight: 700">Cambiar</button>
+              <button onClick="{{t.confirm}}" style="border: none; cursor: pointer; border-radius: 12px; background: {{accent}}; color: #FFFFFF; padding: 0 14px; min-height: 40px; font-family: inherit; font-size: 13px; font-weight: 800">Confirmar</button>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <div style="display: flex; gap: 6px">
+      <sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
+        <button onClick="{{f.pick}}" style="border: none; cursor: pointer; border-radius: 999px; padding: 0 14px; min-height: 36px; font-family: inherit; font-size: 13px; font-weight: 700; background: {{f.bg}}; color: {{f.fg}}">{{f.label}}</button>
+      </sc-for>
+    </div>
+
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: #5E5873; letter-spacing: 0.3px">
+          <span>{{g.day}}</span><span>{{g.total}}</span>
+        </div>
+        <div style="background: #FFFFFF; border-radius: 20px; padding: 4px 14px; display: flex; flex-direction: column">
+          <sc-for list="{{g.items}}" as="t" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid {{t.sep}}">
+              <div style="width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; background: {{t.tint}}; color: {{t.ink}}; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px">{{t.initial}}</div>
+              <div style="display: flex; flex-direction: column; flex-grow: 1; gap: 2px; min-width: 0">
+                <div style="font-weight: 700; font-size: 14px">{{t.merchant}}</div>
+                <div style="font-size: 12px; color: #5E5873">{{t.meta}}</div>
+              </div>
+              <div style="text-align: right; font-size: 14px; font-weight: 800">{{t.amount}}<div style="font-size: 11px; font-weight: 600; color: #5E5873">{{t.badge}}</div></div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <nav aria-label="Navegación principal" style="background: #FFFFFF; border-top: 1px solid #EEEBF5; padding: 10px 14px 26px 14px; display: flex; justify-content: space-between; align-items: center">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; min-height: 44px; text-decoration: none; color: #5E5873; font-size: 11px; font-weight: 700">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10v9.5h13V10"></path></svg>
+      Inicio
+    </a>
+    <a href="Movimientos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; min-height: 44px; text-decoration: none; color: {{accent}}; font-size: 11px; font-weight: 800">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"></path><path d="M4 6h.01M4 12h.01M4 18h.01"></path></svg>
+      Movimientos
+    </a>
+    <a href="AgregarGasto.dc.html" aria-label="Agregar gasto" style="width: 58px; height: 58px; border-radius: 20px; background: {{accent}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none; margin-top: -26px">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+    </a>
+    <a href="Presupuesto.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; min-height: 44px; text-decoration: none; color: #5E5873; font-size: 11px; font-weight: 700">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10h18"></path><path d="M15.5 14.5h2"></path></svg>
+      Presupuesto
+    </a>
+    <a href="Metas.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; min-height: 44px; text-decoration: none; color: #5E5873; font-size: 11px; font-weight: 700">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="4"></circle><circle cx="12" cy="12" r="0.8"></circle></svg>
+      Metas
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B3FD9","options":["#5B3FD9","#1F6F8B","#C2410C","#0F766E"]},"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { filter: 'all', confirmed: [] };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#5B3FD9';
+    const s = this.state;
+    const fmt = (v) => '$' + Math.round(v).toLocaleString('es-CL');
+    const C = {
+      super: ['Supermercado', '#E8762C', '#FFE8D6', '#8A3D06'],
+      comida: ['Comida fuera', '#D63A73', '#FFE1EA', '#8F1C48'],
+      transporte: ['Transporte', '#3460E0', '#E0E9FF', '#1D3A99'],
+      salud: ['Salud', '#2E9E64', '#DAF3E6', '#17603C'],
+      cuentas: ['Cuentas básicas', '#6D6787', '#ECEAF2', '#3D3852'],
+      subs: ['Suscripciones', '#5B3FD9', '#ECE6FF', '#432CB0'],
+      personal: ['Personal', '#8A3D06', '#FFE8D6', '#8A3D06']
+    };
+    const pendingDefs = [
+      { id: 'p1', merchant: 'Líder Express', amount: 18490, cat: 'super', account: 'Banco de Chile', time: 'hoy 13:42', by: 'Gonzalo' },
+      { id: 'p2', merchant: 'Copec', amount: 25000, cat: 'transporte', account: 'Santander', time: 'hoy 08:10', by: 'Gonzalo' }
+    ];
+    const pendingLeft = pendingDefs.filter((p) => s.confirmed.indexOf(p.id) < 0);
+    const pending = pendingLeft.map((p) => ({
+      merchant: p.merchant, initial: p.merchant[0], amount: fmt(p.amount),
+      meta: p.account + ' · débito · ' + p.time,
+      category: C[p.cat][0], dot: C[p.cat][1], tint: C[p.cat][2], ink: C[p.cat][3],
+      confirm: () => this.setState({ confirmed: this.state.confirmed.concat([p.id]) })
+    }));
+    const today = pendingDefs.filter((p) => s.confirmed.indexOf(p.id) >= 0)
+      .map((p) => ({ merchant: p.merchant, amount: p.amount, cat: p.cat, by: p.by, account: p.account, priv: false, src: 'correo' }));
+    const days = [
+      { day: 'HOY · MIÉ 7 OCT', items: today },
+      { day: 'AYER · MAR 6 OCT', items: [
+        { merchant: 'Jumbo', amount: 64300, cat: 'super', by: 'Ayleen', account: 'BancoEstado', priv: false, src: 'cartola' },
+        { merchant: 'Sushi Niu', amount: 28500, cat: 'comida', by: 'Gonzalo', account: 'Banco de Chile', priv: false, src: 'correo' },
+        { merchant: 'Antártica Libros', amount: 15990, cat: 'personal', by: 'Gonzalo', account: 'Santander', priv: true, src: 'manual' },
+        { merchant: 'Netflix', amount: 11990, cat: 'subs', by: 'Gonzalo', account: 'Santander', priv: false, src: 'recurrente' }
+      ] },
+      { day: 'LUN 5 OCT', items: [
+        { merchant: 'Enel', amount: 42700, cat: 'cuentas', by: 'Ayleen', account: 'Banco de Chile', priv: false, src: 'manual' },
+        { merchant: 'Starbucks', amount: 15510, cat: 'personal', by: 'Gonzalo', account: 'Banco de Chile', priv: true, src: 'correo' },
+        { merchant: 'Cruz Verde', amount: 12000, cat: 'salud', by: 'Ayleen', account: 'BancoEstado', priv: false, src: 'manual' },
+        { merchant: 'Uber', amount: 8900, cat: 'transporte', by: 'Gonzalo', account: 'Santander', priv: false, src: 'correo' }
+      ] }
+    ];
+    const keep = (t) => s.filter === 'all' || (s.filter === 'shared' ? !t.priv : t.priv);
+    const groups = days.map((d) => {
+      const list = d.items.filter(keep);
+      const total = list.reduce((a, t) => a + t.amount, 0);
+      return {
+        day: d.day, total: '−' + fmt(total),
+        items: list.map((t, i) => ({
+          merchant: t.merchant, initial: t.merchant[0], amount: '−' + fmt(t.amount),
+          tint: C[t.cat][2], ink: C[t.cat][3],
+          meta: C[t.cat][0] + ' · pagó ' + t.by + ' · ' + t.account,
+          badge: t.priv ? 'Privado' : 'vía ' + t.src,
+          sep: i === list.length - 1 ? 'transparent' : '#EEEBF5'
+        }))
+      };
+    }).filter((g) => g.items.length > 0);
+    const filters = [['all', 'Todos'], ['shared', 'Compartidos'], ['private', 'Privados']].map(([id, label]) => ({
+      label, pick: () => this.setState({ filter: id }),
+      bg: s.filter === id ? '#1B1530' : '#FFFFFF', fg: s.filter === id ? '#FFFFFF' : '#1B1530'
+    }));
+    return {
+      accent, pending, filters, groups,
+      hasPending: pending.length > 0, pendingCount: String(pending.length)
+    };
+  }
+}
+</script>
+</body>
+</html>

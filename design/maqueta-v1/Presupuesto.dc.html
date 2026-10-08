@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Financia · Presupuesto y reparto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B3FD9}a:hover{color:#432CB0}
+</style>
+</helmet>
+<div style="width: 390px; height: 1240px; box-sizing: border-box; background: #F4F2FA; font-family: 'Manrope', system-ui, sans-serif; color: #1B1530; display: flex; flex-direction: column; overflow: hidden; font-variant-numeric: tabular-nums">
+  <div style="display: flex; flex-direction: column; gap: 16px; padding: 24px 20px; flex-grow: 1">
+
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.5px">Presupuesto</h1>
+      <div style="font-size: 13px; color: #5E5873">Octubre · 1 – 31 oct</div>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 800">Ingresos que financian octubre</h2>
+        <div style="font-size: 15px; font-weight: 800">$3.250.000</div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 18px; background: #FFE8D6; color: #8A3D06; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px">G</div>
+        <div style="display: flex; flex-direction: column; flex-grow: 1; gap: 2px">
+          <div style="font-weight: 700; font-size: 14px">Sueldo Gonzalo</div>
+          <div style="font-size: 12px; color: #5E5873">Día variable · llegó el 29 sep</div>
+        </div>
+        <div style="text-align: right; font-size: 14px; font-weight: 800">$1.850.000<div style="font-size: 11px; font-weight: 700; color: #1F7A4D">Confirmado</div></div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 18px; background: #DAF3E6; color: #17603C; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px">A</div>
+        <div style="display: flex; flex-direction: column; flex-grow: 1; gap: 2px">
+          <div style="font-weight: 700; font-size: 14px">Sueldo Ayleen</div>
+          <div style="font-size: 12px; color: #5E5873">Último día hábil · 30 sep</div>
+        </div>
+        <div style="text-align: right; font-size: 14px; font-weight: 800">$1.400.000<div style="font-size: 11px; font-weight: 700; color: #1F7A4D">Confirmado</div></div>
+      </div>
+      <div style="font-size: 12px; line-height: 1.45; color: #5E5873; background: #F4F2FA; border-radius: 12px; padding: 10px 12px">Llegaron en los últimos 5 días de septiembre, así que financian octubre. Puedes moverlos a otro período.</div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; background: #DAF3E6; border-radius: 16px; padding: 12px 16px">
+      <div style="font-size: 14px; font-weight: 800; color: #17603C">Por asignar</div>
+      <div style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; font-weight: 700; color: #17603C">$0</div>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 800">Reparto de lo compartido</h2>
+        <div style="font-size: 12px; color: #5E5873">Sobres + ahorro compartido: $3.085.000</div>
+      </div>
+      <div style="display: flex; background: #F4F2FA; border-radius: 12px; padding: 3px">
+        <sc-for list="{{modes}}" as="m" hint-placeholder-count="3">
+          <button onClick="{{m.pick}}" style="flex-grow: 1; border: none; cursor: pointer; border-radius: 9px; min-height: 38px; font-family: inherit; font-size: 13px; font-weight: 700; background: {{m.bg}}; color: {{m.fg}}">{{m.label}}</button>
+        </sc-for>
+      </div>
+      <sc-if value="{{isCustom}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+          <button onClick="{{less}}" aria-label="Menos porcentaje para Gonzalo" style="width: 44px; height: 44px; border: none; cursor: pointer; border-radius: 12px; background: #F4F2FA; font-size: 20px; font-weight: 700; color: #1B1530">−</button>
+          <div style="font-size: 13px; font-weight: 700">Gonzalo {{gPct}} · Ayleen {{pPct}}</div>
+          <button onClick="{{more}}" aria-label="Más porcentaje para Gonzalo" style="width: 44px; height: 44px; border: none; cursor: pointer; border-radius: 12px; background: #F4F2FA; font-size: 20px; font-weight: 700; color: #1B1530">+</button>
+        </div>
+      </sc-if>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="2">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 4px 0">
+          <div style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 18px; background: {{r.tint}}; color: {{r.ink}}; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px">{{r.initial}}</div>
+          <div style="display: flex; flex-direction: column; flex-grow: 1; gap: 2px">
+            <div style="font-weight: 700; font-size: 14px">{{r.name}} aporta {{r.pct}}</div>
+            <div style="font-size: 12px; font-weight: 600; color: {{r.personalColor}}">{{r.personalText}}</div>
+          </div>
+          <div style="font-size: 14px; font-weight: 800">{{r.amount}}</div>
+        </div>
+      </sc-for>
+      <sc-if value="{{warn}}" hint-placeholder-val="{{ false }}">
+        <div style="font-size: 12px; line-height: 1.45; font-weight: 600; color: #8C1D13; background: #FDE8E6; border-radius: 12px; padding: 10px 12px">{{warnText}}</div>
+      </sc-if>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 4px">
+      <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 20px; font-weight: 700">Sobres</h2>
+      <button style="border: none; background: none; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 700; color: #5B3FD9; min-height: 44px">+ Nuevo sobre</button>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+      <div style="font-size: 12px; font-weight: 800; color: #5E5873; letter-spacing: 0.4px">FIJOS · $865.000</div>
+      <div style="display: flex; justify-content: space-between"><span>Dividendo</span><span style="font-weight: 700">$650.000</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Cuentas básicas</span><span style="font-weight: 700">$180.000</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Suscripciones</span><span style="font-weight: 700">$35.000</span></div>
+      <div style="height: 1px; background: #EEEBF5"></div>
+      <div style="font-size: 12px; font-weight: 800; color: #5E5873; letter-spacing: 0.4px">VARIABLES · $870.000</div>
+      <div style="display: flex; justify-content: space-between"><span>Supermercado</span><span style="font-weight: 700">$420.000</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Transporte</span><span style="font-weight: 700">$140.000</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Comida fuera</span><span style="font-weight: 700">$120.000</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Ocio</span><span style="font-weight: 700">$100.000</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Salud</span><span style="font-weight: 700">$90.000</span></div>
+      <div style="height: 1px; background: #EEEBF5"></div>
+      <div style="font-size: 12px; font-weight: 800; color: #5E5873; letter-spacing: 0.4px">AHORRO Y METAS · $1.350.000</div>
+      <div style="display: flex; justify-content: space-between"><span>Pie departamento</span><span style="font-weight: 700">$1.000.000</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Fondo de emergencia</span><span style="font-weight: 700">$200.000</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Viaje</span><span style="font-weight: 700">$150.000</span></div>
+      <div style="height: 1px; background: #EEEBF5"></div>
+      <div style="font-size: 12px; font-weight: 800; color: #5E5873; letter-spacing: 0.4px">PERSONALES · PRIVADOS · CALCULADOS</div>
+      <div style="display: flex; justify-content: space-between"><span>Gonzalo</span><span style="font-weight: 700">{{gPersonal}}</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Ayleen</span><span style="font-weight: 700">{{pPersonal}}</span></div>
+    </div>
+  </div>
+
+  <nav aria-label="Navegación principal" style="background: #FFFFFF; border-top: 1px solid #EEEBF5; padding: 10px 14px 26px 14px; display: flex; justify-content: space-between; align-items: center">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; min-height: 44px; text-decoration: none; color: #5E5873; font-size: 11px; font-weight: 700">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10v9.5h13V10"></path></svg>
+      Inicio
+    </a>
+    <a href="Movimientos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; min-height: 44px; text-decoration: none; color: #5E5873; font-size: 11px; font-weight: 700">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"></path><path d="M4 6h.01M4 12h.01M4 18h.01"></path></svg>
+      Movimientos
+    </a>
+    <a href="AgregarGasto.dc.html" aria-label="Agregar gasto" style="width: 58px; height: 58px; border-radius: 20px; background: {{accent}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none; margin-top: -26px">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+    </a>
+    <a href="Presupuesto.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; min-height: 44px; text-decoration: none; color: {{accent}}; font-size: 11px; font-weight: 800">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10h18"></path><path d="M15.5 14.5h2"></path></svg>
+      Presupuesto
+    </a>
+    <a href="Metas.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; min-height: 44px; text-decoration: none; color: #5E5873; font-size: 11px; font-weight: 700">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="4"></circle><circle cx="12" cy="12" r="0.8"></circle></svg>
+      Metas
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B3FD9","options":["#5B3FD9","#1F6F8B","#C2410C","#0F766E"]},"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'prop', customG: 55 };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#5B3FD9';
+    const s = this.state;
+    const incomeG = 1850000, incomeP = 1400000, shared = 3085000;
+    const fmt = (v) => (v < 0 ? '−$' : '$') + Math.abs(Math.round(v)).toLocaleString('es-CL');
+    let shareG;
+    if (s.mode === 'equal') shareG = 0.5;
+    else if (s.mode === 'prop') shareG = incomeG / (incomeG + incomeP);
+    else shareG = s.customG / 100;
+    const aG = Math.round(shared * shareG), aP = shared - aG;
+    const persG = incomeG - aG, persP = incomeP - aP;
+    const pct = (x) => (x * 100).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + '%';
+    const row = (initial, name, tint, ink, amount, share, personal) => ({
+      initial, name, tint, ink, amount: fmt(amount), pct: pct(share),
+      personalText: personal < 0 ? 'Le faltan ' + fmt(-personal) + ' para cubrirlo' : 'Le quedan ' + fmt(personal) + ' personales',
+      personalColor: personal < 0 ? '#B42318' : '#5E5873'
+    });
+    const rows = [
+      row('G', 'Gonzalo', '#FFE8D6', '#8A3D06', aG, shareG, persG),
+      row('A', 'Ayleen', '#DAF3E6', '#17603C', aP, 1 - shareG, persP)
+    ];
+    const short = persG < 0 ? 'Gonzalo' : (persP < 0 ? 'Ayleen' : null);
+    const modes = [['equal', 'Igual'], ['prop', 'Proporcional'], ['custom', 'Personalizado']].map(([id, label]) => ({
+      label, pick: () => this.setState({ mode: id }),
+      bg: s.mode === id ? '#FFFFFF' : 'transparent', fg: s.mode === id ? '#1B1530' : '#5E5873'
+    }));
+    return {
+      accent, modes, rows,
+      isCustom: s.mode === 'custom',
+      gPct: s.customG + '%', pPct: (100 - s.customG) + '%',
+      less: () => this.setState({ customG: Math.max(5, s.customG - 5) }),
+      more: () => this.setState({ customG: Math.min(95, s.customG + 5) }),
+      warn: short !== null,
+      warnText: short ? 'Con este reparto, ' + short + ' aportaría más que su ingreso. El proporcional lo evita.' : '',
+      gPersonal: fmt(persG), pPersonal: fmt(persP)
+    };
+  }
+}
+</script>
+</body>
+</html>
