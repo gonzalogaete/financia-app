@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | backlog |
+| **Estado** | discarded |
 | **Tipo** | feat |
 | **Sprint** | 1 |
 | **Creado** | 2026-10-08 |
 | **Iniciado** | — |
-| **Cerrado** | — |
+| **Cerrado** | 2026-10-08 |
 | **Depende de** | Finan-016, Finan-017 |
 
 ## Descripción
@@ -22,4 +22,4 @@ La pantalla principal de la maqueta con datos reales: libre para el día a día,
 
 ## Resultado
 
-_Se completa al cerrar el ticket._
+**Descartado el 2026-10-08 (D-026: tickets verticales tabla → backend → interfaz).** Reemplazado por Finan-032 (Inicio: libre, ritmo, proyección y dona), que incluye su parte de backend.

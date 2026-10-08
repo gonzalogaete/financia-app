@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | backlog |
+| **Estado** | discarded |
 | **Tipo** | feat |
 | **Sprint** | 1 |
 | **Creado** | 2026-10-08 |
 | **Iniciado** | — |
-| **Cerrado** | — |
+| **Cerrado** | 2026-10-08 |
 | **Depende de** | Finan-017 |
 
 ## Descripción
@@ -23,4 +23,4 @@ Lista del período agrupada por día, filtros (todos, compartidos, privados), b�
 
 ## Resultado
 
-_Se completa al cerrar el ticket._
+**Descartado el 2026-10-08 (D-026: tickets verticales tabla → backend → interfaz).** Repartido entre Finan-031 (lista, filtros, edición y borrado) y Finan-033 (balance y "Saldar"). "Por confirmar" llega con la ingesta del Sprint 4.

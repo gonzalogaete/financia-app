@@ -80,6 +80,8 @@ Instrucciones concretas para el agente que trabaja en Financia. Se lee antes de 
 - Flujo: `backlog/ → inProgress/ → done/` (o `discarded/` con razón). Nunca se borra un ticket.
 - **Un commit por ticket**: `tipo(Finan-NNN): descripción en imperativo`. Tipos: `feat`, `fix`, `chore`, `test`, `docs`, `refactor`.
 - Antes de pasar a `done/`: se cumplen todos los criterios de aceptación, se completa la sección **Resultado** y se actualiza TODO.md.
+- **Tickets verticales (D-026):** cada ticket recorre **tabla → consumo desde el backend → interfaz de usuario**, en ese orden, y se prueba en el navegador.
+- **Validación de Gonzalo (desde 2026-10-08):** cuando las tres capas están listas y las pruebas del agente pasan, el ticket queda en `inProgress/` con estado **"en validación (Gonzalo)"** y con los pasos de "Cómo probarlo". **No se commitea ni se empieza otro ticket hasta que Gonzalo lo apruebe.** Si encuentra problemas, se corrigen en el mismo ticket. Con su visto bueno: commit, Resultado, `done/` y TODO.md.
 
 ---
 

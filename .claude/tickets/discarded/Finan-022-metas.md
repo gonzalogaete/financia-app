@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | backlog |
+| **Estado** | discarded |
 | **Tipo** | feat |
 | **Sprint** | 1 |
 | **Creado** | 2026-10-08 |
 | **Iniciado** | — |
-| **Cerrado** | — |
+| **Cerrado** | 2026-10-08 |
 | **Depende de** | Finan-014, Finan-017 |
 
 ## Descripción
@@ -22,4 +22,4 @@ Metas en su moneda (CLP, USD, UF) con el avance convertido con la tasa del día,
 
 ## Resultado
 
-_Se completa al cerrar el ticket._
+**Descartado el 2026-10-08 (D-026: tickets verticales tabla → backend → interfaz).** Fusionado con Finan-014, que pasa a ser el ticket vertical de Metas (tabla + backend + pantalla).

@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | done |
+| **Estado** | en validación (Gonzalo), a través de las pantallas de Finan-028 a Finan-033 (D-026) |
 | **Tipo** | feat |
 | **Sprint** | 1 |
 | **Creado** | 2026-10-08 |
 | **Iniciado** | 2026-10-08 |
-| **Cerrado** | 2026-10-08 |
+| **Cerrado** | — |
 | **Depende de** | Finan-008 |
 
 ## Descripción

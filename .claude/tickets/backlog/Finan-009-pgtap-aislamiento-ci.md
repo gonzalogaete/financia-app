@@ -4,7 +4,7 @@
 |---|---|
 | **Estado** | backlog |
 | **Tipo** | test |
-| **Sprint** | 2 (antes 0; movido por D-021) |
+| **Sprint** | 2 (cierre; D-026) |
 | **Creado** | 2026-10-07 |
 | **Iniciado** | — |
 | **Cerrado** | — |

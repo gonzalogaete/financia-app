@@ -4,45 +4,51 @@ _Última actualización: 2026-10-08_
 
 ---
 
-## Sprint 1 — Producto según la maqueta ⏳ (actual)
+## Sprint 1 — Funcionalidades de la maqueta, una a una ⏳ (actual)
 
-Objetivo (D-021): las 6 pantallas de la maqueta funcionando contra la base real de dev, con el modelo de datos completo del núcleo, el motor del presupuesto y la sincronización entre dispositivos. Se trabaja con una **sesión de desarrollo** (usuarios de prueba); el login definitivo va en el Sprint 2.
+Forma de trabajo (D-026): cada ticket recorre **tabla → consumo desde el backend → interfaz** y se prueba en el navegador. Gonzalo lo valida y, recién entonces, se commitea y se pasa al siguiente. Los tickets van **en este orden**:
+
+| # | Ticket | Funcionalidad | Tabla | Estado |
+|---|---|---|---|---|
+| 1 | Finan-010 | Entrar con Google (solo Google, D-027) y crear el hogar, con el armazón de navegación | ya existe (Finan-008) | backlog · **siguiente** |
+| 2 | Finan-028 | Cuentas en cualquier institución financiera de Chile | `accounts` en dev + catálogo `institutions` nuevo | backlog |
+| 3 | Finan-029 | Sobres y su ritmo | ya existe en dev (Finan-013) | backlog |
+| 4 | Finan-030 | Presupuesto del mes: sueldos, días de pago y asignación | ya existe en dev (Finan-013) | backlog |
+| 5 | Finan-031 | Registrar gastos y ver los movimientos | ya existe en dev (Finan-013) | backlog |
+| 6 | Finan-032 | Inicio: libre, ritmo, proyección y dona | no requiere | backlog |
+| 7 | Finan-027 | Ayleen se une al hogar (invitaciones) | nueva | backlog |
+| 8 | Finan-033 | Reparto entre Gonzalo y Ayleen, y balance | ya existe en dev (Finan-013) | backlog |
+| 9 | Finan-026 | UF y dólar del día (CMF) y gastos en USD | ya existe en dev + Edge Function | backlog |
+| 10 | Finan-014 | Metas de ahorro en CLP, USD y UF | escrita y aplicada en dev, sin commit | backlog |
+| 11 | Finan-025 | Sincronización en tiempo real | publicación Realtime | backlog |
+| 12 | Finan-023 | Vista de escritorio | no requiere | backlog |
+
+Trabajo previo de este sprint:
 
 | Ticket | Título | Estado |
 |---|---|---|
-| Finan-012 | Replanificación: producto antes que acceso | ✅ done (2026-10-08) |
-| Finan-013 | Migración del núcleo: cuentas, sobres, períodos, ingresos y movimientos | ✅ done (2026-10-08) · solo dev |
-| Finan-014 | Migración de metas y aportes | backlog |
-| Finan-015 | Sesión de desarrollo y datos semilla de octubre | backlog |
-| Finan-016 | Motor del presupuesto: libre, ritmo, proyección, dona, reparto y balance | backlog |
-| Finan-017 | Shell de la app: navegación, hogar y período activos | backlog |
-| Finan-018 | Pantalla Inicio | backlog |
-| Finan-019 | Agregar movimiento: gasto, ingreso y transferencia | backlog |
-| Finan-020 | Movimientos: lista, filtros, edición, balance y saldar | backlog |
-| Finan-021 | Presupuesto y reparto | backlog |
-| Finan-022 | Metas | backlog |
-| Finan-023 | Vista de escritorio | backlog |
-| Finan-024 | Configuración: cuentas, sobres, hogar y días de pago | backlog |
-| Finan-025 | Sincronización en tiempo real entre dispositivos | backlog |
-| Finan-026 | Tasas UF y USD automáticas desde la CMF | backlog |
+| Finan-012 | Replanificación: producto antes que acceso (superada en parte por D-026) | ✅ done (2026-10-08) |
+| Finan-013 | Migración del núcleo (capa "tabla" de los tickets 2 a 5 y 8) | 🧪 en validación a través de esos tickets · solo dev |
+| Finan-034 | Backlog reorganizado en tickets verticales (D-026) | 🧪 en validación (Gonzalo revisa el backlog) |
+| Finan-015 a 022 y 024 | Tickets horizontales reemplazados por los verticales | 🗑️ discarded (razón en cada archivo) |
 
 Pendientes de Gonzalo:
+- [ ] Revisar este backlog (Finan-034)
+- [x] Login: solo Google, sin magic link (D-027)
+- [x] Cuentas: cualquier institución de Chile, no solo los 3 bancos (Finan-028)
 - [ ] Confirmar cuándo aplicar en prod las migraciones nuevas (por ahora solo dev)
 - [ ] ¿Borrar `client_secret_….json` de Descargas? (ya está en `.env`)
 
 ---
 
-## Sprint 2 — Acceso y cierre
+## Sprint 2 — Cierre y producción
 
-Objetivo: Gonzalo y Ayleen **instalan la app en sus iPhones y PCs, inician sesión con Google y usan el mismo hogar**. Recién aquí se publica producción.
+Objetivo: Gonzalo y Ayleen **instalan la app en sus iPhones y PCs** y empiezan a usarla con datos reales en producción.
 
 | Ticket | Título | Estado |
 |---|---|---|
+| Finan-005 | PWA instalable (manifest, service worker, íconos) + verificar el login dentro de la app instalada | backlog |
 | Finan-009 | Tests pgTAP de aislamiento entre hogares en CI | backlog |
-| Finan-005 | PWA instalable (manifest, service worker, íconos) | backlog |
-| Finan-010 | Login con Google y magic link (reemplaza la sesión de desarrollo) | backlog |
-| Finan-027 | Invitar a Ayleen al hogar | backlog |
-| — | Onboarding: crear hogar, cuentas, sobres y días de pago al primer ingreso | por crear |
 | — | Migraciones a prod + primer deploy de `main` (con confirmación de Gonzalo) | por crear |
 
 ---

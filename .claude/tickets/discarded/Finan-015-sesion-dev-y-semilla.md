@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | backlog |
+| **Estado** | discarded |
 | **Tipo** | chore |
 | **Sprint** | 1 |
 | **Creado** | 2026-10-08 |
 | **Iniciado** | — |
-| **Cerrado** | — |
+| **Cerrado** | 2026-10-08 |
 | **Depende de** | Finan-013, Finan-014 |
 
 ## Descripción
@@ -23,4 +23,4 @@ Usuarios de prueba en `financia-dev` y un hogar con los datos de la maqueta (oct
 
 ## Resultado
 
-_Se completa al cerrar el ticket._
+**Descartado el 2026-10-08 (D-026: tickets verticales tabla → backend → interfaz).** Se descarta la sesión de desarrollo con usuarios de prueba: el login real va primero (D-026). Gonzalo prueba con su propia cuenta de Google.

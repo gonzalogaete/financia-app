@@ -34,7 +34,7 @@ Nombre provisorio: "Financia" (puede cambiar). Prefijo de tickets: `Finan-NNN`.
 | Gráficos | Recharts | D-002 |
 | PWA | vite-plugin-pwa (Workbox) | D-001 |
 | Backend | Supabase: Postgres, Auth, Realtime, Edge Functions (Deno), pg_cron + pg_net | D-003 |
-| Auth | Google OAuth + magic link por correo; Apple diferido | D-005 |
+| Auth | Solo Google OAuth (proveedor de correo desactivado); Apple diferido | D-005, D-027 |
 | Hosting web | Cloudflare Pages | D-013 |
 | CI/CD | GitHub Actions + Supabase CLI | D-013 |
 | Tests | Vitest + Testing Library (front), pgTAP (DB), Playwright (e2e, más adelante) | D-004 |
@@ -160,7 +160,7 @@ installment_plans   id, household_id, total_amount, n_installments, installment_
 
 ## Flujos críticos
 
-1. **Login y onboarding:** Google o magic link → `profiles` → crear hogar (owner) o aceptar invitación (`household_invites`) → configurar reglas de pago y cuentas.
+1. **Login y onboarding:** Google → `profiles` → crear hogar (owner) o aceptar invitación (`household_invites`) → configurar reglas de pago y cuentas.
 2. **Registrar gasto:** update optimista en TanStack Query → `insert` → Realtime (canal filtrado por `household_id`) → los demás dispositivos invalidan sus queries.
 3. **Período de presupuesto:** cada hogar tiene `cycle_start_day`. Un ingreso que llega dentro de los últimos `income_lookahead_days` del período **financia el siguiente** (sugerido y editable vía `funds_period_id`). "Por asignar" separa lo confirmado de lo esperado.
 4. **Libre, ritmo y proyección (D-018):**
@@ -226,3 +226,7 @@ Archivo `financia/.env` (local, **nunca** en git). La plantilla está en `.env.e
 7. Los tokens (ingesta, invitaciones) se guardan como hash SHA-256 y se muestran una sola vez.
 8. El dinero jamás se maneja como `float`, ni en SQL ni en TypeScript.
 9. Las validaciones de negocio viven en la DB (constraints, RLS, RPC) o en Edge Functions, no solo en el frontend.
+
+## ROLES
+Financia-app será quien se encargue de todo lo visual y funcionalidades también de empaquetar y enviar al backend
+Financia-API, será el encargado de logins, accesos, tokens, y encapsular reuqest HTTPS en conjunto del CRUD y funcionalidades, calculos, etc. El frontend debe ser lo más limpio posible el backend se ecarga de escalabilidad y protocolos de construcción de aplicaciones.

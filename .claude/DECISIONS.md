@@ -135,7 +135,7 @@ Reglas:
 - **Razón:** un solo pipeline versionado, en el que nada se publica si los tests fallan, y una configuración de Auth reproducible para ambos entornos.
 
 ### D-021 — Producto antes que acceso; sesión de desarrollo temporal
-- **Fecha:** 2026-10-08 · **Estado:** Firme
+- **Fecha:** 2026-10-08 · **Estado:** Superada por D-026
 - **Revisa:** el orden del Sprint 0 en TODO.md (D-005 sigue vigente: el login definitivo será Google + magic link).
 - **Contexto (Gonzalo):** "lo que me importa más que el login es que construyas lo que maqueteamos, y que la aplicación esté funcionable, escalable, el backend armado… el login y deploy deberían ser lo último".
 - **Decisión:**
@@ -171,3 +171,23 @@ Reglas:
 - **Revisa:** la elección de Recharts en D-002 (el resto sigue vigente).
 - **Decisión:** la dona (`conic-gradient`) y el gráfico de gasto acumulado del escritorio se dibujan con CSS y elementos propios, como en la maqueta. Recharts se incorpora solo si aparece un gráfico que lo justifique (por ejemplo, estadísticas históricas).
 - **Razón:** la maqueta ya resuelve ambos gráficos sin librería; ahorra unos 100 KB de JavaScript en una PWA que se usa desde el celular.
+
+### D-026 — Desarrollo por funcionalidades verticales: tabla → backend → interfaz
+- **Fecha:** 2026-10-08 · **Estado:** Firme
+- **Revisa:** D-021 (orden del trabajo y sesión de desarrollo).
+- **Contexto (Gonzalo):** "Vamos a ligar desarrollos backend con una contraparte en front end para poder probarlo… cosa de poder desarrollar y testear sin tener un mega monstruo que deba testear finalmente, iremos paso a paso". Y: "antes de subir un commit o pasar a otro ticket, vamos a seguir la lógica del desarrollo. Tabla – consumo backend – interfaz de usuario".
+- **Decisión:**
+  1. Cada ticket es una **funcionalidad vertical**: la tabla (o la parte que le toca), su consumo desde la app (queries, mutaciones, RPC) y la pantalla que la expone. Así cada ticket se prueba en el navegador.
+  2. **El login va primero** (Finan-010): el backend de auth ya está listo y es lo que se usará de verdad. Se descarta la **sesión de desarrollo** con usuarios de prueba (punto 2 de D-021); Gonzalo prueba con su propia cuenta de Google contra dev.
+  3. Cada ticket termina **en validación**: Gonzalo lo prueba y, recién con su visto bueno, se commitea y se empieza el siguiente (AGENT.md §5).
+  4. Lo ya construido se reutiliza: las tablas de Finan-013 (aplicadas en dev) son la capa "tabla" de los tickets de cuentas, sobres, presupuesto, gastos y reparto, y se validan a través de sus pantallas. La migración de metas (escrita y aplicada en dev, sin commit) se incorpora al ticket de Metas (Finan-014).
+- **Se mantiene de D-021:** todo pasa por la misma RLS que producción, y producción no recibe deploy de la app sin confirmación de Gonzalo.
+- **Razón:** entregas pequeñas que Gonzalo puede probar una a una, en vez de una gran entrega imposible de revisar al final.
+
+### D-027 — Login solo con Google (sin magic link)
+- **Fecha:** 2026-10-08 · **Estado:** Firme
+- **Revisa:** D-005 (que incluía magic link por correo).
+- **Contexto (Gonzalo):** "el login no usará magic link. Solo google".
+- **Decisión:** el único método de acceso es Google OAuth. El proveedor de correo de Supabase se desactiva (`[auth.email] enable_signup = false`) en dev y prod, para que no quede habilitado un método que no se usa. Apple sigue diferido (D-005).
+- **Consecuencia:** quien no tenga cuenta de Google no puede entrar. Si un familiar lo necesita, se revisa esta decisión.
+- **Razón:** menos superficie de ataque, sin correos transaccionales que configurar y un solo flujo que probar en el iPhone.

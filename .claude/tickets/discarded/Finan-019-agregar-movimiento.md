@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | backlog |
+| **Estado** | discarded |
 | **Tipo** | feat |
 | **Sprint** | 1 |
 | **Creado** | 2026-10-08 |
 | **Iniciado** | — |
-| **Cerrado** | — |
+| **Cerrado** | 2026-10-08 |
 | **Depende de** | Finan-017 |
 
 ## Descripción
@@ -24,4 +24,4 @@ Ingreso rápido como en la maqueta: teclado numérico, sobre, cuenta, quién pag
 
 ## Resultado
 
-_Se completa al cerrar el ticket._
+**Descartado el 2026-10-08 (D-026: tickets verticales tabla → backend → interfaz).** Reemplazado por Finan-031 (registrar gastos y ver los movimientos).

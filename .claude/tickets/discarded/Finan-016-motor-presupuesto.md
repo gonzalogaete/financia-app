@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | backlog |
+| **Estado** | discarded |
 | **Tipo** | feat |
 | **Sprint** | 1 |
 | **Creado** | 2026-10-08 |
 | **Iniciado** | — |
-| **Cerrado** | — |
+| **Cerrado** | 2026-10-08 |
 | **Depende de** | — |
 
 ## Descripción
@@ -26,4 +26,4 @@ Módulo TypeScript puro (D-022) que, a partir de los sobres, asignaciones, gasto
 
 ## Resultado
 
-_Se completa al cerrar el ticket._
+**Descartado el 2026-10-08 (D-026: tickets verticales tabla → backend → interfaz).** El motor del presupuesto se construye dentro de los tickets verticales que lo usan: Finan-032 (Inicio) y Finan-033 (reparto y balance).

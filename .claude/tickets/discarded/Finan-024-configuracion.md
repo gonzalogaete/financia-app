@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | backlog |
+| **Estado** | discarded |
 | **Tipo** | feat |
 | **Sprint** | 1 |
 | **Creado** | 2026-10-08 |
 | **Iniciado** | — |
-| **Cerrado** | — |
+| **Cerrado** | 2026-10-08 |
 | **Depende de** | Finan-017 |
 
 ## Descripción
@@ -22,4 +22,4 @@ Pantalla de ajustes para dejar la app a la medida del hogar real: cuentas (Banco
 
 ## Resultado
 
-_Se completa al cerrar el ticket._
+**Descartado el 2026-10-08 (D-026: tickets verticales tabla → backend → interfaz).** Repartido entre Finan-028 (cuentas), Finan-029 (sobres) y Finan-030 (días de pago y ciclo del hogar).
