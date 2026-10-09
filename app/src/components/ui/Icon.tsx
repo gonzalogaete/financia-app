@@ -19,6 +19,8 @@ export type IconName =
   | 'bell'
   | 'mail'
   | 'upload'
+  | 'bank'
+  | 'settings'
 
 // Íconos de trazo de la maqueta v1 (viewBox 24×24, stroke = currentColor).
 const PATHS: Record<IconName, ReactNode> = {
@@ -112,6 +114,19 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M12 15V4" />
       <path d="m7 9 5-5 5 5" />
       <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+    </>
+  ),
+  bank: (
+    <>
+      <path d="M3 10 12 5l9 5" />
+      <path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8" />
+      <path d="M3 20h18" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" />
     </>
   ),
 }

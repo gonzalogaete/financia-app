@@ -8,7 +8,7 @@ import './styles.css'
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000 } },
 })
-const router = createAppRouter()
+const router = createAppRouter({ queryClient })
 
 const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('No se encontró el elemento #root')
