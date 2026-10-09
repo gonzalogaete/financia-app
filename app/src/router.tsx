@@ -17,6 +17,7 @@ import { mySpacesQueryOptions } from './features/space/api'
 import { AccountsPage } from './routes/AccountsPage'
 import { ComingSoonPage } from './routes/ComingSoonPage'
 import { HomePage } from './routes/HomePage'
+import { JoinPage } from './routes/JoinPage'
 import { LoginPage } from './routes/LoginPage'
 import { NewHouseholdPage } from './routes/NewHouseholdPage'
 import { SettingsPage } from './routes/SettingsPage'
@@ -115,6 +116,14 @@ const newHouseholdRoute = createRoute({
   component: NewHouseholdPage,
 })
 
+// /unirse/:token: invitación al Hogar (issue #9). Exige sesión (sin ella, se guarda el destino y
+// se vuelve aquí después de Google), pero va fuera del armazón de la app.
+const joinRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/unirse/$token',
+  component: JoinPage,
+})
+
 // /bienvenida ya no existe (D-030): los enlaces guardados van a Inicio.
 const legacyWelcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -147,6 +156,7 @@ const routeTree = rootRoute.addChildren([
       settingsRoute,
       newHouseholdRoute,
     ]),
+    joinRoute,
   ]),
   legacyWelcomeRoute,
   devUiRoute,

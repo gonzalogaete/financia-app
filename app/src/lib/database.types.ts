@@ -20,6 +20,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_invite: {
+        Args: { p_token: string }
+        Returns: {
+          created_at: string
+          id: string
+          kind: string
+          member_count: number
+          name: string
+          role: string
+        }[]
+      }
       accounts: {
         Args: { p_include_archived?: boolean; p_space_id: string }
         Returns: {
@@ -82,12 +93,40 @@ export type Database = {
           role: string
         }[]
       }
+      create_invite: {
+        Args: { p_space_id: string }
+        Returns: {
+          expires_at: string
+          invite_id: string
+          token: string
+        }[]
+      }
       institutions: {
         Args: never
         Returns: {
           id: string
           kind: string
           name: string
+        }[]
+      }
+      invite_preview: {
+        Args: { p_token: string }
+        Returns: {
+          expires_at: string
+          household_name: string
+          inviter_name: string
+          status: string
+        }[]
+      }
+      leave_household: { Args: { p_space_id: string }; Returns: undefined }
+      list_invites: {
+        Args: { p_space_id: string }
+        Returns: {
+          created_at: string
+          created_by_name: string
+          expires_at: string
+          id: string
+          status: string
         }[]
       }
       me: {
@@ -121,6 +160,11 @@ export type Database = {
           role: string
         }[]
       }
+      remove_member: {
+        Args: { p_space_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      revoke_invite: { Args: { p_invite_id: string }; Returns: undefined }
       set_account_archived: {
         Args: { p_archived: boolean; p_id: string }
         Returns: {
@@ -149,6 +193,10 @@ export type Database = {
           role: string
           user_id: string
         }[]
+      }
+      transfer_ownership: {
+        Args: { p_space_id: string; p_user_id: string }
+        Returns: undefined
       }
       update_account: {
         Args: {
@@ -180,6 +228,17 @@ export type Database = {
           space_id: string
           statement_day: number
           type: string
+        }[]
+      }
+      update_household: {
+        Args: { p_name: string; p_space_id: string }
+        Returns: {
+          created_at: string
+          id: string
+          kind: string
+          member_count: number
+          name: string
+          role: string
         }[]
       }
     }
@@ -653,22 +712,69 @@ export type Database = {
         }
         Relationships: []
       }
+      household_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          household_id: string
+          id: string
+          revoked_at: string | null
+          token_hash: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          household_id: string
+          id?: string
+          revoked_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          household_id?: string
+          id?: string
+          revoked_at?: string | null
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_invites_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       household_members: {
         Row: {
           household_id: string
           joined_at: string
+          left_at: string | null
           role: string
           user_id: string
         }
         Insert: {
           household_id: string
           joined_at?: string
+          left_at?: string | null
           role?: string
           user_id: string
         }
         Update: {
           household_id?: string
           joined_at?: string
+          left_at?: string | null
           role?: string
           user_id?: string
         }
@@ -1092,6 +1198,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      deactivate_household_member: {
+        Args: { p_household_id: string; p_user_id: string }
+        Returns: boolean
       }
       ensure_period: {
         Args: { p_date?: string; p_household_id: string }
