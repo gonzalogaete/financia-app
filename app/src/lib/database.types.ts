@@ -12,6 +12,51 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.18"
   }
+  api: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      create_household: {
+        Args: { p_name: string }
+        Returns: {
+          created_at: string
+          id: string
+          member_count: number
+          name: string
+          role: string
+        }[]
+      }
+      me: {
+        Args: never
+        Returns: {
+          avatar_url: string
+          display_name: string
+          email: string
+          id: string
+        }[]
+      }
+      my_households: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          member_count: number
+          name: string
+          role: string
+        }[]
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       accounts: {
@@ -300,6 +345,152 @@ export type Database = {
           value_clp?: number
         }
         Relationships: []
+      }
+      goal_contributions: {
+        Row: {
+          amount: number
+          amount_clp: number
+          created_at: string
+          created_by: string | null
+          currency: string
+          fx_rate: number | null
+          goal_id: string
+          household_id: string
+          id: string
+          note: string | null
+          occurred_on: string
+          transaction_id: string | null
+        }
+        Insert: {
+          amount: number
+          amount_clp: number
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          fx_rate?: number | null
+          goal_id: string
+          household_id: string
+          id?: string
+          note?: string | null
+          occurred_on?: string
+          transaction_id?: string | null
+        }
+        Update: {
+          amount?: number
+          amount_clp?: number
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          fx_rate?: number | null
+          goal_id?: string
+          household_id?: string
+          id?: string
+          note?: string | null
+          occurred_on?: string
+          transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_contributions_household_id_goal_id_fkey"
+            columns: ["household_id", "goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["household_id", "id"]
+          },
+          {
+            foreignKeyName: "goal_contributions_household_id_transaction_id_fkey"
+            columns: ["household_id", "transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["household_id", "id"]
+          },
+        ]
+      }
+      goals: {
+        Row: {
+          account_id: string | null
+          archived_at: string | null
+          category_id: string | null
+          color: string
+          created_at: string
+          household_id: string
+          icon: string
+          id: string
+          name: string
+          owner_id: string | null
+          sort: number
+          target_amount: number
+          target_currency: string
+          target_date: string | null
+          updated_at: string
+          visibility: string
+        }
+        Insert: {
+          account_id?: string | null
+          archived_at?: string | null
+          category_id?: string | null
+          color?: string
+          created_at?: string
+          household_id: string
+          icon?: string
+          id?: string
+          name: string
+          owner_id?: string | null
+          sort?: number
+          target_amount: number
+          target_currency: string
+          target_date?: string | null
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          account_id?: string | null
+          archived_at?: string | null
+          category_id?: string | null
+          color?: string
+          created_at?: string
+          household_id?: string
+          icon?: string
+          id?: string
+          name?: string
+          owner_id?: string | null
+          sort?: number
+          target_amount?: number
+          target_currency?: string
+          target_date?: string | null
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goals_household_id_account_id_fkey"
+            columns: ["household_id", "account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["household_id", "id"]
+          },
+          {
+            foreignKeyName: "goals_household_id_category_id_fkey"
+            columns: ["household_id", "category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["household_id", "id"]
+          },
+          {
+            foreignKeyName: "goals_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goals_household_id_owner_id_fkey"
+            columns: ["household_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "household_members"
+            referencedColumns: ["household_id", "user_id"]
+          },
+        ]
       }
       holidays: {
         Row: {
@@ -747,6 +938,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      fx_rate_on: {
+        Args: { p_currency: string; p_date: string }
+        Returns: number
+      }
       is_household_member: {
         Args: { p_household_id: string }
         Returns: boolean
@@ -881,6 +1076,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  api: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },
