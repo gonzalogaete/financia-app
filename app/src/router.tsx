@@ -14,6 +14,7 @@ import { RootLayout, RouteError } from './components/layout/RootLayout'
 import { sessionQueryOptions } from './features/auth/api'
 import { consumeRedirect, safeRedirect } from './features/auth/redirect'
 import { mySpacesQueryOptions } from './features/space/api'
+import { AccountsPage } from './routes/AccountsPage'
 import { ComingSoonPage } from './routes/ComingSoonPage'
 import { HomePage } from './routes/HomePage'
 import { LoginPage } from './routes/LoginPage'
@@ -96,6 +97,13 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 })
 
+// /cuentas: cuentas del espacio activo (issue #5).
+const accountsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/cuentas',
+  component: AccountsPage,
+})
+
 // /hogar/nuevo: crear el Hogar desde Ajustes. Si ya pertenece a uno, vuelve a Ajustes.
 const newHouseholdRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -105,6 +113,15 @@ const newHouseholdRoute = createRoute({
     if (spaces.some((space) => space.kind === 'shared')) throw redirect({ to: '/ajustes' })
   },
   component: NewHouseholdPage,
+})
+
+// /bienvenida ya no existe (D-030): los enlaces guardados van a Inicio.
+const legacyWelcomeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/bienvenida',
+  beforeLoad: () => {
+    throw redirect({ to: '/' })
+  },
 })
 
 // Catálogo de componentes: solo en desarrollo. En producción la rama se elimina y el import
@@ -126,11 +143,12 @@ const routeTree = rootRoute.addChildren([
       appPage('/agregar', 'Agregar gasto'),
       appPage('/presupuesto', 'Presupuesto'),
       appPage('/metas', 'Metas'),
-      appPage('/cuentas', 'Cuentas'),
+      accountsRoute,
       settingsRoute,
       newHouseholdRoute,
     ]),
   ]),
+  legacyWelcomeRoute,
   devUiRoute,
 ])
 

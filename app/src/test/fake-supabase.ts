@@ -28,6 +28,58 @@ interface FakeState {
   }
   spaces: FakeSpace[]
   createError: { message: string; code?: string } | null
+  institutions: { id: string; name: string; kind: string }[]
+  accounts: FakeAccount[]
+  accountError: { message: string; code?: string } | null
+}
+
+export interface FakeAccount {
+  id: string
+  space_id: string
+  institution_id: string | null
+  institution_name: string
+  type: string
+  name: string
+  currency: string
+  owner_id: string | null
+  owner_name: string | null
+  initial_balance: number
+  credit_limit: number | null
+  statement_day: number | null
+  due_day: number | null
+  archived_at: string | null
+  sort: number
+}
+
+export const INSTITUTIONS = [
+  { id: 'bancoestado', name: 'BancoEstado', kind: 'bank' },
+  { id: 'bci', name: 'Bci', kind: 'bank' },
+  { id: 'itau', name: 'Itaú', kind: 'bank' },
+  { id: 'santander', name: 'Banco Santander', kind: 'bank' },
+  { id: 'coopeuch', name: 'Coopeuch', kind: 'cooperative' },
+  { id: 'mach', name: 'MACH', kind: 'prepaid' },
+  { id: 'tenpo', name: 'Tenpo', kind: 'prepaid' },
+]
+
+export function account(overrides: Partial<FakeAccount> = {}): FakeAccount {
+  return {
+    id: 'a1',
+    space_id: 'p1',
+    institution_id: 'bancoestado',
+    institution_name: 'BancoEstado',
+    type: 'debit',
+    name: 'CuentaRUT',
+    currency: 'CLP',
+    owner_id: 'u1',
+    owner_name: 'Gonzalo Gaete',
+    initial_balance: 0,
+    credit_limit: null,
+    statement_day: null,
+    due_day: null,
+    archived_at: null,
+    sort: 0,
+    ...overrides,
+  }
 }
 
 export function personalSpace(): FakeSpace {
@@ -64,6 +116,9 @@ export const fake: FakeState = {
   },
   spaces: [personalSpace()],
   createError: null,
+  institutions: INSTITUTIONS,
+  accounts: [],
+  accountError: null,
 }
 
 const listeners = new Set<AuthListener>()
@@ -83,6 +138,9 @@ export function resetFake(overrides: Partial<FakeState> = {}) {
   fake.session = null
   fake.spaces = [personalSpace()]
   fake.createError = null
+  fake.institutions = INSTITUTIONS
+  fake.accounts = []
+  fake.accountError = null
   Object.assign(fake, overrides)
   listeners.clear()
   vi.clearAllMocks()
@@ -101,10 +159,64 @@ const rpc = vi.fn(async (fn: string, args?: Record<string, unknown>) => {
       const { id, name, role, member_count, created_at } = space
       return { data: [{ id, name, role, member_count, created_at }], error: null }
     }
+    case 'institutions':
+      return { data: fake.institutions, error: null }
+    case 'accounts':
+      return {
+        data: fake.accounts.filter(
+          (row) =>
+            row.space_id === args?.p_space_id && (args?.p_include_archived || !row.archived_at),
+        ),
+        error: null,
+      }
+    case 'create_account':
+    case 'update_account': {
+      if (fake.accountError) return { data: null, error: fake.accountError }
+      const previous = fake.accounts.find((row) => row.id === args?.p_id)
+      const row = toAccountRow(args ?? {}, previous)
+      fake.accounts = previous
+        ? fake.accounts.map((item) => (item.id === row.id ? row : item))
+        : [...fake.accounts, row]
+      return { data: [row], error: null }
+    }
+    case 'set_account_archived': {
+      if (fake.accountError) return { data: null, error: fake.accountError }
+      const row = fake.accounts.find((item) => item.id === args?.p_id)
+      if (!row) return { data: null, error: { message: 'No existe', code: 'P0002' } }
+      row.archived_at = args?.p_archived ? '2026-10-09T00:00:00Z' : null
+      return { data: [row], error: null }
+    }
     default:
       return { data: null, error: { message: `Función desconocida: ${fn}` } }
   }
 })
+
+let nextAccount = 1
+
+/** Imita lo que hará la API: los campos omitidos quedan en su valor por defecto o `null`. */
+function toAccountRow(args: Record<string, unknown>, previous?: FakeAccount): FakeAccount {
+  const space = fake.spaces.find((item) => item.id === (previous?.space_id ?? args.p_space_id))
+  const institution = fake.institutions.find((item) => item.id === args.p_institution_id)
+  const personal = space?.kind === 'personal'
+  const ownerId = personal ? fake.me.id : ((args.p_owner_id as string | undefined) ?? null)
+  return {
+    id: previous?.id ?? `acc-${nextAccount++}`,
+    space_id: space?.id ?? '',
+    institution_id: institution?.id ?? null,
+    institution_name: institution?.name ?? String(args.p_institution_name ?? ''),
+    type: String(args.p_type),
+    name: String(args.p_name),
+    currency: String(args.p_currency ?? 'CLP'),
+    owner_id: ownerId,
+    owner_name: ownerId === fake.me.id ? fake.me.display_name : ownerId ? 'Ayleen' : null,
+    initial_balance: Number(args.p_initial_balance ?? 0),
+    credit_limit: (args.p_credit_limit as number | undefined) ?? null,
+    statement_day: (args.p_statement_day as number | undefined) ?? null,
+    due_day: (args.p_due_day as number | undefined) ?? null,
+    archived_at: previous?.archived_at ?? null,
+    sort: 0,
+  }
+}
 
 export const supabase = {
   auth: {

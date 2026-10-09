@@ -22,6 +22,8 @@ describe('SegmentedControl', () => {
       'aria-pressed',
       'true',
     )
+    // Objetivo táctil de 44 px (min-h-11).
+    for (const button of screen.getAllByRole('button')) expect(button).toHaveClass('min-h-11')
     await userEvent.click(screen.getByRole('button', { name: 'Igual' }))
     expect(onChange).toHaveBeenCalledWith('equal')
   })

@@ -31,7 +31,7 @@ export function SegmentedControl<T extends string>({
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
             className={cn(
-              'min-h-9 flex-1 cursor-pointer rounded-[9px] px-3 text-[13px] font-bold transition-colors',
+              'min-h-11 flex-1 cursor-pointer rounded-[9px] px-3 text-[13px] font-bold transition-colors',
               'focus-visible:outline-2 focus-visible:outline-accent',
               selected ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
             )}

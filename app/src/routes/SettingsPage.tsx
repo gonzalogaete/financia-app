@@ -3,6 +3,7 @@ import { PageError, PageLoading } from '@/components/layout/PageStatus'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { Icon } from '@/components/ui/Icon'
 import { useSignOut } from '@/features/auth/api'
 import { useMe } from '@/features/household/api'
 import { membersLabel, roleLabel } from '@/features/household/labels'
@@ -33,6 +34,18 @@ export function SettingsPage() {
           </div>
         </Card>
       )}
+
+      {/* En el celular, Cuentas no está en la barra inferior: se llega desde aquí. */}
+      <Link
+        to="/cuentas"
+        className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4 font-extrabold text-ink no-underline transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        <Icon name="bank" />
+        Cuentas
+        <span aria-hidden="true" className="ml-auto text-muted">
+          ›
+        </span>
+      </Link>
 
       <Card as="section" aria-labelledby="household-title">
         <h2 id="household-title" className="m-0 text-base font-extrabold">

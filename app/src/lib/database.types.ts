@@ -20,6 +20,58 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accounts: {
+        Args: { p_include_archived?: boolean; p_space_id: string }
+        Returns: {
+          archived_at: string
+          credit_limit: number
+          currency: string
+          due_day: number
+          id: string
+          initial_balance: number
+          institution_id: string
+          institution_name: string
+          name: string
+          owner_id: string
+          owner_name: string
+          sort: number
+          space_id: string
+          statement_day: number
+          type: string
+        }[]
+      }
+      create_account: {
+        Args: {
+          p_credit_limit?: number
+          p_currency?: string
+          p_due_day?: number
+          p_initial_balance?: number
+          p_institution_id?: string
+          p_institution_name?: string
+          p_name: string
+          p_owner_id?: string
+          p_space_id: string
+          p_statement_day?: number
+          p_type: string
+        }
+        Returns: {
+          archived_at: string
+          credit_limit: number
+          currency: string
+          due_day: number
+          id: string
+          initial_balance: number
+          institution_id: string
+          institution_name: string
+          name: string
+          owner_id: string
+          owner_name: string
+          sort: number
+          space_id: string
+          statement_day: number
+          type: string
+        }[]
+      }
       create_household: {
         Args: { p_name: string }
         Returns: {
@@ -28,6 +80,14 @@ export type Database = {
           member_count: number
           name: string
           role: string
+        }[]
+      }
+      institutions: {
+        Args: never
+        Returns: {
+          id: string
+          kind: string
+          name: string
         }[]
       }
       me: {
@@ -61,6 +121,58 @@ export type Database = {
           role: string
         }[]
       }
+      set_account_archived: {
+        Args: { p_archived: boolean; p_id: string }
+        Returns: {
+          archived_at: string
+          credit_limit: number
+          currency: string
+          due_day: number
+          id: string
+          initial_balance: number
+          institution_id: string
+          institution_name: string
+          name: string
+          owner_id: string
+          owner_name: string
+          sort: number
+          space_id: string
+          statement_day: number
+          type: string
+        }[]
+      }
+      update_account: {
+        Args: {
+          p_credit_limit?: number
+          p_currency?: string
+          p_due_day?: number
+          p_id: string
+          p_initial_balance?: number
+          p_institution_id?: string
+          p_institution_name?: string
+          p_name: string
+          p_owner_id?: string
+          p_statement_day?: number
+          p_type: string
+        }
+        Returns: {
+          archived_at: string
+          credit_limit: number
+          currency: string
+          due_day: number
+          id: string
+          initial_balance: number
+          institution_id: string
+          institution_name: string
+          name: string
+          owner_id: string
+          owner_name: string
+          sort: number
+          space_id: string
+          statement_day: number
+          type: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
@@ -74,7 +186,7 @@ export type Database = {
       accounts: {
         Row: {
           archived_at: string | null
-          bank: string
+          bank: string | null
           created_at: string
           credit_limit: number | null
           currency: string
@@ -82,6 +194,7 @@ export type Database = {
           household_id: string
           id: string
           initial_balance: number
+          institution_id: string | null
           name: string
           owner_id: string | null
           sort: number
@@ -92,7 +205,7 @@ export type Database = {
         }
         Insert: {
           archived_at?: string | null
-          bank: string
+          bank?: string | null
           created_at?: string
           credit_limit?: number | null
           currency?: string
@@ -100,6 +213,7 @@ export type Database = {
           household_id: string
           id?: string
           initial_balance?: number
+          institution_id?: string | null
           name: string
           owner_id?: string | null
           sort?: number
@@ -110,7 +224,7 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
-          bank?: string
+          bank?: string | null
           created_at?: string
           credit_limit?: number | null
           currency?: string
@@ -118,6 +232,7 @@ export type Database = {
           household_id?: string
           id?: string
           initial_balance?: number
+          institution_id?: string | null
           name?: string
           owner_id?: string | null
           sort?: number
@@ -140,6 +255,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "household_members"
             referencedColumns: ["household_id", "user_id"]
+          },
+          {
+            foreignKeyName: "accounts_institution_id_fkey"
+            columns: ["institution_id"]
+            isOneToOne: false
+            referencedRelation: "institutions"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -593,6 +715,30 @@ export type Database = {
           name?: string
           split_mode?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      institutions: {
+        Row: {
+          active: boolean
+          id: string
+          kind: string
+          name: string
+          sort: number
+        }
+        Insert: {
+          active?: boolean
+          id: string
+          kind: string
+          name: string
+          sort?: number
+        }
+        Update: {
+          active?: boolean
+          id?: string
+          kind?: string
+          name?: string
+          sort?: number
         }
         Relationships: []
       }
