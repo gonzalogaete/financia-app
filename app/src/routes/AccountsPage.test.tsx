@@ -213,38 +213,74 @@ describe('Cuentas: formulario', () => {
     expect(lastCall('create_account')).not.toHaveProperty('p_credit_limit')
   })
 
-  it('en Hogar pide el titular, con "Conjunta"', async () => {
+  it('en Hogar el titular sale de los miembros del espacio, más "Conjunta"', async () => {
     resetFake({ session: fakeSession(), spaces: [personalSpace(), household()] })
     localStorage.setItem('financia.activeSpace.u1', 'h1')
-    fake.accounts = [
-      account({
-        id: 'a',
-        space_id: 'h1',
-        name: 'Cuenta Ayleen',
-        owner_id: 'u2',
-        owner_name: 'Ayleen Pérez',
-      }),
-    ]
+    fake.members = {
+      h1: [
+        { user_id: 'u1', display_name: 'Gonzalo Gaete', avatar_url: null, role: 'owner' },
+        { user_id: 'u2', display_name: 'Ayleen Pérez', avatar_url: null, role: 'member' },
+      ],
+    }
     const user = userEvent.setup()
     renderApp('/cuentas')
     const form = await openNewAccount(user)
 
-    const owner = form.getByLabelText('Titular')
+    const owner = await form.findByLabelText('Titular')
+    expect(lastCall('space_members')).toEqual({ p_space_id: 'h1' })
     expect(
       within(owner)
         .getAllByRole('option')
         .map((o) => o.textContent),
     ).toEqual(['Gonzalo (tú)', 'Ayleen', 'Conjunta'])
     expect(owner).toHaveValue('u1')
-    await user.selectOptions(owner, 'Conjunta')
+    await user.selectOptions(owner, 'Ayleen')
     await user.click(form.getByRole('radio', { name: 'Banco Santander' }))
-    await user.type(form.getByLabelText('Nombre'), 'Cuenta casa')
+    await user.type(form.getByLabelText('Nombre'), 'Cuenta Ayleen')
+    await user.click(form.getByRole('button', { name: 'Agregar cuenta' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(lastCall('create_account')).toMatchObject({ p_space_id: 'h1', p_owner_id: 'u2' })
+    expect(await screen.findByRole('heading', { name: 'Ayleen' })).toBeInTheDocument()
+
+    const second = await openNewAccount(user)
+    await user.selectOptions(await second.findByLabelText('Titular'), 'Conjunta')
+    await user.click(second.getByRole('radio', { name: 'Banco Santander' }))
+    await user.type(second.getByLabelText('Nombre'), 'Cuenta casa')
+    await user.click(second.getByRole('button', { name: 'Agregar cuenta' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(lastCall('create_account')).not.toHaveProperty('p_owner_id')
+    expect(await screen.findByRole('heading', { name: 'Conjunta' })).toBeInTheDocument()
+  })
+
+  it('en Personal no pide titular ni consulta los miembros', async () => {
+    const user = userEvent.setup()
+    renderApp('/cuentas')
+    const form = await openNewAccount(user)
+
+    expect(form.queryByLabelText('Titular')).not.toBeInTheDocument()
+    expect(fakeRpc).not.toHaveBeenCalledWith('space_members', expect.anything())
+  })
+
+  it('efectivo no pide institución y acepta saldo inicial negativo', async () => {
+    const user = userEvent.setup()
+    renderApp('/cuentas')
+    const form = await openNewAccount(user)
+
+    await user.click(form.getByRole('button', { name: 'Efectivo' }))
+    expect(form.queryByRole('searchbox', { name: 'Buscar institución' })).not.toBeInTheDocument()
+    await user.type(form.getByLabelText('Nombre'), 'Billetera')
+    await user.type(form.getByLabelText('Saldo inicial (opcional)'), '-35.000')
     await user.click(form.getByRole('button', { name: 'Agregar cuenta' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(lastCall('create_account')).toMatchObject({ p_space_id: 'h1', p_name: 'Cuenta casa' })
-    expect(lastCall('create_account')).not.toHaveProperty('p_owner_id')
-    expect(await screen.findByRole('heading', { name: 'Conjunta' })).toBeInTheDocument()
+    expect(lastCall('create_account')).toEqual({
+      p_space_id: 'p1',
+      p_type: 'cash',
+      p_name: 'Billetera',
+      p_currency: 'CLP',
+      p_initial_balance: -35000,
+    })
+    expect(await screen.findByText('Efectivo · Efectivo · CLP')).toBeInTheDocument()
   })
 
   it('edita una cuenta con sus datos precargados', async () => {

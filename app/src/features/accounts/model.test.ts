@@ -71,11 +71,14 @@ describe('titulares en el Hogar', () => {
     expect(groups.map((group) => group.label)).toEqual(['Gonzalo', 'Ayleen', 'Zoe', 'Conjunta'])
   })
 
-  it('opciones de titular: tú y los titulares conocidos', () => {
-    const options = ownerOptions({ id: 'u1', display_name: 'Gonzalo Gaete' }, [
-      account({ owner_id: 'u2', owner_name: 'Ayleen Pérez' }),
-      account({ owner_id: null, owner_name: null }),
-    ])
+  it('opciones de titular: los miembros del espacio, marcando al usuario actual', () => {
+    const options = ownerOptions(
+      [
+        { user_id: 'u1', display_name: 'Gonzalo Gaete' },
+        { user_id: 'u2', display_name: 'Ayleen Pérez' },
+      ],
+      'u1',
+    )
     expect(options).toEqual([
       { id: 'u1', label: 'Gonzalo (tú)' },
       { id: 'u2', label: 'Ayleen' },
@@ -125,6 +128,23 @@ describe('formulario → API', () => {
     expect(toAccountFields({ ...valid, ownerId: 'u2' }, 'personal')).not.toHaveProperty(
       'p_owner_id',
     )
+  })
+
+  it('efectivo: sin institución y saldo inicial negativo permitido', () => {
+    const cash = {
+      ...emptyAccountForm(),
+      type: 'cash' as const,
+      name: 'Billetera',
+      initialBalance: '-35.000',
+    }
+    expect(accountFormSchema.safeParse(cash).success).toBe(true)
+    const fields = toAccountFields({ ...cash, institutionId: 'itau' }, 'personal')
+    expect(fields).toEqual({
+      p_type: 'cash',
+      p_name: 'Billetera',
+      p_currency: 'CLP',
+      p_initial_balance: -35000,
+    })
   })
 
   it('valida largos y montos como la API', () => {

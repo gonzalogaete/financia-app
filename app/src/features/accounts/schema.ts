@@ -11,7 +11,7 @@ const day = (value: string) =>
 
 /**
  * Mismas reglas que la tabla y la API (financia-api#5): institución del catálogo o nombre libre de
- * 1–40 caracteres (si hay ambos gana el catálogo: se envía solo uno); nombre de 1–60; CLP o USD;
+ * 1–40 caracteres (si hay ambos gana el catálogo: se envía solo uno; en efectivo, ninguno); nombre de 1–60; CLP o USD;
  * con crédito, días de facturación y de pago obligatorios (1–31) y cupo opcional (≥ 0); con otro
  * tipo, los campos de crédito no se envían.
  */
@@ -33,7 +33,9 @@ export const accountFormSchema = z
     dueDay: z.string(),
   })
   .superRefine((values, ctx) => {
-    if (!values.institutionId) {
+    if (values.type === 'cash') {
+      // Efectivo: sin institución (la API devuelve "Efectivo").
+    } else if (!values.institutionId) {
       ctx.addIssue({ code: 'custom', path: ['institutionId'], message: 'Elige una institución.' })
     } else if (values.institutionId === OTHER_INSTITUTION) {
       const length = values.institutionName.trim().length
@@ -137,7 +139,9 @@ export function toAccountFields(values: AccountFormValues, spaceKind: SpaceKind)
     p_currency: values.currency,
     p_initial_balance: parseMoneyInput(values.initialBalance, values.currency) ?? 0,
   }
-  if (values.institutionId === OTHER_INSTITUTION) {
+  if (values.type === 'cash') {
+    // Efectivo: no se envía institución.
+  } else if (values.institutionId === OTHER_INSTITUTION) {
     fields.p_institution_name = values.institutionName.trim()
   } else {
     fields.p_institution_id = values.institutionId

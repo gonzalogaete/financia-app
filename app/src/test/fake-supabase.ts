@@ -31,6 +31,11 @@ interface FakeState {
   institutions: { id: string; name: string; kind: string }[]
   accounts: FakeAccount[]
   accountError: { message: string; code?: string } | null
+  /** Miembros por espacio (`api.space_members`); si falta, solo el usuario actual. */
+  members: Record<
+    string,
+    { user_id: string; display_name: string; avatar_url: string | null; role: string }[]
+  >
 }
 
 export interface FakeAccount {
@@ -119,6 +124,7 @@ export const fake: FakeState = {
   institutions: INSTITUTIONS,
   accounts: [],
   accountError: null,
+  members: {},
 }
 
 const listeners = new Set<AuthListener>()
@@ -141,6 +147,7 @@ export function resetFake(overrides: Partial<FakeState> = {}) {
   fake.institutions = INSTITUTIONS
   fake.accounts = []
   fake.accountError = null
+  fake.members = {}
   Object.assign(fake, overrides)
   listeners.clear()
   vi.clearAllMocks()
@@ -159,6 +166,8 @@ const rpc = vi.fn(async (fn: string, args?: Record<string, unknown>) => {
       const { id, name, role, member_count, created_at } = space
       return { data: [{ id, name, role, member_count, created_at }], error: null }
     }
+    case 'space_members':
+      return { data: membersOf(String(args?.p_space_id)), error: null }
     case 'institutions':
       return { data: fake.institutions, error: null }
     case 'accounts':
@@ -193,6 +202,14 @@ const rpc = vi.fn(async (fn: string, args?: Record<string, unknown>) => {
 
 let nextAccount = 1
 
+function membersOf(spaceId: string) {
+  return (
+    fake.members[spaceId] ?? [
+      { user_id: fake.me.id, display_name: fake.me.display_name, avatar_url: null, role: 'owner' },
+    ]
+  )
+}
+
 /** Imita lo que hará la API: los campos omitidos quedan en su valor por defecto o `null`. */
 function toAccountRow(args: Record<string, unknown>, previous?: FakeAccount): FakeAccount {
   const space = fake.spaces.find((item) => item.id === (previous?.space_id ?? args.p_space_id))
@@ -203,12 +220,18 @@ function toAccountRow(args: Record<string, unknown>, previous?: FakeAccount): Fa
     id: previous?.id ?? `acc-${nextAccount++}`,
     space_id: space?.id ?? '',
     institution_id: institution?.id ?? null,
-    institution_name: institution?.name ?? String(args.p_institution_name ?? ''),
+    institution_name:
+      institution?.name ??
+      (args.p_institution_name as string | undefined) ??
+      (args.p_type === 'cash' ? 'Efectivo' : ''),
     type: String(args.p_type),
     name: String(args.p_name),
     currency: String(args.p_currency ?? 'CLP'),
     owner_id: ownerId,
-    owner_name: ownerId === fake.me.id ? fake.me.display_name : ownerId ? 'Ayleen' : null,
+    owner_name: ownerId
+      ? (membersOf(space?.id ?? '').find((member) => member.user_id === ownerId)?.display_name ??
+        null)
+      : null,
     initial_balance: Number(args.p_initial_balance ?? 0),
     credit_limit: (args.p_credit_limit as number | undefined) ?? null,
     statement_day: (args.p_statement_day as number | undefined) ?? null,

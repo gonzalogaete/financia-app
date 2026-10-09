@@ -141,6 +141,15 @@ export type Database = {
           type: string
         }[]
       }
+      space_members: {
+        Args: { p_space_id: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          role: string
+          user_id: string
+        }[]
+      }
       update_account: {
         Args: {
           p_credit_limit?: number

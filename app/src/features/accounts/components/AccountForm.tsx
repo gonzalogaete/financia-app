@@ -58,33 +58,6 @@ export function AccountForm(props: AccountFormProps) {
       className="flex flex-col gap-4"
       onSubmit={handleSubmit((values) => props.onSubmit(toAccountFields(values, props.spaceKind)))}
     >
-      {institutions.isPending && <p className="m-0 text-sm text-muted">Cargando instituciones…</p>}
-      {institutions.isError && (
-        <p role="alert" className="m-0 rounded-tile bg-warn-soft p-3 text-sm text-warn-ink">
-          No pudimos cargar las instituciones. Puedes elegir “Otra” y escribir el nombre.
-        </p>
-      )}
-      <Controller
-        control={control}
-        name="institutionId"
-        render={({ field }) => (
-          <InstitutionPicker
-            institutions={institutions.data ?? []}
-            value={field.value}
-            onChange={field.onChange}
-            error={errors.institutionId?.message}
-          />
-        )}
-      />
-      {institutionId === OTHER_INSTITUTION && (
-        <TextField
-          label="Nombre de la institución"
-          error={errors.institutionName?.message}
-          autoComplete="off"
-          {...register('institutionName')}
-        />
-      )}
-
       <FieldGroup label="Tipo">
         <Controller
           control={control}
@@ -99,6 +72,40 @@ export function AccountForm(props: AccountFormProps) {
           )}
         />
       </FieldGroup>
+
+      {/* En efectivo la institución no aplica: la API usa "Efectivo". */}
+      {type !== 'cash' && (
+        <>
+          {institutions.isPending && (
+            <p className="m-0 text-sm text-muted">Cargando instituciones…</p>
+          )}
+          {institutions.isError && (
+            <p role="alert" className="m-0 rounded-tile bg-warn-soft p-3 text-sm text-warn-ink">
+              No pudimos cargar las instituciones. Puedes elegir “Otra” y escribir el nombre.
+            </p>
+          )}
+          <Controller
+            control={control}
+            name="institutionId"
+            render={({ field }) => (
+              <InstitutionPicker
+                institutions={institutions.data ?? []}
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.institutionId?.message}
+              />
+            )}
+          />
+          {institutionId === OTHER_INSTITUTION && (
+            <TextField
+              label="Nombre de la institución"
+              error={errors.institutionName?.message}
+              autoComplete="off"
+              {...register('institutionName')}
+            />
+          )}
+        </>
+      )}
 
       <TextField
         label="Nombre"

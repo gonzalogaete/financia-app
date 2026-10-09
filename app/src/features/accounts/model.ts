@@ -114,23 +114,13 @@ export interface OwnerOption {
   label: string
 }
 
-/**
- * Titulares posibles en el Hogar. PROVISIONAL: el contrato no tiene la lista de miembros del
- * espacio, así que se usan el usuario actual y los titulares que ya aparecen en las cuentas.
- */
+/** Titulares posibles en el Hogar: los miembros del espacio (`api.space_members`). */
 export function ownerOptions(
-  me: { id: string; display_name: string | null } | undefined,
-  accounts: Account[],
+  members: { user_id: string; display_name: string | null }[],
+  meId: string | undefined,
 ): OwnerOption[] {
-  const options = new Map<string, OwnerOption>()
-  if (me) options.set(me.id, { id: me.id, label: `${firstName(me.display_name, 'Yo')} (tú)` })
-  for (const account of accounts) {
-    if (account.owner_id && !options.has(account.owner_id)) {
-      options.set(account.owner_id, {
-        id: account.owner_id,
-        label: firstName(account.owner_name, 'Miembro'),
-      })
-    }
-  }
-  return [...options.values()]
+  return members.map((member) => {
+    const name = firstName(member.display_name, 'Miembro')
+    return { id: member.user_id, label: member.user_id === meId ? `${name} (tú)` : name }
+  })
 }

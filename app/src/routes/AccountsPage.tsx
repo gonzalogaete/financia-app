@@ -20,7 +20,7 @@ import {
 import { accountToForm, emptyAccountForm } from '@/features/accounts/schema'
 import { useMe } from '@/features/household/api'
 import { useActiveSpace } from '@/features/space/active-space'
-import type { Space } from '@/features/space/api'
+import { useSpaceMembers, type Space } from '@/features/space/api'
 import { errorMessage } from '@/lib/api-error'
 
 const SAVE_ERROR = 'No pudimos guardar la cuenta. Revisa los datos e inténtalo de nuevo.'
@@ -38,10 +38,11 @@ function AccountsScreen({ space }: { space: Space }) {
   const [archiving, setArchiving] = useState<Account | null>(null)
   const accounts = useAccounts(space.id, showArchived)
   const me = useMe()
+  const shared = space.kind === 'shared'
+  const members = useSpaceMembers(space.id, shared)
   const create = useCreateAccount(space.id)
   const update = useUpdateAccount(space.id)
   const archive = useSetAccountArchived(space.id)
-  const shared = space.kind === 'shared'
 
   const all = accounts.data ?? []
   const active = all.filter((account) => !account.archived_at)
@@ -146,22 +147,31 @@ function AccountsScreen({ space }: { space: Space }) {
           title={editing === 'new' ? 'Nueva cuenta' : 'Editar cuenta'}
           onClose={() => setEditing(null)}
         >
-          <AccountForm
-            spaceKind={space.kind}
-            defaultValues={
-              editing === 'new' ? emptyAccountForm(me.data?.id ?? '') : accountToForm(editing)
-            }
-            ownerOptions={ownerOptions(me.data, all)}
-            submitLabel={editing === 'new' ? 'Agregar cuenta' : 'Guardar cambios'}
-            pending={saving.isPending}
-            apiError={saving.isError ? errorMessage(saving.error, SAVE_ERROR) : undefined}
-            onCancel={() => setEditing(null)}
-            onSubmit={(fields) => {
-              const done = { onSuccess: () => setEditing(null) }
-              if (editing === 'new') create.mutate(fields, done)
-              else update.mutate({ id: editing.id, fields }, done)
-            }}
-          />
+          {shared && members.isPending ? (
+            <PageLoading />
+          ) : shared && members.isError ? (
+            <PageError
+              message={errorMessage(members.error)}
+              onRetry={() => void members.refetch()}
+            />
+          ) : (
+            <AccountForm
+              spaceKind={space.kind}
+              defaultValues={
+                editing === 'new' ? emptyAccountForm(me.data?.id ?? '') : accountToForm(editing)
+              }
+              ownerOptions={ownerOptions(members.data ?? [], me.data?.id)}
+              submitLabel={editing === 'new' ? 'Agregar cuenta' : 'Guardar cambios'}
+              pending={saving.isPending}
+              apiError={saving.isError ? errorMessage(saving.error, SAVE_ERROR) : undefined}
+              onCancel={() => setEditing(null)}
+              onSubmit={(fields) => {
+                const done = { onSuccess: () => setEditing(null) }
+                if (editing === 'new') create.mutate(fields, done)
+                else update.mutate({ id: editing.id, fields }, done)
+              }}
+            />
+          )}
         </Dialog>
       )}
 
