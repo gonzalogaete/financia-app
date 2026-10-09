@@ -23,8 +23,17 @@ export function unwrap<T>(result: {
   return result.data
 }
 
-/** Mensaje para mostrar al usuario a partir de cualquier error. */
-export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message
-  return GENERIC
+/**
+ * Códigos cuyo mensaje escribe el backend en español para el usuario: validaciones (`22023`),
+ * reglas de negocio (`P0001`) y "no encontrado" (`P0002`, por ejemplo "Cuenta no encontrada").
+ * Los demás (red, permisos como `42501`, errores internos) traen texto técnico.
+ */
+const USER_FACING_CODES = new Set(['22023', 'P0001', 'P0002'])
+
+/** Mensaje para mostrar al usuario a partir de cualquier error, sin texto técnico. */
+export function errorMessage(error: unknown, fallback = GENERIC): string {
+  if (!(error instanceof ApiError)) return fallback
+  // Sin código: lo creó la app con un texto ya pensado para el usuario.
+  if (error.code === undefined || USER_FACING_CODES.has(error.code)) return error.message
+  return fallback
 }
