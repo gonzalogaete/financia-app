@@ -2,14 +2,15 @@ import { Link } from '@tanstack/react-router'
 import { PageError, PageLoading } from '@/components/layout/PageStatus'
 import { Avatar } from '@/components/ui/Avatar'
 import { Card } from '@/components/ui/Card'
-import { useCurrentHousehold, useMe } from '@/features/household/api'
-import { firstName, roleLabel } from '@/features/household/labels'
+import { useMe } from '@/features/household/api'
+import { firstName, membersLabel, roleLabel } from '@/features/household/labels'
+import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
 
-/** Inicio provisorio: saludo, hogar y rol. El tablero de la maqueta llega en otro issue. */
+/** Inicio provisorio: saludo y espacio activo. El tablero de la maqueta llega en otro issue. */
 export function HomePage() {
   const me = useMe()
-  const { household } = useCurrentHousehold()
+  const { space } = useActiveSpace()
 
   if (me.isPending) return <PageLoading />
   if (me.isError) {
@@ -17,14 +18,15 @@ export function HomePage() {
   }
 
   const name = me.data.display_name || me.data.email
+  const personal = space.kind === 'personal'
 
   return (
     <>
       <header className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-0.5">
-          {household && (
-            <p className="m-0 truncate text-[13px] font-semibold text-muted">{household.name}</p>
-          )}
+          <p className="m-0 truncate text-[13px] font-semibold text-muted">
+            {personal ? 'Personal' : space.name}
+          </p>
           <h1 className="m-0 font-display text-3xl font-bold tracking-tight">
             Hola, {firstName(me.data.display_name, me.data.email)}
           </h1>
@@ -39,14 +41,16 @@ export function HomePage() {
         </Link>
       </header>
 
-      {household && (
-        <Card as="section" aria-labelledby="household-title">
-          <h2 id="household-title" className="m-0 text-base font-extrabold">
-            {household.name}
-          </h2>
-          <p className="m-0 text-sm text-muted">Tu rol: {roleLabel(household.role)}</p>
-        </Card>
-      )}
+      <Card as="section" aria-labelledby="space-title">
+        <h2 id="space-title" className="m-0 text-base font-extrabold">
+          {personal ? 'Tus finanzas personales' : space.name}
+        </h2>
+        {!personal && (
+          <p className="m-0 text-sm text-muted">
+            {membersLabel(space.member_count)} · Tu rol: {roleLabel(space.role)}
+          </p>
+        )}
+      </Card>
     </>
   )
 }

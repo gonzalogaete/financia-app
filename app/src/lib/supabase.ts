@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import type { Database } from './database.types'
+import type { AppDatabase } from './api.types'
 import { readSupabaseEnv } from './supabase-env'
 
 const { url, publishableKey } = readSupabaseEnv(import.meta.env)
@@ -10,7 +10,7 @@ const { url, publishableKey } = readSupabaseEnv(import.meta.env)
  * `?code=` por la sesión antes de que `getSession()` responda.
  * Datos solo vía `supabase.schema('api').rpc(...)` (D-028); nunca `supabase.from(...)`.
  */
-export const supabase = createClient<Database>(url, publishableKey, {
+export const supabase = createClient<AppDatabase>(url, publishableKey, {
   auth: {
     flowType: 'pkce',
     persistSession: true,
