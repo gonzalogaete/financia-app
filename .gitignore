@@ -23,3 +23,6 @@ Thumbs.db
 *.log
 .vscode/*
 !.vscode/extensions.json
+
+# Caché local del CLI de Supabase (lo crea `npm run db:types`)
+**/supabase/.temp/

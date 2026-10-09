@@ -1,19 +1,111 @@
+import type { QueryClient } from '@tanstack/react-query'
 import {
-  createRootRoute,
+  createRootRouteWithContext,
   createRoute,
   createRouter,
   lazyRouteComponent,
   Outlet,
+  redirect,
   type RouterHistory,
 } from '@tanstack/react-router'
+import { AppShell } from './components/layout/AppShell'
+import { PageLoading } from './components/layout/PageStatus'
+import { RootLayout, RouteError } from './components/layout/RootLayout'
+import { sessionQueryOptions } from './features/auth/api'
+import { consumeRedirect, safeRedirect } from './features/auth/redirect'
+import { myHouseholdsQueryOptions } from './features/household/api'
+import { ComingSoonPage } from './routes/ComingSoonPage'
 import { HomePage } from './routes/HomePage'
+import { LoginPage } from './routes/LoginPage'
+import { SettingsPage } from './routes/SettingsPage'
+import { WelcomePage } from './routes/WelcomePage'
 
-const rootRoute = createRootRoute({ component: Outlet })
+export interface RouterContext {
+  queryClient: QueryClient
+}
 
-const indexRoute = createRoute({
+const rootRoute = createRootRouteWithContext<RouterContext>()({ component: RootLayout })
+
+interface LoginSearch {
+  redirect?: string
+  error?: string
+}
+
+// /login: si ya hay sesión, se va al destino pedido (o a Inicio).
+const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/',
-  component: HomePage,
+  path: '/login',
+  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
+    redirect: safeRedirect(search.redirect),
+    error: typeof search.error === 'string' ? search.error : undefined,
+  }),
+  beforeLoad: async ({ context, search }) => {
+    const session = await context.queryClient.ensureQueryData(sessionQueryOptions)
+    if (session) throw redirect({ href: search.redirect ?? '/' })
+  },
+  component: LoginPage,
+})
+
+// Todo lo que cuelga de aquí exige sesión. Al volver de Google se retoma el destino guardado.
+const authedRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'authed',
+  beforeLoad: async ({ context, location }) => {
+    const session = await context.queryClient.ensureQueryData(sessionQueryOptions)
+    const search = location.search as Record<string, unknown>
+    if (!session) {
+      // Google o Supabase devolvieron un error (por ejemplo, el usuario canceló).
+      const oauthError = search.error_description ?? search.error
+      throw redirect({
+        to: '/login',
+        search:
+          typeof oauthError === 'string'
+            ? { error: 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.' }
+            : { redirect: safeRedirect(location.href) },
+      })
+    }
+    const pending = consumeRedirect()
+    if (pending && pending !== location.href) throw redirect({ href: pending })
+    // Limpia el `?code=` que deja el retorno de Google (PKCE) en la URL.
+    if ('code' in search) throw redirect({ href: location.pathname })
+  },
+  component: Outlet,
+})
+
+// /bienvenida: con sesión y sin hogar.
+const welcomeRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/bienvenida',
+  beforeLoad: async ({ context }) => {
+    const households = await context.queryClient.ensureQueryData(myHouseholdsQueryOptions)
+    if (households.length > 0) throw redirect({ to: '/' })
+  },
+  component: WelcomePage,
+})
+
+// La app: con sesión y con hogar.
+const appRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  id: 'app',
+  beforeLoad: async ({ context }) => {
+    const households = await context.queryClient.ensureQueryData(myHouseholdsQueryOptions)
+    if (households.length === 0) throw redirect({ to: '/bienvenida' })
+  },
+  component: AppShell,
+})
+
+const appPage = <TPath extends string>(path: TPath, title: string) =>
+  createRoute({
+    getParentRoute: () => appRoute,
+    path,
+    component: () => <ComingSoonPage title={title} />,
+  })
+
+const homeRoute = createRoute({ getParentRoute: () => appRoute, path: '/', component: HomePage })
+const settingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/ajustes',
+  component: SettingsPage,
 })
 
 // Catálogo de componentes: solo en desarrollo. En producción la rama se elimina y el import
@@ -26,10 +118,34 @@ const devUiRoute = createRoute({
     : () => null,
 })
 
-const routeTree = rootRoute.addChildren([indexRoute, devUiRoute])
+const routeTree = rootRoute.addChildren([
+  loginRoute,
+  authedRoute.addChildren([
+    welcomeRoute,
+    appRoute.addChildren([
+      homeRoute,
+      appPage('/movimientos', 'Movimientos'),
+      appPage('/agregar', 'Agregar gasto'),
+      appPage('/presupuesto', 'Presupuesto'),
+      appPage('/metas', 'Metas'),
+      appPage('/cuentas', 'Cuentas'),
+      settingsRoute,
+    ]),
+  ]),
+  devUiRoute,
+])
 
-export function createAppRouter(options: { history?: RouterHistory } = {}) {
-  return createRouter({ routeTree, history: options.history, defaultPreload: 'intent' })
+export function createAppRouter(options: { queryClient: QueryClient; history?: RouterHistory }) {
+  return createRouter({
+    routeTree,
+    history: options.history,
+    context: { queryClient: options.queryClient },
+    defaultPreload: 'intent',
+    // Los datos los cachea TanStack Query; el router no guarda copias propias.
+    defaultPreloadStaleTime: 0,
+    defaultPendingComponent: () => <PageLoading />,
+    defaultErrorComponent: RouteError,
+  })
 }
 
 declare module '@tanstack/react-router' {
