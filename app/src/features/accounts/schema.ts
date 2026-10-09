@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import type { SpaceKind } from '@/features/space/api'
-import { formatMoneyInput, parseMoneyInput } from '@/lib/money-input'
 import type { Account, AccountFields } from './model'
 
 /** Valor del selector para "Otra" (institución con nombre libre). */
@@ -11,9 +10,10 @@ const day = (value: string) =>
 
 /**
  * Mismas reglas que la tabla y la API (financia-api#5): institución del catálogo o nombre libre de
- * 1–40 caracteres (si hay ambos gana el catálogo: se envía solo uno; en efectivo, ninguno); nombre de 1–60; CLP o USD;
- * con crédito, días de facturación y de pago obligatorios (1–31) y cupo opcional (≥ 0); con otro
- * tipo, los campos de crédito no se envían.
+ * 1–40 caracteres (si hay ambos gana el catálogo: se envía solo uno; en efectivo, ninguno);
+ * nombre de 1–60; CLP o USD; con crédito, días de facturación y de pago obligatorios (1–31) y
+ * cupo opcional (≥ 0); con otro tipo, los campos de crédito no se envían. Los montos llegan de
+ * `MoneyInput` como enteros en unidad mínima (o `null` si están vacíos).
  */
 export const accountFormSchema = z
   .object({
@@ -27,8 +27,8 @@ export const accountFormSchema = z
       .max(60, 'El nombre puede tener hasta 60 caracteres.'),
     currency: z.enum(['CLP', 'USD']),
     ownerId: z.string(),
-    initialBalance: z.string(),
-    creditLimit: z.string(),
+    initialBalance: z.number().int().nullable(),
+    creditLimit: z.number().int().nullable(),
     statementDay: z.string(),
     dueDay: z.string(),
   })
@@ -51,28 +51,14 @@ export const accountFormSchema = z
       }
     }
 
-    if (
-      values.initialBalance.trim() &&
-      parseMoneyInput(values.initialBalance, values.currency) === null
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['initialBalance'],
-        message: moneyHint(values.currency),
-      })
-    }
-
     if (values.type === 'credit') {
-      // Cupo opcional; si se escribe, debe ser un monto válido (≥ 0).
-      if (values.creditLimit.trim()) {
-        const limit = parseMoneyInput(values.creditLimit, values.currency)
-        if (limit === null || limit < 0) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['creditLimit'],
-            message: moneyHint(values.currency),
-          })
-        }
+      // Cupo opcional; si se escribe, no puede ser negativo.
+      if (values.creditLimit !== null && values.creditLimit < 0) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['creditLimit'],
+          message: 'El cupo no puede ser negativo.',
+        })
       }
       if (!day(values.statementDay)) {
         ctx.addIssue({
@@ -89,12 +75,6 @@ export const accountFormSchema = z
 
 export type AccountFormValues = z.input<typeof accountFormSchema>
 
-function moneyHint(currency: 'CLP' | 'USD') {
-  return currency === 'CLP'
-    ? 'Escribe un monto en pesos, sin decimales (por ejemplo, 150.000).'
-    : 'Escribe un monto en dólares, con hasta 2 decimales (por ejemplo, 1.250,50).'
-}
-
 export function emptyAccountForm(defaultOwnerId = ''): AccountFormValues {
   return {
     institutionId: '',
@@ -103,8 +83,8 @@ export function emptyAccountForm(defaultOwnerId = ''): AccountFormValues {
     name: '',
     currency: 'CLP',
     ownerId: defaultOwnerId,
-    initialBalance: '',
-    creditLimit: '',
+    initialBalance: null,
+    creditLimit: null,
     statementDay: '',
     dueDay: '',
   }
@@ -112,8 +92,6 @@ export function emptyAccountForm(defaultOwnerId = ''): AccountFormValues {
 
 /** Cuenta existente → valores del formulario de edición. */
 export function accountToForm(account: Account): AccountFormValues {
-  const money = (minor: number | null) =>
-    minor === null ? '' : formatMoneyInput(minor, account.currency)
   return {
     institutionId: account.institution_id ?? OTHER_INSTITUTION,
     institutionName: account.institution_id ? '' : account.institution_name,
@@ -121,8 +99,8 @@ export function accountToForm(account: Account): AccountFormValues {
     name: account.name,
     currency: account.currency,
     ownerId: account.owner_id ?? '',
-    initialBalance: account.initial_balance === 0 ? '' : money(account.initial_balance),
-    creditLimit: money(account.credit_limit),
+    initialBalance: account.initial_balance === 0 ? null : account.initial_balance,
+    creditLimit: account.credit_limit,
     statementDay: account.statement_day?.toString() ?? '',
     dueDay: account.due_day?.toString() ?? '',
   }
@@ -137,7 +115,7 @@ export function toAccountFields(values: AccountFormValues, spaceKind: SpaceKind)
     p_type: values.type,
     p_name: values.name.trim(),
     p_currency: values.currency,
-    p_initial_balance: parseMoneyInput(values.initialBalance, values.currency) ?? 0,
+    p_initial_balance: values.initialBalance ?? 0,
   }
   if (values.type === 'cash') {
     // Efectivo: no se envía institución.
@@ -148,8 +126,7 @@ export function toAccountFields(values: AccountFormValues, spaceKind: SpaceKind)
   }
   if (spaceKind === 'shared' && values.ownerId) fields.p_owner_id = values.ownerId
   if (values.type === 'credit') {
-    const limit = parseMoneyInput(values.creditLimit, values.currency)
-    if (limit !== null) fields.p_credit_limit = limit
+    if (values.creditLimit !== null) fields.p_credit_limit = values.creditLimit
     fields.p_statement_day = Number(values.statementDay)
     fields.p_due_day = Number(values.dueDay)
   }

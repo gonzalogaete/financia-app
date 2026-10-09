@@ -135,7 +135,7 @@ describe('formulario → API', () => {
       ...emptyAccountForm(),
       type: 'cash' as const,
       name: 'Billetera',
-      initialBalance: '-35.000',
+      initialBalance: -35000,
     }
     expect(accountFormSchema.safeParse(cash).success).toBe(true)
     const fields = toAccountFields({ ...cash, institutionId: 'itau' }, 'personal')
@@ -156,7 +156,16 @@ describe('formulario → API', () => {
         institutionName: 'x'.repeat(41),
       }).success,
     ).toBe(false)
-    expect(accountFormSchema.safeParse({ ...valid, initialBalance: '1,5' }).success).toBe(false)
+    expect(accountFormSchema.safeParse({ ...valid, initialBalance: 1.5 }).success).toBe(false)
+    expect(
+      accountFormSchema.safeParse({
+        ...valid,
+        type: 'credit',
+        statementDay: '1',
+        dueDay: '1',
+        creditLimit: -1,
+      }).success,
+    ).toBe(false)
     expect(accountFormSchema.safeParse({ ...valid, institutionId: '' }).success).toBe(false)
   })
 
@@ -175,7 +184,7 @@ describe('formulario → API', () => {
     expect(form).toMatchObject({
       institutionId: OTHER_INSTITUTION,
       institutionName: 'Caja Los Andes',
-      creditLimit: '2.500,50',
+      creditLimit: 250050,
       statementDay: '25',
       ownerId: '',
     })

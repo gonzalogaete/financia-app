@@ -164,23 +164,23 @@ describe('Cuentas: formulario', () => {
     const user = userEvent.setup()
     renderApp('/cuentas')
     const form = await openNewAccount(user)
-    expect(form.queryByLabelText('Cupo')).not.toBeInTheDocument()
+    expect(form.queryByLabelText('Cupo (opcional)')).not.toBeInTheDocument()
 
     await user.click(form.getByRole('radio', { name: 'Bci' }))
     await user.type(form.getByLabelText('Nombre'), 'Visa')
     await user.click(form.getByRole('button', { name: 'Crédito' }))
-    expect(form.getByLabelText('Cupo')).toBeInTheDocument()
+    expect(form.getByLabelText('Cupo (opcional)')).toBeInTheDocument()
     expect(form.getByLabelText('Día de facturación')).toBeInTheDocument()
     expect(form.getByLabelText('Día de pago')).toBeInTheDocument()
 
     await user.type(form.getByLabelText('Día de pago'), '32')
     await user.click(form.getByRole('button', { name: 'Agregar cuenta' }))
     expect(await form.findAllByText('Usa un día entre 1 y 31.')).toHaveLength(2)
-    expect(form.getByLabelText('Cupo')).not.toHaveAttribute('aria-invalid')
+    expect(form.getByLabelText('Cupo (opcional)')).not.toHaveAttribute('aria-invalid')
     expect(fakeRpc).not.toHaveBeenCalledWith('create_account', expect.anything())
 
     await user.click(form.getByRole('button', { name: 'USD' }))
-    await user.type(form.getByLabelText('Cupo'), '2.500,50')
+    await user.type(form.getByLabelText('Cupo (opcional)'), '2.500,50')
     await user.type(form.getByLabelText('Día de facturación'), '25')
     await user.clear(form.getByLabelText('Día de pago'))
     await user.type(form.getByLabelText('Día de pago'), '5')
@@ -196,6 +196,27 @@ describe('Cuentas: formulario', () => {
     })
   })
 
+  it('los montos se formatean al escribir y conservan los dígitos al cambiar de moneda', async () => {
+    const user = userEvent.setup()
+    renderApp('/cuentas')
+    const form = await openNewAccount(user)
+
+    await user.click(form.getByRole('radio', { name: 'Bci' }))
+    await user.type(form.getByLabelText('Nombre'), 'Cuenta dólares')
+    const balance = form.getByLabelText('Saldo inicial (opcional)')
+    await user.type(balance, '1500')
+    expect(balance).toHaveValue('1.500')
+    await user.click(form.getByRole('button', { name: 'USD' }))
+    expect(balance).toHaveValue('1.500,00')
+    await user.click(form.getByRole('button', { name: 'Agregar cuenta' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(lastCall('create_account')).toMatchObject({
+      p_currency: 'USD',
+      p_initial_balance: 150000,
+    })
+  })
+
   it('si se vuelve a débito, no envía los campos de crédito', async () => {
     const user = userEvent.setup()
     renderApp('/cuentas')
@@ -204,9 +225,9 @@ describe('Cuentas: formulario', () => {
     await user.click(form.getByRole('radio', { name: 'Tenpo' }))
     await user.type(form.getByLabelText('Nombre'), 'Tenpo')
     await user.click(form.getByRole('button', { name: 'Crédito' }))
-    await user.type(form.getByLabelText('Cupo'), '100.000')
+    await user.type(form.getByLabelText('Cupo (opcional)'), '100.000')
     await user.click(form.getByRole('button', { name: 'Débito' }))
-    expect(form.queryByLabelText('Cupo')).not.toBeInTheDocument()
+    expect(form.queryByLabelText('Cupo (opcional)')).not.toBeInTheDocument()
     await user.click(form.getByRole('button', { name: 'Agregar cuenta' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

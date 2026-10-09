@@ -2,9 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useId, type ComponentProps, type ReactNode } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Button } from '@/components/ui/Button'
+import { MoneyInput, type MoneyInputProps } from '@/components/ui/MoneyInput'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import type { SpaceKind } from '@/features/space/api'
 import { cn } from '@/lib/cn'
+import { rescaleMinor } from '@/lib/money-input'
 import { useInstitutions } from '../api'
 import {
   ACCOUNT_TYPES,
@@ -38,6 +40,8 @@ export function AccountForm(props: AccountFormProps) {
   const {
     control,
     register,
+    getValues,
+    setValue,
     handleSubmit,
     formState: { errors },
   } = useForm<AccountFormValues>({
@@ -123,7 +127,14 @@ export function AccountForm(props: AccountFormProps) {
             <SegmentedControl
               label="Moneda"
               value={field.value}
-              onChange={field.onChange}
+              onChange={(next) => {
+                // Mantiene los dígitos visibles: CLP 1.500 → USD 1.500,00 (y al revés).
+                for (const name of ['initialBalance', 'creditLimit'] as const) {
+                  const amount = getValues(name)
+                  if (amount !== null) setValue(name, rescaleMinor(amount, field.value, next))
+                }
+                field.onChange(next)
+              }}
               options={CURRENCIES}
             />
           )}
@@ -141,25 +152,42 @@ export function AccountForm(props: AccountFormProps) {
         </SelectField>
       )}
 
-      <TextField
-        label="Saldo inicial (opcional)"
-        inputMode="decimal"
-        placeholder={moneyPlaceholder}
-        error={errors.initialBalance?.message}
-        autoComplete="off"
-        {...register('initialBalance')}
+      <Controller
+        control={control}
+        name="initialBalance"
+        render={({ field }) => (
+          <MoneyField
+            label="Saldo inicial (opcional)"
+            currency={currency}
+            placeholder={moneyPlaceholder}
+            error={errors.initialBalance?.message}
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            ref={field.ref}
+          />
+        )}
       />
 
       {type === 'credit' && (
         <fieldset className="m-0 flex flex-col gap-4 border-0 p-0">
           <legend className="mb-1 p-0 text-sm font-extrabold">Tarjeta de crédito</legend>
-          <TextField
-            label="Cupo"
-            inputMode="decimal"
-            placeholder={moneyPlaceholder}
-            error={errors.creditLimit?.message}
-            autoComplete="off"
-            {...register('creditLimit')}
+          <Controller
+            control={control}
+            name="creditLimit"
+            render={({ field }) => (
+              <MoneyField
+                label="Cupo (opcional)"
+                currency={currency}
+                allowNegative={false}
+                placeholder={moneyPlaceholder}
+                error={errors.creditLimit?.message}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+              />
+            )}
           />
           <div className="grid grid-cols-2 gap-3">
             <TextField
@@ -258,6 +286,32 @@ function SelectField({ label, children, ...props }: SelectFieldProps) {
       >
         {children}
       </select>
+    </div>
+  )
+}
+
+function MoneyField({
+  label,
+  error,
+  ...props
+}: MoneyInputProps & { label: string; error?: string }) {
+  const id = useId()
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-bold">
+        {label}
+      </label>
+      <MoneyInput
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        {...props}
+      />
+      {error && (
+        <p id={`${id}-error`} className="m-0 text-sm font-semibold text-over">
+          {error}
+        </p>
+      )}
     </div>
   )
 }
