@@ -1,15 +1,20 @@
+import { Link } from '@tanstack/react-router'
 import { PageError, PageLoading } from '@/components/layout/PageStatus'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useSignOut } from '@/features/auth/api'
 import { useMe } from '@/features/household/api'
+import { membersLabel, roleLabel } from '@/features/household/labels'
+import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
 
-/** Ajustes provisorio: datos del usuario y cerrar sesión. */
+/** Ajustes provisorio: datos del usuario, el hogar (o crear uno) y cerrar sesión. */
 export function SettingsPage() {
   const me = useMe()
   const signOut = useSignOut()
+  const { spaces } = useActiveSpace()
+  const household = spaces.find((space) => space.kind === 'shared')
 
   return (
     <>
@@ -28,6 +33,33 @@ export function SettingsPage() {
           </div>
         </Card>
       )}
+
+      <Card as="section" aria-labelledby="household-title">
+        <h2 id="household-title" className="m-0 text-base font-extrabold">
+          Hogar
+        </h2>
+        {household ? (
+          <div className="flex flex-col">
+            <span className="font-bold">{household.name}</span>
+            <span className="text-sm text-muted">
+              {membersLabel(household.member_count)} · Tu rol: {roleLabel(household.role)}
+            </span>
+          </div>
+        ) : (
+          <>
+            <p className="m-0 text-sm text-muted">
+              Aún no perteneces a un hogar. Créalo para compartir un presupuesto con tu pareja o
+              familia.
+            </p>
+            <Link
+              to="/hogar/nuevo"
+              className="inline-flex min-h-11 items-center justify-center self-start rounded-2xl bg-accent px-4 text-sm font-extrabold text-surface no-underline transition-colors hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              Crear un hogar
+            </Link>
+          </>
+        )}
+      </Card>
 
       {signOut.isError && (
         <p role="alert" className="m-0 rounded-tile bg-warn-soft p-3 text-sm text-warn-ink">

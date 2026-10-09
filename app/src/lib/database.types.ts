@@ -37,6 +37,7 @@ export type Database = {
           display_name: string
           email: string
           id: string
+          personal_space_id: string
         }[]
       }
       my_households: {
@@ -44,6 +45,17 @@ export type Database = {
         Returns: {
           created_at: string
           id: string
+          member_count: number
+          name: string
+          role: string
+        }[]
+      }
+      my_spaces: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          kind: string
           member_count: number
           name: string
           role: string
@@ -549,6 +561,7 @@ export type Database = {
           deleted_at: string | null
           id: string
           income_lookahead_days: number
+          kind: string
           name: string
           split_mode: string
           updated_at: string
@@ -562,6 +575,7 @@ export type Database = {
           deleted_at?: string | null
           id?: string
           income_lookahead_days?: number
+          kind?: string
           name: string
           split_mode?: string
           updated_at?: string
@@ -575,6 +589,7 @@ export type Database = {
           deleted_at?: string | null
           id?: string
           income_lookahead_days?: number
+          kind?: string
           name?: string
           split_mode?: string
           updated_at?: string
@@ -911,6 +926,7 @@ export type Database = {
           deleted_at: string | null
           id: string
           income_lookahead_days: number
+          kind: string
           name: string
           split_mode: string
           updated_at: string
@@ -938,6 +954,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      ensure_personal_space: { Args: { p_user_id: string }; Returns: string }
       fx_rate_on: {
         Args: { p_currency: string; p_date: string }
         Returns: number

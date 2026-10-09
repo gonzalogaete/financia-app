@@ -13,12 +13,12 @@ import { PageLoading } from './components/layout/PageStatus'
 import { RootLayout, RouteError } from './components/layout/RootLayout'
 import { sessionQueryOptions } from './features/auth/api'
 import { consumeRedirect, safeRedirect } from './features/auth/redirect'
-import { myHouseholdsQueryOptions } from './features/household/api'
+import { mySpacesQueryOptions } from './features/space/api'
 import { ComingSoonPage } from './routes/ComingSoonPage'
 import { HomePage } from './routes/HomePage'
 import { LoginPage } from './routes/LoginPage'
+import { NewHouseholdPage } from './routes/NewHouseholdPage'
 import { SettingsPage } from './routes/SettingsPage'
-import { WelcomePage } from './routes/WelcomePage'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -72,24 +72,12 @@ const authedRoute = createRoute({
   component: Outlet,
 })
 
-// /bienvenida: con sesión y sin hogar.
-const welcomeRoute = createRoute({
-  getParentRoute: () => authedRoute,
-  path: '/bienvenida',
-  beforeLoad: async ({ context }) => {
-    const households = await context.queryClient.ensureQueryData(myHouseholdsQueryOptions)
-    if (households.length > 0) throw redirect({ to: '/' })
-  },
-  component: WelcomePage,
-})
-
-// La app: con sesión y con hogar.
+// La app. Tener hogar es opcional (D-030): se entra directo al espacio Personal.
 const appRoute = createRoute({
   getParentRoute: () => authedRoute,
   id: 'app',
   beforeLoad: async ({ context }) => {
-    const households = await context.queryClient.ensureQueryData(myHouseholdsQueryOptions)
-    if (households.length === 0) throw redirect({ to: '/bienvenida' })
+    await context.queryClient.ensureQueryData(mySpacesQueryOptions)
   },
   component: AppShell,
 })
@@ -108,6 +96,17 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 })
 
+// /hogar/nuevo: crear el Hogar desde Ajustes. Si ya pertenece a uno, vuelve a Ajustes.
+const newHouseholdRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/hogar/nuevo',
+  beforeLoad: async ({ context }) => {
+    const spaces = await context.queryClient.ensureQueryData(mySpacesQueryOptions)
+    if (spaces.some((space) => space.kind === 'shared')) throw redirect({ to: '/ajustes' })
+  },
+  component: NewHouseholdPage,
+})
+
 // Catálogo de componentes: solo en desarrollo. En producción la rama se elimina y el import
 // dinámico no llega al bundle.
 const devUiRoute = createRoute({
@@ -121,7 +120,6 @@ const devUiRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   authedRoute.addChildren([
-    welcomeRoute,
     appRoute.addChildren([
       homeRoute,
       appPage('/movimientos', 'Movimientos'),
@@ -130,6 +128,7 @@ const routeTree = rootRoute.addChildren([
       appPage('/metas', 'Metas'),
       appPage('/cuentas', 'Cuentas'),
       settingsRoute,
+      newHouseholdRoute,
     ]),
   ]),
   devUiRoute,

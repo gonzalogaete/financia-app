@@ -1,9 +1,12 @@
 import { Link, Outlet } from '@tanstack/react-router'
 import { Avatar } from '@/components/ui/Avatar'
 import { Icon, type IconName } from '@/components/ui/Icon'
-import { useCurrentHousehold, useMe } from '@/features/household/api'
-import { roleLabel } from '@/features/household/labels'
+import { useMe } from '@/features/household/api'
+import { firstName, membersLabel } from '@/features/household/labels'
+import { ActiveSpaceProvider } from '@/features/space/ActiveSpaceProvider'
+import { useActiveSpace } from '@/features/space/active-space'
 import { Logo } from './Logo'
+import { SpaceSwitcher } from './SpaceSwitcher'
 
 type AppPath = '/' | '/movimientos' | '/presupuesto' | '/metas' | '/cuentas' | '/ajustes'
 
@@ -29,13 +32,23 @@ const SIDEBAR_ITEMS: NavItem[] = [
 /**
  * Armazón de la app (maqueta v1): barra lateral en escritorio (≥ 1024 px) y barra inferior con el
  * botón "+" en el celular. Las dos usan la misma etiqueta porque solo una es visible a la vez.
+ * El selector Personal | Hogar va en la barra lateral (escritorio) o arriba del contenido (celular).
  */
 export function AppShell() {
+  return (
+    <ActiveSpaceProvider>
+      <Shell />
+    </ActiveSpaceProvider>
+  )
+}
+
+function Shell() {
   return (
     <div className="min-h-dvh lg:flex">
       <Sidebar />
       <main className="min-w-0 flex-1 pb-32 lg:pb-10">
         <div className="mx-auto flex max-w-310 flex-col gap-5 px-5 py-6 lg:px-8 lg:py-7">
+          <SpaceSwitcher className="lg:hidden" />
           <Outlet />
         </div>
       </main>
@@ -48,6 +61,7 @@ function Sidebar() {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r border-line bg-surface px-4.5 py-7 lg:flex">
       <Logo className="px-2" />
+      <SpaceSwitcher />
       <nav aria-label="Navegación principal" className="flex flex-col gap-1">
         {SIDEBAR_ITEMS.map((item) => (
           <Link
@@ -62,26 +76,30 @@ function Sidebar() {
           </Link>
         ))}
       </nav>
-      <HouseholdCard />
+      <SpaceCard />
     </aside>
   )
 }
 
-function HouseholdCard() {
-  const { household } = useCurrentHousehold()
+/** Tarjeta del espacio activo: "Personal · Gonzalo" o "Nuestro hogar · 2 miembros". */
+function SpaceCard() {
+  const { space } = useActiveSpace()
   const me = useMe()
-  if (!household) return null
-  const name = me.data?.display_name || me.data?.email || household.name
-  const members = household.member_count === 1 ? '1 miembro' : `${household.member_count} miembros`
+  const personal = space.kind === 'personal'
+  const userName = me.data?.display_name || me.data?.email || ''
+  const title = personal ? 'Personal' : space.name
+  const detail = personal ? firstName(userName) : membersLabel(space.member_count)
 
   return (
     <div className="mt-auto flex items-center gap-2.5 rounded-2xl bg-bg p-3">
-      <Avatar name={name} src={me.data?.avatar_url} size={30} />
+      <Avatar
+        name={personal ? userName || title : space.name}
+        src={personal ? me.data?.avatar_url : null}
+        size={30}
+      />
       <div className="flex min-w-0 flex-col">
-        <span className="truncate text-[13px] font-extrabold">{household.name}</span>
-        <span className="text-[11px] text-muted">
-          {roleLabel(household.role)} · {members}
-        </span>
+        <span className="truncate text-[13px] font-extrabold">{title}</span>
+        {detail && <span className="truncate text-[11px] text-muted">{detail}</span>}
       </div>
     </div>
   )
