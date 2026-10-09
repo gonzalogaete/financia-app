@@ -1,6 +1,9 @@
 import { readStoredSpace, resolveActiveSpace, storeSpace } from './active-space'
 import { spaceQueryKey, type Space } from './api'
 
+// api.ts importa el cliente de Supabase, que exige las variables VITE_* (no existen en CI).
+vi.mock('@/lib/supabase', () => import('@/test/fake-supabase'))
+
 const personal: Space = {
   id: 'p1',
   name: 'Personal',
