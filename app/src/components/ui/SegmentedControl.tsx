@@ -1,0 +1,45 @@
+import { cn } from '@/lib/cn'
+
+export interface SegmentedOption<T extends string> {
+  value: T
+  label: string
+}
+
+export interface SegmentedControlProps<T extends string> {
+  label: string
+  options: SegmentedOption<T>[]
+  value: T
+  onChange: (value: T) => void
+  className?: string
+}
+
+export function SegmentedControl<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  className,
+}: SegmentedControlProps<T>) {
+  return (
+    <div role="group" aria-label={label} className={cn('flex rounded-xl bg-bg p-1', className)}>
+      {options.map((option) => {
+        const selected = option.value === value
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              'min-h-11 flex-1 cursor-pointer rounded-[9px] px-3 text-[13px] font-bold transition-colors',
+              'focus-visible:outline-2 focus-visible:outline-accent',
+              selected ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
+            )}
+          >
+            {option.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}

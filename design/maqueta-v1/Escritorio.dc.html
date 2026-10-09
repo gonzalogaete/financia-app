@@ -14,7 +14,7 @@ body{margin:0}
 a{color:#5B3FD9}a:hover{color:#432CB0}
 </style>
 </helmet>
-<div style="min-height: 1120px; box-sizing: border-box; background: #F4F2FA; font-family: 'Manrope', system-ui, sans-serif; color: #1B1530; display: flex; flex-wrap: wrap; font-variant-numeric: tabular-nums">
+<div style="min-height: 1300px; box-sizing: border-box; background: #F4F2FA; font-family: 'Manrope', system-ui, sans-serif; color: #1B1530; display: flex; flex-wrap: wrap; font-variant-numeric: tabular-nums">
 
   <aside style="flex: 1 1 220px; max-width: 100%; box-sizing: border-box; background: #FFFFFF; padding: 28px 18px; display: flex; flex-direction: column; gap: 24px; border-right: 1px solid #EEEBF5">
     <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
@@ -42,7 +42,7 @@ a{color:#5B3FD9}a:hover{color:#432CB0}
       </div>
       <div style="display: flex; flex-direction: column">
         <div style="font-size: 13px; font-weight: 800">Nuestro hogar</div>
-        <div style="font-size: 11px; color: #5E5873">2 miembros · sincronizado</div>
+        <div style="font-size: 11px; color: #5E5873">Gonzalo y Ayleen · sincronizado</div>
       </div>
     </div>
   </aside>
@@ -68,78 +68,114 @@ a{color:#5B3FD9}a:hover{color:#432CB0}
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
       <div style="background: {{accent}}; color: #FFFFFF; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
-        <div style="font-size: 13px; font-weight: 600; opacity: 0.85">Disponible para gastar</div>
-        <div style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 32px; font-weight: 700; letter-spacing: -0.5px">$753.210</div>
-        <div style="font-size: 12px; opacity: 0.85">de $1.735.000 en sobres</div>
+        <div style="font-size: 13px; font-weight: 600; opacity: 0.85">Libre para el día a día</div>
+        <div style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 32px; font-weight: 700; letter-spacing: -0.5px">$573.410</div>
+        <div style="font-size: 12px; opacity: 0.85">de $870.000 tras obligatorios y ahorro</div>
       </div>
       <div style="background: #FFFFFF; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
-        <div style="font-size: 13px; font-weight: 600; color: #5E5873">Gasto variable</div>
-        <div style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 32px; font-weight: 700">26%</div>
-        <div style="font-size: 12px; color: #9A5B00; font-weight: 700">Ritmo esperado: 23%</div>
+        <div style="font-size: 13px; font-weight: 600; color: #5E5873">Usado del libre</div>
+        <div style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 32px; font-weight: 700">34%</div>
+        <div style="font-size: 12px; color: #5E5873; font-weight: 700">Esperado según perfiles: 33%</div>
       </div>
       <div style="background: #FFFFFF; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
         <div style="font-size: 13px; font-weight: 600; color: #5E5873">Proyección al 31 oct</div>
-        <div style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 32px; font-weight: 700">$1.012.400</div>
-        <div style="font-size: 12px; color: #B42318; font-weight: 700">$142.400 sobre el límite</div>
+        <div style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 32px; font-weight: 700">$914.400</div>
+        <div style="font-size: 12px; color: #B42318; font-weight: 700">$44.400 sobre el libre</div>
       </div>
       <div style="background: #FFFFFF; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
-        <div style="font-size: 13px; font-weight: 600; color: #5E5873">Por asignar</div>
-        <div style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 32px; font-weight: 700; color: #17603C">$0</div>
-        <div style="font-size: 12px; color: #5E5873">Ingresos $3.250.000 asignados</div>
+        <div style="font-size: 13px; font-weight: 600; color: #5E5873">Obligatorios</div>
+        <div style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 32px; font-weight: 700">87%</div>
+        <div style="font-size: 12px; color: #5E5873">pagado · faltan $115.800</div>
       </div>
     </div>
 
-    <figure style="margin: 0; background: #FFFFFF; border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
-      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: baseline">
-        <figcaption style="font-size: 16px; font-weight: 800">Gasto variable acumulado vs. límite</figcaption>
-        <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #5E5873">
-          <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{accent}}"></span>Real</span>
-          <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #CFC4FF"></span>Proyección</span>
-          <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #F2B15C"></span>Proyección sobre el límite</span>
-          <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 2px; background: #B42318"></span>Límite $870.000</span>
+    <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: stretch">
+      <section style="flex: 1 1 300px; background: #FFFFFF; border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 800">¿Dónde está el sueldo?</h2>
+          <div style="font-size: 13px; font-weight: 700; color: #5E5873">$3.250.000</div>
         </div>
-      </div>
-      <div style="overflow-x: auto">
-        <div style="min-width: 560px; display: flex; flex-direction: column; gap: 6px">
-          <div style="position: relative; height: 220px; display: flex; align-items: flex-end; gap: 4px; border-bottom: 1px solid #EEEBF5">
-            <div style="position: absolute; left: 0; right: 0; bottom: 79.1%; height: 2px; background: #B42318"></div>
-            <sc-for list="{{days}}" as="d" hint-placeholder-count="31">
-              <div title="{{d.title}}" style="flex: 1 1 0; height: {{d.h}}; border-radius: 4px 4px 0 0; background: {{d.color}}"></div>
-            </sc-for>
-          </div>
-          <div style="display: flex; gap: 4px; font-size: 11px; color: #5E5873">
-            <sc-for list="{{days}}" as="d" hint-placeholder-count="31">
-              <div style="flex: 1 1 0; text-align: center; font-weight: {{d.weight}}">{{d.label}}</div>
-            </sc-for>
+        <div style="display: flex; justify-content: center">
+          <div style="position: relative; width: 190px; height: 190px; border-radius: 95px; background: {{donut}}">
+            <div style="position: absolute; left: 30px; top: 30px; width: 130px; height: 130px; border-radius: 65px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+              <div style="font-size: 12px; font-weight: 700; color: #17603C">Libre</div>
+              <div style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; font-weight: 700">$573.410</div>
+              <div style="font-size: 11px; color: #5E5873">18% del total</div>
+            </div>
           </div>
         </div>
-      </div>
-      <div style="font-size: 13px; color: #5E5873">A $32.657 diarios cruzan el límite cerca del día 27. Comida fuera y Ocio son los sobres sobre el ritmo.</div>
-    </figure>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{slices}}" as="s" hint-placeholder-count="6">
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 13px">
+              <span style="width: 12px; height: 12px; flex-shrink: 0; border-radius: 3px; background: {{s.color}}"></span>
+              <span style="flex-grow: 1; color: #4A4560; font-weight: {{s.weight}}">{{s.label}}</span>
+              <span style="color: #5E5873">{{s.pct}}</span>
+              <span style="font-weight: 800; min-width: 92px; text-align: right">{{s.amount}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <figure style="flex: 2 1 560px; min-width: 0; margin: 0; background: #FFFFFF; border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: baseline">
+          <figcaption style="font-size: 16px; font-weight: 800">Gasto del libre: acumulado vs. esperado</figcaption>
+          <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #5E5873">
+            <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{accent}}"></span>Real</span>
+            <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #CFC4FF"></span>Proyección</span>
+            <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #F2B15C"></span>Sobre el libre</span>
+            <span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 3px; border-radius: 2px; background: #1B1530"></span>Esperado</span>
+            <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 2px; background: #B42318"></span>Libre $870.000</span>
+          </div>
+        </div>
+        <div style="overflow-x: auto">
+          <div style="min-width: 560px; display: flex; flex-direction: column; gap: 6px">
+            <div style="position: relative; height: 240px; display: flex; align-items: flex-end; gap: 4px; border-bottom: 1px solid #EEEBF5">
+              <div style="position: absolute; left: 0; right: 0; bottom: 79.1%; height: 2px; background: #B42318"></div>
+              <sc-for list="{{days}}" as="d" hint-placeholder-count="31">
+                <div title="{{d.title}}" style="position: relative; flex: 1 1 0; height: 100%">
+                  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: {{d.h}}; border-radius: 4px 4px 0 0; background: {{d.color}}"></div>
+                  <div style="position: absolute; left: -1px; right: -1px; bottom: {{d.e}}; height: 3px; border-radius: 2px; background: #1B1530; opacity: 0.7"></div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display: flex; gap: 4px; font-size: 11px; color: #5E5873">
+              <sc-for list="{{days}}" as="d" hint-placeholder-count="31">
+                <div style="flex: 1 1 0; text-align: center; font-weight: {{d.weight}}">{{d.label}}</div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.5; color: #5E5873">El salto de los primeros días es la compra grande del supermercado: está dentro de lo esperado. Desde hoy, a $25.700 diarios, el libre se acaba cerca del día 30.</div>
+      </figure>
+    </div>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; align-items: start">
       <section style="background: #FFFFFF; border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
-        <h2 style="margin: 0; font-size: 16px; font-weight: 800">Sobres compartidos</h2>
+        <h2 style="margin: 0; font-size: 16px; font-weight: 800">Sobres del día a día</h2>
         <div style="overflow-x: auto">
-          <table style="width: 100%; min-width: 420px; border-collapse: collapse; font-size: 13px">
+          <table style="width: 100%; min-width: 480px; border-collapse: collapse; font-size: 13px">
             <thead>
               <tr style="color: #5E5873; text-align: left">
                 <th style="padding: 8px 6px; font-weight: 700">Sobre</th>
+                <th style="padding: 8px 6px; font-weight: 700">Ritmo</th>
                 <th style="padding: 8px 6px; font-weight: 700; text-align: right">Gastado</th>
                 <th style="padding: 8px 6px; font-weight: 700; text-align: right">Asignado</th>
-                <th style="padding: 8px 6px; font-weight: 700; width: 34%">Avance</th>
+                <th style="padding: 8px 6px; font-weight: 700; width: 28%">Avance</th>
               </tr>
             </thead>
             <tbody>
-              <sc-for list="{{envelopes}}" as="e" hint-placeholder-count="6">
+              <sc-for list="{{envelopes}}" as="e" hint-placeholder-count="5">
                 <tr style="border-top: 1px solid #EEEBF5">
                   <td style="padding: 10px 6px; font-weight: 700">{{e.name}}</td>
+                  <td style="padding: 10px 6px; color: #5E5873">{{e.profile}}</td>
                   <td style="padding: 10px 6px; text-align: right">{{e.spent}}</td>
                   <td style="padding: 10px 6px; text-align: right; color: #5E5873">{{e.budget}}</td>
                   <td style="padding: 10px 6px">
                     <div style="position: relative; height: 8px; border-radius: 4px; background: #EEEBF5">
                       <div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{e.w}}; border-radius: 4px; background: {{e.color}}"></div>
-                      <div style="position: absolute; left: 22.6%; top: -3px; width: 2px; height: 14px; background: #1B1530; opacity: 0.5"></div>
+                      <sc-if value="{{e.hasMarker}}" hint-placeholder-val="{{ true }}">
+                        <div style="position: absolute; left: {{e.mk}}; top: -3px; width: 2px; height: 14px; background: #1B1530; opacity: 0.5"></div>
+                      </sc-if>
                     </div>
                   </td>
                 </tr>
@@ -182,39 +218,67 @@ a{color:#5B3FD9}a:hover{color:#432CB0}
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B3FD9","options":["#5B3FD9","#1F6F8B","#C2410C","#0F766E"]},"$preview":{"width":1440,"height":1120}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B3FD9","options":["#5B3FD9","#1F6F8B","#C2410C","#0F766E"]},"$preview":{"width":1440,"height":1300}}'>
 class Component extends DCLogic {
   renderVals() {
     const accent = this.props.accent ?? '#5B3FD9';
     const fmt = (v) => '$' + Math.round(v).toLocaleString('es-CL');
-    const actual = [18000, 52000, 81000, 120000, 161000, 199000, 228600];
-    const rate = 228600 / 7, limit = 870000, max = 1100000;
+    const total = 3250000;
+    const parts = [
+      ['Obligatorio pagado', 749200, '#4A4560', '600'],
+      ['Obligatorio por pagar', 115800, '#B9B4CC', '600'],
+      ['Ahorro y metas', 1350000, accent, '600'],
+      ['Personales (Gonzalo y Ayleen)', 165000, '#E8762C', '600'],
+      ['Gastado día a día', 296590, '#D63A73', '600'],
+      ['Libre', 573410, '#5CC48E', '800']
+    ];
+    let acc = 0;
+    const stops = parts.map(([, v, c]) => {
+      const from = (acc / total * 100).toFixed(2);
+      acc += v;
+      return c + ' ' + from + '% ' + (acc / total * 100).toFixed(2) + '%';
+    });
+    const slices = parts.map(([label, v, color, weight]) => ({
+      label, color, weight, amount: fmt(v),
+      pct: (v / total * 100).toFixed(1).replace('.', ',') + '%'
+    }));
+
+    const D = 31, today = 7;
+    const front = (d) => d <= 3 ? 0.4 * d / 3 : 0.4 + 0.6 * (d - 3) / (D - 3);
+    const linear = (d) => d / D;
+    const expected = (d) => 420000 * front(d) + 360000 * linear(d);
+    const actual = [152000, 168500, 189000, 215000, 241800, 268000, 292600];
+    const projEnd = 910400, rate = (projEnd - actual[6]) / (D - today);
+    const limit = 870000, max = 1100000;
     const days = [];
-    for (let d = 1; d <= 31; d++) {
-      const real = d <= 7;
-      const v = real ? actual[d - 1] : rate * d;
+    for (let d = 1; d <= D; d++) {
+      const real = d <= today;
+      const v = real ? actual[d - 1] : actual[6] + rate * (d - today);
       days.push({
         h: (v / max * 100).toFixed(1) + '%',
+        e: (expected(d) / max * 100).toFixed(1) + '%',
         color: real ? accent : (v > limit ? '#F2B15C' : '#CFC4FF'),
-        title: 'Día ' + d + ': ' + fmt(v) + (real ? '' : ' (proyección)'),
-        label: [1, 7, 14, 21, 27, 31].indexOf(d) >= 0 ? (d === 7 ? 'hoy' : String(d)) : '',
+        title: 'Día ' + d + ': ' + fmt(v) + (real ? '' : ' (proyección)') + ' · esperado ' + fmt(expected(d)),
+        label: [1, 7, 14, 21, 30].indexOf(d) >= 0 ? (d === 7 ? 'hoy' : String(d)) : '',
         weight: d === 7 ? '800' : '500'
       });
     }
+
+    const prof = { front: ['Fuerte al inicio', front(today)], linear: ['Parejo', linear(today)], eventual: ['Eventual', null] };
     const env = [
-      ['Supermercado', 98300, 420000], ['Comida fuera', 41500, 120000], ['Ocio', 47000, 100000],
-      ['Transporte', 29800, 140000], ['Salud', 12000, 90000], ['Suscripciones', 38990, 35000]
+      ['Supermercado', 178300, 420000, 'front'], ['Comida fuera', 41500, 120000, 'linear'],
+      ['Ocio', 31000, 100000, 'linear'], ['Transporte', 29800, 140000, 'linear'], ['Salud', 12000, 90000, 'eventual']
     ];
-    const pace = 7 / 31;
-    const envelopes = env.map(([name, spent, budget]) => {
-      const r = spent / budget;
+    const envelopes = env.map(([name, spent, budget, p]) => {
+      const r = spent / budget, exp = prof[p][1];
+      const color = r > 1 ? '#B42318' : (exp !== null && r > exp + 0.03 ? '#E8890C' : accent);
       return {
-        name, spent: fmt(spent), budget: fmt(budget),
+        name, profile: prof[p][0], spent: fmt(spent), budget: fmt(budget), color,
         w: (Math.min(r, 1) * 100).toFixed(1) + '%',
-        color: r > 1 ? '#B42318' : (r > pace + 0.03 ? '#E8890C' : accent)
+        hasMarker: exp !== null, mk: ((exp || 0) * 100).toFixed(1) + '%'
       };
     });
-    return { accent, days, envelopes };
+    return { accent, donut: 'conic-gradient(' + stops.join(', ') + ')', slices, days, envelopes };
   }
 }
 </script>

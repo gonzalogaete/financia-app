@@ -1,22 +1,22 @@
 {
   "v": 3,
   "attachments": {},
-  "createdOnFiles": { "at": "2026-10-08T02:34:06.496Z", "v": 1 },
-  "title": "Financia — Maqueta v1",
-  "launch": { "view": "canvas" },
-  "pages": [],
   "boards": {
-    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 1280, "title": "Inicio", "is_interactive": true },
-    "AgregarGasto.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "Agregar gasto", "is_interactive": true },
-    "Presupuesto.dc.html": { "x": 940, "y": 0, "w": 390, "h": 1240, "title": "Presupuesto y reparto", "is_interactive": true },
-    "Movimientos.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 1180, "title": "Movimientos", "is_interactive": true },
-    "Metas.dc.html": { "x": 1880, "y": 0, "w": 390, "h": 1120, "title": "Metas", "is_interactive": true },
-    "Escritorio.dc.html": { "x": 0, "y": 1700, "w": 1440, "h": 1120, "title": "Escritorio (PC)", "expand": "fill" }
+    "AgregarGasto.dc.html": { "h": 844, "is_interactive": true, "title": "Agregar gasto", "w": 390, "x": 470, "y": 0 },
+    "Escritorio.dc.html": { "expand": "fill", "h": 1300, "title": "Escritorio (PC)", "w": 1440, "x": 0, "y": 1920 },
+    "Main.dc.html": { "h": 1500, "is_interactive": true, "title": "Inicio", "w": 390, "x": 0, "y": 0 },
+    "Metas.dc.html": { "h": 1120, "is_interactive": true, "title": "Metas", "w": 390, "x": 1880, "y": 0 },
+    "Movimientos.dc.html": { "h": 1180, "is_interactive": true, "title": "Movimientos", "w": 390, "x": 1410, "y": 0 },
+    "Presupuesto.dc.html": { "h": 1240, "is_interactive": true, "title": "Presupuesto y reparto", "w": 390, "x": 940, "y": 0 }
+  },
+  "createdOnFiles": { "at": "2026-10-08T02:34:06.496Z", "v": 1 },
+  "designSystems": [],
+  "launch": { "view": "canvas" },
+  "notes": {
+    "t1": { "kind": "title1", "maxW": 2270, "text": "iPhone — PWA instalada", "w": 240, "x": 0, "y": -300 },
+    "t2": { "kind": "title1", "maxW": 1440, "text": "PC Windows — la misma PWA", "w": 240, "x": 0, "y": 1620 }
   },
   "order": ["Main.dc.html", "AgregarGasto.dc.html", "Presupuesto.dc.html", "Movimientos.dc.html", "Metas.dc.html", "Escritorio.dc.html"],
-  "notes": {
-    "t1": { "x": 0, "y": -300, "text": "iPhone — PWA instalada", "kind": "title1", "maxW": 2270 },
-    "t2": { "x": 0, "y": 1400, "text": "PC Windows — la misma PWA", "kind": "title1", "maxW": 1440 }
-  },
-  "designSystems": []
+  "pages": [],
+  "title": "Financia — Maqueta v1"
 }
