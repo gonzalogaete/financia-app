@@ -36,6 +36,27 @@ interface FakeState {
     string,
     { user_id: string; display_name: string; avatar_url: string | null; role: string }[]
   >
+  /** Gestión del hogar (issue #9). */
+  invites: FakeInvite[]
+  /** Respuesta de `api.invite_preview`; `null` = el token no existe (`P0001`). */
+  invitePreview: FakeInvitePreview | null
+  /** Si existe, las funciones de gestión del hogar responden este error. */
+  householdError: { message: string; code?: string } | null
+}
+
+export interface FakeInvite {
+  id: string
+  created_by_name: string
+  created_at: string
+  expires_at: string
+  status: string
+}
+
+export interface FakeInvitePreview {
+  household_name: string
+  inviter_name: string
+  expires_at: string
+  status: string
 }
 
 export interface FakeAccount {
@@ -125,6 +146,9 @@ export const fake: FakeState = {
   accounts: [],
   accountError: null,
   members: {},
+  invites: [],
+  invitePreview: null,
+  householdError: null,
 }
 
 const listeners = new Set<AuthListener>()
@@ -148,6 +172,10 @@ export function resetFake(overrides: Partial<FakeState> = {}) {
   fake.accounts = []
   fake.accountError = null
   fake.members = {}
+  fake.invites = []
+  fake.invitePreview = null
+  fake.householdError = null
+  nextInvite = 1
   Object.assign(fake, overrides)
   listeners.clear()
   vi.clearAllMocks()
@@ -196,9 +224,71 @@ const rpc = vi.fn(async (fn: string, args?: Record<string, unknown>) => {
       return { data: [row], error: null }
     }
     default:
+      if (fn in householdFunctions) {
+        if (fake.householdError) return { data: null, error: fake.householdError }
+        if (fn === 'invite_preview' && !fake.invitePreview) {
+          return { data: null, error: { message: 'La invitación no existe', code: 'P0001' } }
+        }
+        return { data: householdFunctions[fn]?.(args ?? {}) ?? null, error: null }
+      }
       return { data: null, error: { message: `Función desconocida: ${fn}` } }
   }
 })
+
+let nextInvite = 1
+const EXPIRES = '2026-10-16T15:00:00Z'
+
+const spaceRow = (space: FakeSpace | undefined) => (space ? [space] : [])
+
+/** Gestión del hogar (issue #9): imita el contrato, sin sus reglas de negocio. */
+const householdFunctions: Record<string, (args: Record<string, unknown>) => unknown> = {
+  update_household: (args) => {
+    fake.spaces = fake.spaces.map((space) =>
+      space.id === args.p_space_id ? { ...space, name: String(args.p_name) } : space,
+    )
+    return spaceRow(fake.spaces.find((space) => space.id === args.p_space_id))
+  },
+  create_invite: () => {
+    const n = nextInvite++
+    fake.invites = [
+      ...fake.invites,
+      {
+        id: `inv-${n}`,
+        created_by_name: fake.me.display_name,
+        created_at: '2026-10-09T15:00:00Z',
+        expires_at: EXPIRES,
+        status: 'pending',
+      },
+    ]
+    return [{ invite_id: `inv-${n}`, token: `secreto-${n}`, expires_at: EXPIRES }]
+  },
+  list_invites: () => fake.invites,
+  revoke_invite: (args) => {
+    fake.invites = fake.invites.map((invite) =>
+      invite.id === args.p_invite_id ? { ...invite, status: 'revoked' } : invite,
+    )
+    return null
+  },
+  invite_preview: () => [fake.invitePreview],
+  accept_invite: () => {
+    const space = household({
+      name: fake.invitePreview?.household_name ?? 'Nuestro hogar',
+      role: 'member',
+    })
+    fake.spaces = [...fake.spaces, space]
+    return [space]
+  },
+  remove_member: (args) => {
+    const spaceId = String(args.p_space_id)
+    fake.members[spaceId] = membersOf(spaceId).filter((m) => m.user_id !== args.p_user_id)
+    return null
+  },
+  leave_household: (args) => {
+    fake.spaces = fake.spaces.filter((space) => space.id !== args.p_space_id)
+    return null
+  },
+  transfer_ownership: () => null,
+}
 
 let nextAccount = 1
 

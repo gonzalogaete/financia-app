@@ -23,6 +23,13 @@ export function unwrap<T>(result: {
   return result.data
 }
 
+/** Para funciones que devuelven `void` (sin datos): solo lanza si hubo error. */
+export function ensureOk(result: { error: { message: string; code?: string } | null }): void {
+  if (result.error) {
+    throw new ApiError(result.error.message?.trim() || GENERIC, result.error.code)
+  }
+}
+
 /**
  * Códigos cuyo mensaje escribe el backend en español para el usuario: validaciones (`22023`),
  * reglas de negocio (`P0001`) y "no encontrado" (`P0002`, por ejemplo "Cuenta no encontrada").
