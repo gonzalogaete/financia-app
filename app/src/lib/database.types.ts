@@ -83,6 +83,32 @@ export type Database = {
           type: string
         }[]
       }
+      create_envelope: {
+        Args: {
+          p_color?: string
+          p_group_kind: string
+          p_icon?: string
+          p_name: string
+          p_pace_days?: number
+          p_pace_profile?: string
+          p_pace_share?: number
+          p_space_id: string
+        }
+        Returns: {
+          archived_at: string
+          color: string
+          group_kind: string
+          group_name: string
+          icon: string
+          id: string
+          name: string
+          pace_days: number
+          pace_profile: string
+          pace_share: number
+          sort: number
+          space_id: string
+        }[]
+      }
       create_household: {
         Args: { p_name: string }
         Returns: {
@@ -99,6 +125,23 @@ export type Database = {
           expires_at: string
           invite_id: string
           token: string
+        }[]
+      }
+      envelopes: {
+        Args: { p_include_archived?: boolean; p_space_id: string }
+        Returns: {
+          archived_at: string
+          color: string
+          group_kind: string
+          group_name: string
+          icon: string
+          id: string
+          name: string
+          pace_days: number
+          pace_profile: string
+          pace_share: number
+          sort: number
+          space_id: string
         }[]
       }
       institutions: {
@@ -165,6 +208,23 @@ export type Database = {
         Returns: undefined
       }
       revoke_invite: { Args: { p_invite_id: string }; Returns: undefined }
+      seed_default_envelopes: {
+        Args: { p_space_id: string }
+        Returns: {
+          archived_at: string
+          color: string
+          group_kind: string
+          group_name: string
+          icon: string
+          id: string
+          name: string
+          pace_days: number
+          pace_profile: string
+          pace_share: number
+          sort: number
+          space_id: string
+        }[]
+      }
       set_account_archived: {
         Args: { p_archived: boolean; p_id: string }
         Returns: {
@@ -183,6 +243,23 @@ export type Database = {
           space_id: string
           statement_day: number
           type: string
+        }[]
+      }
+      set_envelope_archived: {
+        Args: { p_archived: boolean; p_id: string }
+        Returns: {
+          archived_at: string
+          color: string
+          group_kind: string
+          group_name: string
+          icon: string
+          id: string
+          name: string
+          pace_days: number
+          pace_profile: string
+          pace_share: number
+          sort: number
+          space_id: string
         }[]
       }
       space_members: {
@@ -228,6 +305,32 @@ export type Database = {
           space_id: string
           statement_day: number
           type: string
+        }[]
+      }
+      update_envelope: {
+        Args: {
+          p_color: string
+          p_group_kind: string
+          p_icon: string
+          p_id: string
+          p_name: string
+          p_pace_days: number
+          p_pace_profile: string
+          p_pace_share: number
+        }
+        Returns: {
+          archived_at: string
+          color: string
+          group_kind: string
+          group_name: string
+          icon: string
+          id: string
+          name: string
+          pace_days: number
+          pace_profile: string
+          pace_share: number
+          sort: number
+          space_id: string
         }[]
       }
       update_household: {
@@ -1220,6 +1323,7 @@ export type Database = {
         }
       }
       ensure_personal_space: { Args: { p_user_id: string }; Returns: string }
+      fold_name: { Args: { p_text: string }; Returns: string }
       fx_rate_on: {
         Args: { p_currency: string; p_date: string }
         Returns: number

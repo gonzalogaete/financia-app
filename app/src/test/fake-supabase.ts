@@ -42,6 +42,43 @@ interface FakeState {
   invitePreview: FakeInvitePreview | null
   /** Si existe, las funciones de gestión del hogar responden este error. */
   householdError: { message: string; code?: string } | null
+  /** Sobres (issue #12) de todos los espacios. */
+  envelopes: FakeEnvelope[]
+  /** Si existe, las funciones de sobres que escriben responden este error. */
+  envelopeError: { message: string; code?: string } | null
+}
+
+export interface FakeEnvelope {
+  id: string
+  space_id: string
+  group_kind: string
+  group_name: string | null
+  name: string
+  icon: string
+  color: string
+  pace_profile: string
+  pace_share: number | null
+  pace_days: number | null
+  sort: number
+  archived_at: string | null
+}
+
+export function envelope(overrides: Partial<FakeEnvelope> = {}): FakeEnvelope {
+  return {
+    id: 'e1',
+    space_id: 'p1',
+    group_kind: 'variable',
+    group_name: 'Día a día',
+    name: 'Supermercado',
+    icon: 'cart',
+    color: 'orange',
+    pace_profile: 'linear',
+    pace_share: null,
+    pace_days: null,
+    sort: 0,
+    archived_at: null,
+    ...overrides,
+  }
 }
 
 export interface FakeInvite {
@@ -149,6 +186,8 @@ export const fake: FakeState = {
   invites: [],
   invitePreview: null,
   householdError: null,
+  envelopes: [],
+  envelopeError: null,
 }
 
 const listeners = new Set<AuthListener>()
@@ -175,7 +214,10 @@ export function resetFake(overrides: Partial<FakeState> = {}) {
   fake.invites = []
   fake.invitePreview = null
   fake.householdError = null
+  fake.envelopes = []
+  fake.envelopeError = null
   nextInvite = 1
+  nextEnvelope = 1
   Object.assign(fake, overrides)
   listeners.clear()
   vi.clearAllMocks()
@@ -224,6 +266,11 @@ const rpc = vi.fn(async (fn: string, args?: Record<string, unknown>) => {
       return { data: [row], error: null }
     }
     default:
+      if (fn in envelopeFunctions) {
+        if (fake.envelopeError && fn !== 'envelopes')
+          return { data: null, error: fake.envelopeError }
+        return { data: envelopeFunctions[fn]?.(args ?? {}) ?? null, error: null }
+      }
       if (fn in householdFunctions) {
         if (fake.householdError) return { data: null, error: fake.householdError }
         if (fn === 'invite_preview' && !fake.invitePreview) {
@@ -236,6 +283,78 @@ const rpc = vi.fn(async (fn: string, args?: Record<string, unknown>) => {
 })
 
 let nextInvite = 1
+let nextEnvelope = 1
+
+/** Sobres (issue #12): imita el contrato, sin sus reglas de negocio. */
+const envelopeFunctions: Record<string, (args: Record<string, unknown>) => unknown> = {
+  envelopes: (args) =>
+    fake.envelopes.filter(
+      (row) => row.space_id === args.p_space_id && (args.p_include_archived || !row.archived_at),
+    ),
+  create_envelope: (args) => {
+    const row = envelope({ id: `env-${nextEnvelope++}`, space_id: String(args.p_space_id) })
+    fake.envelopes = [...fake.envelopes, applyEnvelopeArgs(row, args)]
+    return fake.envelopes.slice(-1)
+  },
+  update_envelope: (args) => {
+    fake.envelopes = fake.envelopes.map((row) =>
+      row.id === args.p_id ? applyEnvelopeArgs(row, args) : row,
+    )
+    return fake.envelopes.filter((row) => row.id === args.p_id)
+  },
+  set_envelope_archived: (args) => {
+    fake.envelopes = fake.envelopes.map((row) =>
+      row.id === args.p_id
+        ? { ...row, archived_at: args.p_archived ? '2026-10-10T00:00:00Z' : null }
+        : row,
+    )
+    return fake.envelopes.filter((row) => row.id === args.p_id)
+  },
+  seed_default_envelopes: (args) => {
+    const spaceId = String(args.p_space_id)
+    const rows = [
+      envelope({
+        id: 'seed-1',
+        space_id: spaceId,
+        group_kind: 'fixed',
+        name: 'Cuentas básicas',
+        icon: 'bolt',
+        pace_profile: 'eventual',
+      }),
+      envelope({
+        id: 'seed-2',
+        space_id: spaceId,
+        name: 'Supermercado',
+        pace_profile: 'front_loaded',
+        pace_share: 0.4,
+        pace_days: 3,
+      }),
+      envelope({
+        id: 'seed-3',
+        space_id: spaceId,
+        group_kind: 'savings',
+        name: 'Fondo de emergencia',
+        icon: 'lock',
+        pace_profile: 'eventual',
+      }),
+    ]
+    fake.envelopes = [...fake.envelopes, ...rows]
+    return rows
+  },
+}
+
+function applyEnvelopeArgs(row: FakeEnvelope, args: Record<string, unknown>): FakeEnvelope {
+  return {
+    ...row,
+    group_kind: String(args.p_group_kind),
+    name: String(args.p_name),
+    icon: String(args.p_icon ?? 'wallet'),
+    color: String(args.p_color ?? 'violet'),
+    pace_profile: String(args.p_pace_profile ?? 'linear'),
+    pace_share: (args.p_pace_share as number | null | undefined) ?? null,
+    pace_days: (args.p_pace_days as number | null | undefined) ?? null,
+  }
+}
 const EXPIRES = '2026-10-16T15:00:00Z'
 
 const spaceRow = (space: FakeSpace | undefined) => (space ? [space] : [])
