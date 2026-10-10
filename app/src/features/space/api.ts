@@ -12,6 +12,9 @@ export interface Space {
   role: string
   member_count: number
   created_at: string
+  /** Ciclo del presupuesto (issue #14): día de inicio (1–28) y días de anticipación (0–15). */
+  cycle_start_day: number
+  income_lookahead_days: number
 }
 
 export const mySpacesQueryOptions = queryOptions({

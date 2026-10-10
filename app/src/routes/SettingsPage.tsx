@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { useSignOut } from '@/features/auth/api'
+import { PayCycleSettings } from '@/features/budget/components/PayCycleSettings'
 import { useMe } from '@/features/household/api'
 import { HouseholdSection } from '@/features/household/components/HouseholdSection'
 import { useActiveSpace } from '@/features/space/active-space'
@@ -14,7 +15,7 @@ import { errorMessage } from '@/lib/api-error'
 export function SettingsPage() {
   const me = useMe()
   const signOut = useSignOut()
-  const { spaces } = useActiveSpace()
+  const { space, spaces } = useActiveSpace()
   const household = spaces.find((space) => space.kind === 'shared')
 
   return (
@@ -66,6 +67,8 @@ export function SettingsPage() {
           </Link>
         </Card>
       )}
+
+      <PayCycleSettings key={space.id} space={space} />
 
       {signOut.isError && (
         <p role="alert" className="m-0 rounded-tile bg-warn-soft p-3 text-sm text-warn-ink">

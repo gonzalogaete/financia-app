@@ -24,7 +24,9 @@ export type Database = {
         Args: { p_token: string }
         Returns: {
           created_at: string
+          cycle_start_day: number
           id: string
+          income_lookahead_days: number
           kind: string
           member_count: number
           name: string
@@ -35,6 +37,7 @@ export type Database = {
         Args: { p_include_archived?: boolean; p_space_id: string }
         Returns: {
           archived_at: string
+          balance: number
           credit_limit: number
           currency: string
           due_day: number
@@ -49,6 +52,50 @@ export type Database = {
           space_id: string
           statement_day: number
           type: string
+        }[]
+      }
+      budget_lines: {
+        Args: { p_period_id: string }
+        Returns: {
+          allocated: number
+          color: string
+          envelope_id: string
+          group_kind: string
+          icon: string
+          name: string
+          pace_days: number
+          pace_profile: string
+          pace_share: number
+          sort: number
+        }[]
+      }
+      budget_summary: {
+        Args: { p_period_id: string }
+        Returns: {
+          allocated: number
+          income_confirmed: number
+          income_expected: number
+          unassigned: number
+        }[]
+      }
+      confirm_income: {
+        Args: {
+          p_income_id: string
+          p_move_period?: boolean
+          p_received_amount: number
+          p_received_on: string
+        }
+        Returns: {
+          expected_amount: number
+          expected_on: string
+          id: string
+          label: string
+          received_amount: number
+          received_on: string
+          rule: string
+          status: string
+          user_id: string
+          user_name: string
         }[]
       }
       create_account: {
@@ -67,6 +114,7 @@ export type Database = {
         }
         Returns: {
           archived_at: string
+          balance: number
           credit_limit: number
           currency: string
           due_day: number
@@ -127,6 +175,7 @@ export type Database = {
           token: string
         }[]
       }
+      delete_income: { Args: { p_income_id: string }; Returns: undefined }
       envelopes: {
         Args: { p_include_archived?: boolean; p_space_id: string }
         Returns: {
@@ -196,11 +245,60 @@ export type Database = {
         Args: never
         Returns: {
           created_at: string
+          cycle_start_day: number
           id: string
+          income_lookahead_days: number
           kind: string
           member_count: number
           name: string
           role: string
+        }[]
+      }
+      pay_rules: {
+        Args: { p_space_id: string }
+        Returns: {
+          day: number
+          expected_amount: number
+          label: string
+          next_expected_on: string
+          rule: string
+          user_id: string
+          user_name: string
+        }[]
+      }
+      period_for: {
+        Args: { p_date?: string; p_space_id: string }
+        Returns: {
+          day_index: number
+          days_total: number
+          ends_on: string
+          id: string
+          next_starts_on: string
+          prev_starts_on: string
+          space_id: string
+          starts_on: string
+        }[]
+      }
+      period_funded_by: {
+        Args: { p_date: string; p_space_id: string }
+        Returns: {
+          ends_on: string
+          starts_on: string
+        }[]
+      }
+      period_incomes: {
+        Args: { p_period_id: string }
+        Returns: {
+          expected_amount: number
+          expected_on: string
+          id: string
+          label: string
+          received_amount: number
+          received_on: string
+          rule: string
+          status: string
+          user_id: string
+          user_name: string
         }[]
       }
       remove_member: {
@@ -229,6 +327,7 @@ export type Database = {
         Args: { p_archived: boolean; p_id: string }
         Returns: {
           archived_at: string
+          balance: number
           credit_limit: number
           currency: string
           due_day: number
@@ -243,6 +342,21 @@ export type Database = {
           space_id: string
           statement_day: number
           type: string
+        }[]
+      }
+      set_allocation: {
+        Args: { p_amount: number; p_envelope_id: string; p_period_id: string }
+        Returns: {
+          allocated: number
+          color: string
+          envelope_id: string
+          group_kind: string
+          icon: string
+          name: string
+          pace_days: number
+          pace_profile: string
+          pace_share: number
+          sort: number
         }[]
       }
       set_envelope_archived: {
@@ -262,6 +376,24 @@ export type Database = {
           space_id: string
         }[]
       }
+      set_pay_rule: {
+        Args: {
+          p_day?: number
+          p_expected_amount?: number
+          p_label?: string
+          p_rule: string
+          p_space_id: string
+        }
+        Returns: {
+          day: number
+          expected_amount: number
+          label: string
+          next_expected_on: string
+          rule: string
+          user_id: string
+          user_name: string
+        }[]
+      }
       space_members: {
         Args: { p_space_id: string }
         Returns: {
@@ -274,6 +406,21 @@ export type Database = {
       transfer_ownership: {
         Args: { p_space_id: string; p_user_id: string }
         Returns: undefined
+      }
+      unconfirm_income: {
+        Args: { p_income_id: string }
+        Returns: {
+          expected_amount: number
+          expected_on: string
+          id: string
+          label: string
+          received_amount: number
+          received_on: string
+          rule: string
+          status: string
+          user_id: string
+          user_name: string
+        }[]
       }
       update_account: {
         Args: {
@@ -291,6 +438,7 @@ export type Database = {
         }
         Returns: {
           archived_at: string
+          balance: number
           credit_limit: number
           currency: string
           due_day: number
@@ -307,6 +455,23 @@ export type Database = {
           type: string
         }[]
       }
+      update_cycle: {
+        Args: {
+          p_cycle_start_day: number
+          p_income_lookahead_days: number
+          p_space_id: string
+        }
+        Returns: {
+          created_at: string
+          cycle_start_day: number
+          id: string
+          income_lookahead_days: number
+          kind: string
+          member_count: number
+          name: string
+          role: string
+        }[]
+      }
       update_envelope: {
         Args: {
           p_color: string
@@ -314,9 +479,9 @@ export type Database = {
           p_icon: string
           p_id: string
           p_name: string
-          p_pace_days: number
+          p_pace_days?: number
           p_pace_profile: string
-          p_pace_share: number
+          p_pace_share?: number
         }
         Returns: {
           archived_at: string
@@ -337,11 +502,34 @@ export type Database = {
         Args: { p_name: string; p_space_id: string }
         Returns: {
           created_at: string
+          cycle_start_day: number
           id: string
+          income_lookahead_days: number
           kind: string
           member_count: number
           name: string
           role: string
+        }[]
+      }
+      upsert_income: {
+        Args: {
+          p_expected_amount?: number
+          p_id?: string
+          p_label?: string
+          p_period_id: string
+          p_user_id?: string
+        }
+        Returns: {
+          expected_amount: number
+          expected_on: string
+          id: string
+          label: string
+          received_amount: number
+          received_on: string
+          rule: string
+          status: string
+          user_id: string
+          user_name: string
         }[]
       }
     }
@@ -1008,6 +1196,7 @@ export type Database = {
         Row: {
           created_at: string
           expected_amount: number
+          expected_on: string | null
           household_id: string
           id: string
           label: string
@@ -1021,6 +1210,7 @@ export type Database = {
         Insert: {
           created_at?: string
           expected_amount?: number
+          expected_on?: string | null
           household_id: string
           id?: string
           label?: string
@@ -1034,6 +1224,7 @@ export type Database = {
         Update: {
           created_at?: string
           expected_amount?: number
+          expected_on?: string | null
           household_id?: string
           id?: string
           label?: string
@@ -1302,6 +1493,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      cycle_start_for: {
+        Args: { p_cycle_day: number; p_date: string }
+        Returns: string
+      }
       deactivate_household_member: {
         Args: { p_household_id: string; p_user_id: string }
         Returns: boolean
@@ -1333,6 +1528,18 @@ export type Database = {
         Returns: boolean
       }
       is_household_owner: { Args: { p_household_id: string }; Returns: boolean }
+      last_business_day: {
+        Args: { p_month: number; p_year: number }
+        Returns: string
+      }
+      next_pay_on: {
+        Args: { p_day: number; p_from: string; p_rule: string }
+        Returns: string
+      }
+      pay_date: {
+        Args: { p_day: number; p_month: number; p_rule: string; p_year: number }
+        Returns: string
+      }
       shares_household_with: { Args: { p_user_id: string }; Returns: boolean }
     }
     Enums: {

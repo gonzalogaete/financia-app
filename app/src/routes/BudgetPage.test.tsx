@@ -6,6 +6,8 @@ import {
   fakeRpc,
   fakeSession,
   household,
+  income,
+  periodId,
   personalSpace,
   resetFake,
 } from '@/test/fake-supabase'
@@ -71,7 +73,7 @@ describe('/presupuesto', () => {
     })
   })
 
-  it('al editar, update_envelope recibe porcentaje y días en null si el ritmo no los usa', async () => {
+  it('al editar sin "Fuerte al inicio", update_envelope no recibe porcentaje ni días', async () => {
     const user = userEvent.setup()
     fake.envelopes = [envelope({ pace_profile: 'front_loaded', pace_share: 0.4, pace_days: 3 })]
     renderApp('/presupuesto')
@@ -80,7 +82,6 @@ describe('/presupuesto', () => {
     await user.click(within(dialog()).getByRole('radio', { name: /Parejo/ }))
     await user.click(within(dialog()).getByRole('button', { name: 'Guardar cambios' }))
 
-    // La función no tiene valores por defecto: si faltara un argumento, PostgREST no la encuentra.
     await waitFor(() =>
       expect(fakeRpc).toHaveBeenCalledWith('update_envelope', {
         p_id: 'e1',
@@ -89,8 +90,6 @@ describe('/presupuesto', () => {
         p_icon: 'cart',
         p_color: 'orange',
         p_pace_profile: 'linear',
-        p_pace_share: null,
-        p_pace_days: null,
       }),
     )
   })
@@ -153,5 +152,135 @@ describe('/presupuesto', () => {
     await user.click(await screen.findByRole('button', { name: 'Desarchivar Supermercado' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ya existe un sobre con ese nombre')
+  })
+})
+
+describe('/presupuesto: presupuesto del mes', () => {
+  const october = periodId('p1')
+
+  it('si se asignó de más, la barra lo dice en rojo', async () => {
+    fake.envelopes = [envelope()]
+    fake.incomes = [income({ expected_amount: 500_000 })]
+    fake.allocations = { [october]: { e1: 650_000 } }
+    renderApp('/presupuesto')
+
+    const bar = await screen.findByRole('region', { name: 'Por asignar' })
+    await waitFor(() => expect(bar).toHaveTextContent('Asignaste $150.000 de más'))
+    expect(bar).toHaveAttribute('data-tone', 'over')
+  })
+
+  it('asignar es optimista y vuelve atrás si la API falla', async () => {
+    const user = userEvent.setup()
+    fake.envelopes = [envelope()]
+    fake.allocations = { [october]: { e1: 100_000 } }
+    renderApp('/presupuesto')
+    const input = await screen.findByLabelText('Monto asignado a Supermercado')
+    await waitFor(() => expect(input).toHaveValue('100.000'))
+    fake.budgetError = { message: 'El sobre está archivado', code: '22023' }
+
+    await user.clear(input)
+    await user.type(input, '250000')
+    await user.tab()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('El sobre está archivado')
+    await waitFor(() => expect(input).toHaveValue('100.000'))
+  })
+
+  it('al salir sin cambios no guarda; vacío guarda 0', async () => {
+    const user = userEvent.setup()
+    fake.envelopes = [envelope()]
+    fake.allocations = { [october]: { e1: 100_000 } }
+    renderApp('/presupuesto')
+    const input = await screen.findByLabelText('Monto asignado a Supermercado')
+    await waitFor(() => expect(input).toHaveValue('100.000'))
+
+    await user.click(input)
+    await user.tab()
+    expect(fakeRpc).not.toHaveBeenCalledWith('set_allocation', expect.anything())
+
+    await user.clear(input)
+    await user.tab()
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith('set_allocation', {
+        p_period_id: october,
+        p_envelope_id: 'e1',
+        p_amount: 0,
+      }),
+    )
+  })
+
+  it('› va al período siguiente con su fecha de inicio', async () => {
+    const user = userEvent.setup()
+    fake.incomes = [income()]
+    renderApp('/presupuesto')
+    expect(await screen.findByText('Octubre · 1 – 31 oct')).toBeInTheDocument()
+    expect(await screen.findByText('Sueldo Gonzalo')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Período siguiente' }))
+
+    expect(await screen.findByText('Noviembre · 1 – 30 nov')).toBeInTheDocument()
+    expect(fakeRpc).toHaveBeenCalledWith('period_for', { p_space_id: 'p1', p_date: '2026-11-01' })
+    await waitFor(() => expect(screen.queryByText('Sueldo Gonzalo')).not.toBeInTheDocument())
+  })
+
+  it('un ingreso que llegó antes del inicio muestra la nota de anticipación', async () => {
+    fake.incomes = [
+      income({ status: 'confirmed', received_amount: 1_400_000, received_on: '2026-09-30' }),
+    ]
+    renderApp('/presupuesto')
+
+    expect(
+      await screen.findByText(/Llegó en los últimos días de septiembre, así que financia octubre/),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Confirmado')).toBeInTheDocument()
+  })
+
+  it('en el Hogar son aportes y se elige de quién', async () => {
+    const user = userEvent.setup()
+    fake.spaces = [personalSpace(), household()]
+    fake.members = {
+      h1: [
+        { user_id: 'u1', display_name: 'Gonzalo Gaete', avatar_url: null, role: 'owner' },
+        { user_id: 'u2', display_name: 'Ayleen', avatar_url: null, role: 'member' },
+      ],
+    }
+    localStorage.setItem('financia.activeSpace.u1', 'h1')
+    renderApp('/presupuesto')
+
+    expect(
+      await screen.findByRole('heading', { name: 'Aportes que financian octubre' }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Agregar aporte' }))
+    expect(within(dialog()).getByLabelText('Etiqueta')).toHaveValue('Aporte')
+    await within(dialog()).findByRole('option', { name: 'Ayleen' })
+    await user.selectOptions(within(dialog()).getByLabelText('De'), 'u2')
+    await user.type(within(dialog()).getByLabelText('Monto esperado'), '600000')
+    await user.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith('upsert_income', {
+        p_period_id: periodId('h1'),
+        p_user_id: 'u2',
+        p_label: 'Aporte',
+        p_expected_amount: 600_000,
+      }),
+    )
+  })
+
+  it('confirmar llegada exige un monto mayor que 0', async () => {
+    const user = userEvent.setup()
+    fake.incomes = [income({ expected_amount: 0 })]
+    renderApp('/presupuesto')
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Confirmar llegada de Sueldo Gonzalo' }),
+    )
+    await user.click(within(dialog()).getByRole('button', { name: 'Confirmar' }))
+    expect(await within(dialog()).findByText('Escribe un monto.')).toBeInTheDocument()
+
+    await user.type(within(dialog()).getByLabelText('Monto recibido'), '0')
+    await user.click(within(dialog()).getByRole('button', { name: 'Confirmar' }))
+    expect(await within(dialog()).findByText('El monto debe ser mayor que 0.')).toBeInTheDocument()
+    expect(fakeRpc).not.toHaveBeenCalledWith('confirm_income', expect.anything())
   })
 })

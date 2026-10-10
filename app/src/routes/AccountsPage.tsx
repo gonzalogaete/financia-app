@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { PageError, PageLoading } from '@/components/layout/PageStatus'
+import { Amount } from '@/components/ui/Amount'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Dialog } from '@/components/ui/Dialog'
@@ -13,6 +14,7 @@ import {
 import { AccountForm } from '@/features/accounts/components/AccountForm'
 import {
   accountTypeLabel,
+  balanceTotals,
   groupByOwner,
   ownerOptions,
   type Account,
@@ -22,6 +24,7 @@ import { useMe } from '@/features/household/api'
 import { useActiveSpace } from '@/features/space/active-space'
 import { useSpaceMembers, type Space } from '@/features/space/api'
 import { errorMessage } from '@/lib/api-error'
+import { cn } from '@/lib/cn'
 
 const SAVE_ERROR = 'No pudimos guardar la cuenta. Revisa los datos e inténtalo de nuevo.'
 const ARCHIVE_ERROR = 'No pudimos archivar la cuenta. Inténtalo de nuevo.'
@@ -87,6 +90,8 @@ function AccountsScreen({ space }: { space: Space }) {
           {addButton}
         </Card>
       )}
+
+      {accounts.isSuccess && active.length > 0 && <BalanceTotals accounts={active} />}
 
       {accounts.isSuccess &&
         active.length > 0 &&
@@ -243,6 +248,11 @@ function AccountList({ title, accounts, emptyText, busy, ...actions }: AccountLi
                 {account.institution_name} · {accountTypeLabel(account.type)} · {account.currency}
               </span>
             </div>
+            <Amount
+              value={account.balance}
+              currency={account.currency}
+              className={cn('font-extrabold', account.balance < 0 && 'text-over')}
+            />
             <div className="flex gap-1">
               {actions.onEdit && (
                 <Button
@@ -276,6 +286,22 @@ function AccountList({ title, accounts, emptyText, busy, ...actions }: AccountLi
           </li>
         ))}
       </ul>
+    </Card>
+  )
+}
+
+/** Saldo total del espacio: en pesos y, aparte, el de las cuentas en dólares. */
+function BalanceTotals({ accounts }: { accounts: Account[] }) {
+  const totals = balanceTotals(accounts)
+  return (
+    <Card as="section" aria-label="Saldo total" className="gap-1">
+      <span className="text-sm font-bold text-muted">Saldo total</span>
+      <Amount value={totals.CLP} className="font-display text-3xl font-bold" />
+      {totals.USD !== null && (
+        <span className="text-sm text-muted">
+          En dólares: <Amount value={totals.USD} currency="USD" className="font-bold text-ink" />
+        </span>
+      )}
     </Card>
   )
 }

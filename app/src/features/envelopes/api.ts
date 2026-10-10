@@ -1,7 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { spaceQueryKey } from '@/features/space/api'
 import { ApiError, unwrap } from '@/lib/api-error'
-import type { Database } from '@/lib/database.types'
 import { api } from '@/lib/supabase'
 import type { Envelope, EnvelopeFields } from './model'
 
@@ -32,7 +31,15 @@ function firstRow(rows: Envelope[]): Envelope {
 
 function useInvalidateEnvelopes(spaceId: string) {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: envelopesKey(spaceId) })
+  // El presupuesto del mes (asignaciones y "Por asignar") también depende de los sobres activos.
+  return () =>
+    Promise.all(
+      [
+        envelopesKey(spaceId),
+        spaceQueryKey(spaceId, 'budget-lines'),
+        spaceQueryKey(spaceId, 'budget-summary'),
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    )
 }
 
 export function useCreateEnvelope(spaceId: string) {
@@ -44,21 +51,11 @@ export function useCreateEnvelope(spaceId: string) {
   })
 }
 
-type UpdateArgs = Database['api']['Functions']['update_envelope']['Args']
-
-/**
- * `update_envelope` no tiene valores por defecto: sin "Fuerte al inicio", el porcentaje y los días
- * van en `null` (la API los descarta). Los tipos generados no admiten `null` en los argumentos.
- */
-function updateArgs(id: string, fields: EnvelopeFields): UpdateArgs {
-  return { p_pace_share: null, p_pace_days: null, ...fields, p_id: id } as unknown as UpdateArgs
-}
-
 export function useUpdateEnvelope(spaceId: string) {
   const invalidate = useInvalidateEnvelopes(spaceId)
   return useMutation({
     mutationFn: async ({ id, fields }: { id: string; fields: EnvelopeFields }) =>
-      firstRow(unwrap(await api().rpc('update_envelope', updateArgs(id, fields)))),
+      firstRow(unwrap(await api().rpc('update_envelope', { p_id: id, ...fields }))),
     onSuccess: invalidate,
   })
 }
