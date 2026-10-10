@@ -12,6 +12,9 @@ export interface Space {
   role: string
   member_count: number
   created_at: string
+  /** Ciclo del presupuesto (issue #14); pueden faltar mientras la API no los entregue. */
+  cycle_start_day?: number
+  income_lookahead_days?: number
 }
 
 export const mySpacesQueryOptions = queryOptions({

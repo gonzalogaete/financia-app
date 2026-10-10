@@ -13,6 +13,8 @@ export interface FakeSpace {
   role: string
   member_count: number
   created_at: string
+  cycle_start_day?: number
+  income_lookahead_days?: number
 }
 
 type AuthListener = (event: string, session: Session | null) => void
@@ -46,6 +48,57 @@ interface FakeState {
   envelopes: FakeEnvelope[]
   /** Si existe, las funciones de sobres que escriben responden este error. */
   envelopeError: { message: string; code?: string } | null
+  /** Presupuesto del mes (issue #14): asignaciones por período y sobre. */
+  allocations: Record<string, Record<string, number>>
+  incomes: (FakeIncome & { period_id: string })[]
+  payRules: FakePayRule[]
+  /** Si existe, las funciones del presupuesto que escriben responden este error. */
+  budgetError: { message: string; code?: string } | null
+}
+
+export interface FakeIncome {
+  id: string
+  user_id: string
+  user_name: string | null
+  label: string
+  expected_amount: number
+  expected_on: string | null
+  received_amount: number | null
+  received_on: string | null
+  status: string
+}
+
+export interface FakePayRule {
+  user_id: string
+  user_name: string | null
+  rule: string
+  day: number | null
+  label: string
+  expected_amount: number
+  next_expected_on: string | null
+}
+
+/** Hoy en los tests: el período por defecto es octubre de 2026 (ciclo el día 1). */
+export const FAKE_TODAY = '2026-10-10'
+
+/** Id del período mensual de un espacio: `per-p1-2026-10`. */
+export const periodId = (spaceId: string, month = FAKE_TODAY.slice(0, 7)) =>
+  `per-${spaceId}-${month}`
+
+export function income(overrides: Partial<FakeIncome & { period_id: string }> = {}) {
+  return {
+    id: 'inc-1',
+    period_id: periodId('p1'),
+    user_id: 'u1',
+    user_name: 'Gonzalo Gaete',
+    label: 'Sueldo',
+    expected_amount: 1_850_000,
+    expected_on: '2026-10-30',
+    received_amount: null,
+    received_on: null,
+    status: 'expected',
+    ...overrides,
+  }
 }
 
 export interface FakeEnvelope {
@@ -107,6 +160,7 @@ export interface FakeAccount {
   owner_id: string | null
   owner_name: string | null
   initial_balance: number
+  balance: number
   credit_limit: number | null
   statement_day: number | null
   due_day: number | null
@@ -136,6 +190,7 @@ export function account(overrides: Partial<FakeAccount> = {}): FakeAccount {
     owner_id: 'u1',
     owner_name: 'Gonzalo Gaete',
     initial_balance: 0,
+    balance: 0,
     credit_limit: null,
     statement_day: null,
     due_day: null,
@@ -188,6 +243,10 @@ export const fake: FakeState = {
   householdError: null,
   envelopes: [],
   envelopeError: null,
+  allocations: {},
+  incomes: [],
+  payRules: [],
+  budgetError: null,
 }
 
 const listeners = new Set<AuthListener>()
@@ -216,6 +275,10 @@ export function resetFake(overrides: Partial<FakeState> = {}) {
   fake.householdError = null
   fake.envelopes = []
   fake.envelopeError = null
+  fake.allocations = {}
+  fake.incomes = []
+  fake.payRules = []
+  fake.budgetError = null
   nextInvite = 1
   nextEnvelope = 1
   Object.assign(fake, overrides)
@@ -266,6 +329,11 @@ const rpc = vi.fn(async (fn: string, args?: Record<string, unknown>) => {
       return { data: [row], error: null }
     }
     default:
+      if (fn in budgetFunctions) {
+        if (fake.budgetError && !BUDGET_READS.has(fn))
+          return { data: null, error: fake.budgetError }
+        return { data: budgetFunctions[fn]?.(args ?? {}) ?? null, error: null }
+      }
       if (fn in envelopeFunctions) {
         if (fake.envelopeError && fn !== 'envelopes')
           return { data: null, error: fake.envelopeError }
@@ -283,6 +351,167 @@ const rpc = vi.fn(async (fn: string, args?: Record<string, unknown>) => {
 })
 
 let nextInvite = 1
+
+const BUDGET_READS = new Set([
+  'period_for',
+  'budget_summary',
+  'budget_lines',
+  'period_incomes',
+  'pay_rules',
+])
+
+/** Período mensual (ciclo el día 1) que contiene `date`. */
+function monthPeriod(spaceId: string, date: string) {
+  const [year, month] = date.split('-').map(Number) as [number, number]
+  const iso = (y: number, m: number, d: number) =>
+    `${String(y)}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+  const shift = (delta: number) => {
+    const index = year * 12 + (month - 1) + delta
+    return [Math.floor(index / 12), (index % 12) + 1] as const
+  }
+  const [py, pm] = shift(-1)
+  const [ny, nm] = shift(1)
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  return {
+    id: periodId(spaceId, iso(year, month, 1).slice(0, 7)),
+    space_id: spaceId,
+    starts_on: iso(year, month, 1),
+    ends_on: iso(year, month, last),
+    day_index: 1,
+    days_total: last,
+    prev_starts_on: iso(py, pm, 1),
+    next_starts_on: iso(ny, nm, 1),
+  }
+}
+
+const spaceOfPeriod = (id: unknown) => String(id).split('-')[1] ?? ''
+
+function budgetLines(id: string) {
+  return fake.envelopes
+    .filter((row) => row.space_id === spaceOfPeriod(id) && !row.archived_at)
+    .map((row) => ({
+      envelope_id: row.id,
+      group_kind: row.group_kind,
+      name: row.name,
+      icon: row.icon,
+      color: row.color,
+      pace_profile: row.pace_profile,
+      pace_share: row.pace_share,
+      pace_days: row.pace_days,
+      sort: row.sort,
+      allocated: fake.allocations[id]?.[row.id] ?? 0,
+    }))
+}
+
+const incomesOf = (id: unknown) => fake.incomes.filter((row) => row.period_id === id)
+const withoutPeriod = (row: FakeIncome & { period_id: string }): FakeIncome => {
+  const copy: Partial<typeof row> = { ...row }
+  delete copy.period_id
+  return copy as FakeIncome
+}
+
+/** Presupuesto del mes (issue #14): imita el contrato, sin sus reglas de negocio. */
+const budgetFunctions: Record<string, (args: Record<string, unknown>) => unknown> = {
+  period_for: (args) => [monthPeriod(String(args.p_space_id), String(args.p_date ?? FAKE_TODAY))],
+  budget_summary: (args) => {
+    const id = String(args.p_period_id)
+    const rows = incomesOf(id)
+    const confirmed = rows
+      .filter((row) => row.status === 'confirmed')
+      .reduce((sum, row) => sum + (row.received_amount ?? 0), 0)
+    const expected = rows
+      .filter((row) => row.status !== 'confirmed')
+      .reduce((sum, row) => sum + row.expected_amount, 0)
+    const allocated = budgetLines(id).reduce((sum, line) => sum + line.allocated, 0)
+    return [
+      {
+        income_expected: expected,
+        income_confirmed: confirmed,
+        allocated,
+        unassigned: confirmed + expected - allocated,
+      },
+    ]
+  },
+  budget_lines: (args) => budgetLines(String(args.p_period_id)),
+  set_allocation: (args) => {
+    const id = String(args.p_period_id)
+    fake.allocations[id] = {
+      ...fake.allocations[id],
+      [String(args.p_envelope_id)]: Number(args.p_amount),
+    }
+    return budgetLines(id).filter((line) => line.envelope_id === args.p_envelope_id)
+  },
+  period_incomes: (args) => incomesOf(args.p_period_id).map(withoutPeriod),
+  upsert_income: (args) => {
+    const previous = fake.incomes.find((row) => row.id === args.p_id)
+    const row = {
+      ...(previous ??
+        income({
+          id: `inc-new-${fake.incomes.length + 1}`,
+          period_id: String(args.p_period_id),
+          user_id: String(args.p_user_id ?? fake.me.id),
+          expected_on: null,
+        })),
+      label: String(args.p_label ?? 'Sueldo'),
+      expected_amount: Number(args.p_expected_amount ?? 0),
+    }
+    fake.incomes = previous
+      ? fake.incomes.map((item) => (item.id === row.id ? row : item))
+      : [...fake.incomes, row]
+    return [withoutPeriod(row)]
+  },
+  confirm_income: (args) => {
+    fake.incomes = fake.incomes.map((row) =>
+      row.id === args.p_income_id
+        ? {
+            ...row,
+            status: 'confirmed',
+            received_amount: Number(args.p_received_amount),
+            received_on: String(args.p_received_on),
+          }
+        : row,
+    )
+    return fake.incomes.filter((row) => row.id === args.p_income_id).map(withoutPeriod)
+  },
+  unconfirm_income: (args) => {
+    fake.incomes = fake.incomes.map((row) =>
+      row.id === args.p_income_id
+        ? { ...row, status: 'expected', received_amount: null, received_on: null }
+        : row,
+    )
+    return fake.incomes.filter((row) => row.id === args.p_income_id).map(withoutPeriod)
+  },
+  delete_income: (args) => {
+    fake.incomes = fake.incomes.filter((row) => row.id !== args.p_income_id)
+    return null
+  },
+  pay_rules: () => fake.payRules,
+  set_pay_rule: (args) => {
+    const rule = {
+      user_id: fake.me.id,
+      user_name: fake.me.display_name,
+      rule: String(args.p_rule),
+      day: (args.p_day as number | null) ?? null,
+      label: String(args.p_label),
+      expected_amount: Number(args.p_expected_amount),
+      next_expected_on: '2026-10-30',
+    }
+    fake.payRules = [...fake.payRules.filter((item) => item.user_id !== fake.me.id), rule]
+    return [rule]
+  },
+  update_cycle: (args) => {
+    fake.spaces = fake.spaces.map((space) =>
+      space.id === args.p_space_id
+        ? {
+            ...space,
+            cycle_start_day: Number(args.p_cycle_start_day),
+            income_lookahead_days: Number(args.p_income_lookahead_days),
+          }
+        : space,
+    )
+    return fake.spaces.filter((space) => space.id === args.p_space_id)
+  },
+}
 let nextEnvelope = 1
 
 /** Sobres (issue #12): imita el contrato, sin sus reglas de negocio. */
@@ -442,6 +671,8 @@ function toAccountRow(args: Record<string, unknown>, previous?: FakeAccount): Fa
         null)
       : null,
     initial_balance: Number(args.p_initial_balance ?? 0),
+    // Sin movimientos todavía, el saldo es el inicial.
+    balance: Number(args.p_initial_balance ?? 0),
     credit_limit: (args.p_credit_limit as number | undefined) ?? null,
     statement_day: (args.p_statement_day as number | undefined) ?? null,
     due_day: (args.p_due_day as number | undefined) ?? null,

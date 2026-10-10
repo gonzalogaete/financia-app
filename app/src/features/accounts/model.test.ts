@@ -31,6 +31,7 @@ function account(overrides: Partial<Account> = {}): Account {
     owner_id: 'u1',
     owner_name: 'Gonzalo Gaete',
     initial_balance: 0,
+    balance: 0,
     credit_limit: null,
     statement_day: null,
     due_day: null,

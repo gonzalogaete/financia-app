@@ -24,6 +24,8 @@ export interface Account {
   owner_id: string | null
   owner_name: string | null
   initial_balance: number
+  /** Saldo actual (issue #14): saldo inicial ± movimientos confirmados y no borrados. */
+  balance: number
   credit_limit: number | null
   statement_day: number | null
   due_day: number | null
@@ -56,6 +58,17 @@ export const CURRENCIES: { value: AccountCurrency; label: string }[] = [
   { value: 'CLP', label: 'CLP' },
   { value: 'USD', label: 'USD' },
 ]
+
+/** Suma de saldos por moneda (CLP y USD no se mezclan); `USD` es `null` si no hay cuentas en USD. */
+export function balanceTotals(accounts: Account[]): { CLP: number; USD: number | null } {
+  let clp = 0
+  let usd: number | null = null
+  for (const account of accounts) {
+    if (account.currency === 'USD') usd = (usd ?? 0) + account.balance
+    else clp += account.balance
+  }
+  return { CLP: clp, USD: usd }
+}
 
 export function accountTypeLabel(type: string): string {
   return ACCOUNT_TYPES.find((option) => option.value === type)?.label ?? type

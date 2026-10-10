@@ -21,15 +21,26 @@ import {
   type Envelope,
 } from '@/features/envelopes/model'
 import { emptyEnvelopeForm, envelopeToForm } from '@/features/envelopes/schema'
+import {
+  useBudgetLines,
+  useBudgetSummary,
+  usePeriod,
+  useSetAllocation,
+} from '@/features/budget/api'
+import { AllocationInput } from '@/features/budget/components/AllocationInput'
+import { IncomeCard } from '@/features/budget/components/IncomeCard'
+import { UnassignedBar } from '@/features/budget/components/UnassignedBar'
+import { periodTitle } from '@/features/budget/model'
 import { useActiveSpace } from '@/features/space/active-space'
 import type { Space } from '@/features/space/api'
 import { errorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/cn'
+import { formatMoney } from '@/lib/money'
 
 const SAVE_ERROR = 'No pudimos guardar el sobre. Revisa los datos e inténtalo de nuevo.'
 const ARCHIVE_ERROR = 'No pudimos archivar el sobre. Inténtalo de nuevo.'
 
-/** `/presupuesto`: sobres del espacio activo. Se reinicia al cambiar de espacio. */
+/** `/presupuesto`: presupuesto del mes del espacio activo. Se reinicia al cambiar de espacio. */
 export function BudgetPage() {
   const { space } = useActiveSpace()
   return <BudgetScreen key={space.id} space={space} />
@@ -44,6 +55,14 @@ function BudgetScreen({ space }: { space: Space }) {
   const update = useUpdateEnvelope(space.id)
   const archive = useSetEnvelopeArchived(space.id)
   const seed = useSeedEnvelopes(space.id)
+  // Período: hoy por defecto; ‹ › cambian a la fecha de inicio del anterior o del siguiente.
+  const [date, setDate] = useState<string>()
+  const period = usePeriod(space.id, date)
+  const periodId = period.data?.id
+  const summary = useBudgetSummary(space.id, periodId)
+  const lines = useBudgetLines(space.id, periodId)
+  const setAllocation = useSetAllocation(space.id, periodId ?? '')
+  const allocated = new Map(lines.data?.map((line) => [line.envelope_id, line.allocated]))
 
   const all = envelopes.data ?? []
   const active = all.filter((envelope) => !envelope.archived_at)
@@ -55,15 +74,61 @@ function BudgetScreen({ space }: { space: Space }) {
     setEditing(target)
   }
   const saving = editing === 'new' ? create : update
+  const groupTotal = (items: Envelope[]) =>
+    items.reduce((sum, item) => sum + (allocated.get(item.id) ?? 0), 0)
 
   return (
     <>
-      <header className="flex flex-col gap-0.5">
-        <p className="m-0 text-[13px] font-semibold text-muted">
-          {space.kind === 'shared' ? space.name : 'Personal'}
-        </p>
-        <h1 className="m-0 font-display text-3xl font-bold tracking-tight">Presupuesto</h1>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <p className="m-0 text-[13px] font-semibold text-muted">
+            {space.kind === 'shared' ? space.name : 'Personal'}
+          </p>
+          <h1 className="m-0 font-display text-3xl font-bold tracking-tight">Presupuesto</h1>
+          {period.data && (
+            <p className="m-0 text-[13px] text-muted" aria-live="polite">
+              {periodTitle(period.data)}
+            </p>
+          )}
+        </div>
+        {period.data && (
+          <div className="flex gap-1">
+            <Button
+              variant="ghost"
+              aria-label="Período anterior"
+              disabled={period.isPlaceholderData}
+              onClick={() => setDate(period.data.prev_starts_on)}
+            >
+              ‹
+            </Button>
+            <Button
+              variant="ghost"
+              aria-label="Período siguiente"
+              disabled={period.isPlaceholderData}
+              onClick={() => setDate(period.data.next_starts_on)}
+            >
+              ›
+            </Button>
+          </div>
+        )}
       </header>
+
+      {period.isPending && <PageLoading />}
+      {period.isError && (
+        <PageError message={errorMessage(period.error)} onRetry={() => void period.refetch()} />
+      )}
+      {period.data && (
+        <IncomeCard
+          key={period.data.id}
+          space={space}
+          period={period.data}
+          total={summary.data ? summary.data.allocated + summary.data.unassigned : undefined}
+        />
+      )}
+      {summary.isError && (
+        <PageError message={errorMessage(summary.error)} onRetry={() => void summary.refetch()} />
+      )}
+      {summary.data && <UnassignedBar unassigned={summary.data.unassigned} />}
 
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="m-0 font-display text-xl font-bold">Sobres</h2>
@@ -132,14 +197,23 @@ function BudgetScreen({ space }: { space: Space }) {
                 )}
               >
                 {group.label}
+                {lines.isSuccess && ` · ${formatMoney(groupTotal(group.envelopes), 'CLP')}`}
               </h3>
               {group.envelopes.length === 0 ? (
                 <p className="m-0 pb-2 text-sm text-muted">Sin sobres en este grupo.</p>
               ) : (
                 <ul aria-label={group.label} className="m-0 flex list-none flex-col p-0">
                   {group.envelopes.map((envelope) => (
-                    <li key={envelope.id}>
+                    <li key={envelope.id} className="flex items-center gap-2">
                       <EnvelopeRow envelope={envelope} onClick={() => openForm(envelope)} />
+                      <AllocationInput
+                        name={envelope.name}
+                        allocated={allocated.get(envelope.id) ?? 0}
+                        disabled={!lines.isSuccess}
+                        onCommit={(amount) =>
+                          setAllocation.mutate({ envelopeId: envelope.id, amount })
+                        }
+                      />
                     </li>
                   ))}
                 </ul>
@@ -147,6 +221,12 @@ function BudgetScreen({ space }: { space: Space }) {
             </Fragment>
           ))}
         </Card>
+      )}
+
+      {setAllocation.isError && (
+        <p role="alert" className="m-0 rounded-tile bg-warn-soft p-3 text-sm text-warn-ink">
+          {errorMessage(setAllocation.error, 'No pudimos guardar el monto. Inténtalo de nuevo.')}
+        </p>
       )}
 
       {envelopes.isSuccess && (
@@ -260,7 +340,7 @@ function EnvelopeRow({ envelope, onClick }: { envelope: Envelope; onClick: () =>
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-tile bg-transparent px-1 py-2 text-left text-ink transition-colors hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent"
+      className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-tile bg-transparent px-1 py-2 text-left text-ink transition-colors hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent"
     >
       <CategoryIcon icon={envelopeIcon(envelope.icon)} tone={envelopeTone(envelope.color)} />
       <span className="flex min-w-0 flex-1 flex-col">
@@ -270,9 +350,6 @@ function EnvelopeRow({ envelope, onClick }: { envelope: Envelope; onClick: () =>
             {pace.charAt(0).toUpperCase() + pace.slice(1)}
           </span>
         )}
-      </span>
-      <span aria-hidden="true" className="text-muted">
-        ›
       </span>
     </button>
   )
