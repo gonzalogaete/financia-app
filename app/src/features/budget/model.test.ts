@@ -1,14 +1,6 @@
 import { balanceTotals, type Account } from '@/features/accounts/model'
 import { account, income } from '@/test/fake-supabase'
-import {
-  fundedEarlyCount,
-  fundedPeriodFor,
-  incomeDetail,
-  periodTitle,
-  shortDate,
-  unassignedTone,
-  type PayRule,
-} from './model'
+import { fundedEarlyCount, incomeDetail, periodTitle, shortDate, unassignedTone } from './model'
 import { cycleSchema, payRuleSchema, toPayRuleInput, type PayRuleValues } from './schema'
 
 // fake-supabase solo aporta las fábricas de filas; no se usa el cliente.
@@ -33,29 +25,23 @@ describe('fechas del período', () => {
 })
 
 describe('ingresos', () => {
-  const rule: PayRule = {
-    user_id: 'u1',
-    user_name: 'Gonzalo Gaete',
-    rule: 'last_business_day',
-    day: null,
-    label: 'Sueldo',
-    expected_amount: 0,
-    next_expected_on: null,
-  }
-
-  it('muestra la regla solo si el ingreso es el de esa regla', () => {
-    expect(incomeDetail(income({ expected_on: '2026-09-30' }), rule)).toBe(
+  it('muestra la regla solo si el ingreso viene de una, y la fecha real si se confirmó', () => {
+    expect(incomeDetail(income({ rule: 'last_business_day', expected_on: '2026-09-30' }))).toBe(
       'Último día hábil · esperado el 30 sep',
     )
-    expect(incomeDetail(income({ label: 'Bono', expected_on: '2026-10-15' }), rule)).toBe(
+    expect(incomeDetail(income({ label: 'Bono', expected_on: '2026-10-15' }))).toBe(
       'Esperado el 15 oct',
     )
     expect(
-      incomeDetail(income({ status: 'confirmed', received_on: '2026-09-29' }), {
-        ...rule,
-        user_id: 'u2',
-      }),
-    ).toBe('Llegó el 29 sep')
+      incomeDetail(
+        income({
+          rule: 'fixed_day',
+          expected_on: '2026-10-01',
+          status: 'confirmed',
+          received_on: '2026-09-29',
+        }),
+      ),
+    ).toBe('Día fijo · llegó el 29 sep')
     expect(incomeDetail(income({ expected_on: null }))).toBe('Sin fecha')
   })
 
@@ -77,23 +63,6 @@ describe('ingresos', () => {
         period,
       ),
     ).toBe(1)
-  })
-})
-
-it('el período que financia un pago considera la anticipación, el ciclo y el cambio de año', () => {
-  expect(fundedPeriodFor('2026-09-30', 1, 5)).toEqual({
-    starts_on: '2026-10-01',
-    ends_on: '2026-10-31',
-  })
-  expect(fundedPeriodFor('2026-09-20', 1, 5).starts_on).toBe('2026-09-01')
-  expect(fundedPeriodFor('2026-10-22', 25, 5)).toEqual({
-    starts_on: '2026-10-25',
-    ends_on: '2026-11-24',
-  })
-  expect(fundedPeriodFor('2026-12-28', 1, 5).starts_on).toBe('2027-01-01')
-  expect(fundedPeriodFor('2027-02-27', 28, 0)).toEqual({
-    starts_on: '2027-01-28',
-    ends_on: '2027-02-27',
   })
 })
 

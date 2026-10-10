@@ -11,6 +11,8 @@ const personal: Space = {
   role: 'owner',
   member_count: 1,
   created_at: '2026-10-08T00:00:00Z',
+  cycle_start_day: 1,
+  income_lookahead_days: 5,
 }
 const shared: Space = { ...personal, id: 'h1', name: 'Nuestro hogar', kind: 'shared' }
 

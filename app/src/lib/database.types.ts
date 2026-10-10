@@ -24,7 +24,9 @@ export type Database = {
         Args: { p_token: string }
         Returns: {
           created_at: string
+          cycle_start_day: number
           id: string
+          income_lookahead_days: number
           kind: string
           member_count: number
           name: string
@@ -90,6 +92,7 @@ export type Database = {
           label: string
           received_amount: number
           received_on: string
+          rule: string
           status: string
           user_id: string
           user_name: string
@@ -242,7 +245,9 @@ export type Database = {
         Args: never
         Returns: {
           created_at: string
+          cycle_start_day: number
           id: string
+          income_lookahead_days: number
           kind: string
           member_count: number
           name: string
@@ -274,6 +279,13 @@ export type Database = {
           starts_on: string
         }[]
       }
+      period_funded_by: {
+        Args: { p_date: string; p_space_id: string }
+        Returns: {
+          ends_on: string
+          starts_on: string
+        }[]
+      }
       period_incomes: {
         Args: { p_period_id: string }
         Returns: {
@@ -283,6 +295,7 @@ export type Database = {
           label: string
           received_amount: number
           received_on: string
+          rule: string
           status: string
           user_id: string
           user_name: string
@@ -365,9 +378,9 @@ export type Database = {
       }
       set_pay_rule: {
         Args: {
-          p_day: number
-          p_expected_amount: number
-          p_label: string
+          p_day?: number
+          p_expected_amount?: number
+          p_label?: string
           p_rule: string
           p_space_id: string
         }
@@ -403,6 +416,7 @@ export type Database = {
           label: string
           received_amount: number
           received_on: string
+          rule: string
           status: string
           user_id: string
           user_name: string
@@ -449,7 +463,9 @@ export type Database = {
         }
         Returns: {
           created_at: string
+          cycle_start_day: number
           id: string
+          income_lookahead_days: number
           kind: string
           member_count: number
           name: string
@@ -486,7 +502,9 @@ export type Database = {
         Args: { p_name: string; p_space_id: string }
         Returns: {
           created_at: string
+          cycle_start_day: number
           id: string
+          income_lookahead_days: number
           kind: string
           member_count: number
           name: string
@@ -508,6 +526,7 @@ export type Database = {
           label: string
           received_amount: number
           received_on: string
+          rule: string
           status: string
           user_id: string
           user_name: string

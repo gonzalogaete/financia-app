@@ -10,7 +10,7 @@ beforeEach(() => {
   localStorage.clear()
 })
 
-it('un miembro no ve el ciclo; "Último día hábil" guarda la regla sin día', async () => {
+it('un miembro no ve el ciclo; "Último día hábil" no envía día', async () => {
   resetFake({
     session: fakeSession(),
     spaces: [personalSpace(), household({ role: 'member' })],
@@ -31,7 +31,6 @@ it('un miembro no ve el ciclo; "Último día hábil" guarda la regla sin día', 
     expect(fakeRpc).toHaveBeenCalledWith('set_pay_rule', {
       p_space_id: 'h1',
       p_rule: 'last_business_day',
-      p_day: null,
       p_label: 'Aporte',
       p_expected_amount: 0,
     }),

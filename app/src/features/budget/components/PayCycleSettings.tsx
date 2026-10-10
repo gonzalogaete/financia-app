@@ -19,9 +19,6 @@ import {
 } from '../schema'
 import { ApiAlert, Field } from './fields'
 
-const DEFAULT_CYCLE_START = 1
-const DEFAULT_LOOKAHEAD = 5
-
 type CycleValues = { startDay: string; lookahead: string }
 
 /** Ajustes → "Días de pago y ciclo" del espacio activo. */
@@ -165,8 +162,8 @@ function CycleForm({ space }: { space: Space }) {
   } = useForm<CycleValues>({
     resolver: zodResolver(cycleSchema),
     defaultValues: {
-      startDay: String(space.cycle_start_day ?? DEFAULT_CYCLE_START),
-      lookahead: String(space.income_lookahead_days ?? DEFAULT_LOOKAHEAD),
+      startDay: String(space.cycle_start_day),
+      lookahead: String(space.income_lookahead_days),
     },
   })
 

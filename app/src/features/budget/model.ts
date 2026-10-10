@@ -44,6 +44,8 @@ export interface Income {
   expected_on: string | null
   received_amount: number | null
   received_on: string | null
+  /** Regla de pago de la que viene el ingreso esperado (`null` si se agregó a mano). */
+  rule: string | null
   status: string
 }
 
@@ -115,23 +117,6 @@ export function periodTitle(period: Pick<Period, 'starts_on' | 'ends_on'>): stri
   return `${capitalize(periodMonth(period))} · ${from} – ${shortDate(period.ends_on)}`
 }
 
-const iso = (time: number) => new Date(time).toISOString().slice(0, 10)
-
-/**
- * Período que financia un pago en la fecha `date`, con la misma regla que la API
- * (financia-api#15): el que contiene `date + lookahead` días, con períodos que empiezan el día
- * `cycleStart` (1–28) de cada mes. Solo se usa para ofrecer "Mover este ingreso a <mes>".
- */
-export function fundedPeriodFor(date: string, cycleStart: number, lookahead: number) {
-  const [year, month, day] = parts(date)
-  const target = new Date(Date.UTC(year, month, day + lookahead))
-  const startMonth =
-    target.getUTCDate() >= cycleStart ? target.getUTCMonth() : target.getUTCMonth() - 1
-  const start = Date.UTC(target.getUTCFullYear(), startMonth, cycleStart)
-  const next = Date.UTC(target.getUTCFullYear(), startMonth + 1, cycleStart)
-  return { starts_on: iso(start), ends_on: iso(next - 24 * 60 * 60 * 1000) }
-}
-
 /** Nombre del mes anterior al del período ("septiembre"), para la nota de anticipación. */
 export function previousMonth(period: Pick<Period, 'starts_on' | 'ends_on'>): string {
   const index = MONTHS.indexOf(periodMonth(period))
@@ -148,16 +133,10 @@ export const isConfirmed = (income: Income) => income.status === 'confirmed'
 export const incomeDate = (income: Income) =>
   isConfirmed(income) ? income.received_on : income.expected_on
 
-/**
- * Detalle del ingreso: "Último día hábil · 30 sep" o "llegó el 29 sep". La regla viene de la
- * regla de pago de esa persona, solo si es la de ese ingreso (misma etiqueta).
- */
-export function incomeDetail(income: Income, rule?: PayRule): string {
+/** Detalle del ingreso: "Último día hábil · esperado el 30 sep" o "Llegó el 29 sep". */
+export function incomeDetail(income: Income): string {
   const date = incomeDate(income)
-  const ruleText =
-    rule && rule.user_id === income.user_id && rule.label === income.label
-      ? ruleLabel(rule.rule)
-      : undefined
+  const ruleText = income.rule ? ruleLabel(income.rule) : undefined
   const when = date
     ? isConfirmed(income)
       ? `llegó el ${shortDate(date)}`

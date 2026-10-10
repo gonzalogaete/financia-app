@@ -18,15 +18,14 @@ import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/money'
 import {
   useConfirmIncome,
+  useFundedPeriod,
   useDeleteIncome,
   useIncomes,
-  usePayRules,
   useUnconfirmIncome,
   useUpsertIncome,
 } from '../api'
 import {
   fundedEarlyCount,
-  fundedPeriodFor,
   incomeAmount,
   incomeDetail,
   isConfirmed,
@@ -40,10 +39,6 @@ import { ApiAlert, Field } from './fields'
 
 type IncomeValues = z.input<typeof incomeSchema>
 type ConfirmValues = z.input<typeof confirmIncomeSchema>
-
-// Valores por defecto de la DB mientras `my_spaces` no entregue el ciclo del espacio.
-const DEFAULT_CYCLE_START = 1
-const DEFAULT_LOOKAHEAD = 5
 
 type Action =
   | { kind: 'add' }
@@ -62,7 +57,6 @@ export interface IncomeCardProps {
 export function IncomeCard({ space, period, total }: IncomeCardProps) {
   const [action, setAction] = useState<Action | null>(null)
   const incomes = useIncomes(space.id, period.id)
-  const rules = usePayRules(space.id)
   const unconfirm = useUnconfirmIncome(space.id, period.id)
   const shared = space.kind === 'shared'
   const month = periodMonth(period)
@@ -98,7 +92,6 @@ export function IncomeCard({ space, period, total }: IncomeCardProps) {
       {list.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {list.map((income) => {
-            const rule = rules.data?.find((item) => item.user_id === income.user_id)
             const title = `${income.label} ${firstName(income.user_name)}`.trim()
             const confirmed = isConfirmed(income)
             return (
@@ -107,9 +100,7 @@ export function IncomeCard({ space, period, total }: IncomeCardProps) {
                   <Avatar name={income.user_name || income.label} size={36} />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-bold">{title}</span>
-                    <span className="truncate text-xs text-muted">
-                      {incomeDetail(income, rule)}
-                    </span>
+                    <span className="truncate text-xs text-muted">{incomeDetail(income)}</span>
                   </div>
                   <div className="flex flex-col items-end">
                     <span className="text-sm font-extrabold tabular-nums">
@@ -339,13 +330,9 @@ function ConfirmIncomeDialog({ space, period, income, onClose }: DialogProps & {
   })
   // Si la fecha recibida financia otro período, se ofrece moverlo allá (opcional).
   const on = useWatch({ control, name: 'on' })
-  const target = /^\d{4}-\d{2}-\d{2}$/.test(on)
-    ? fundedPeriodFor(
-        on,
-        space.cycle_start_day ?? DEFAULT_CYCLE_START,
-        space.income_lookahead_days ?? DEFAULT_LOOKAHEAD,
-      )
-    : undefined
+  const validOn = /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : undefined
+  const funded = useFundedPeriod(space.id, validOn)
+  const target = validOn ? funded.data : undefined
   const offerMove = target !== undefined && target.starts_on !== period.starts_on
 
   const onSubmit = handleSubmit((values) =>

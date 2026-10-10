@@ -13,8 +13,8 @@ export interface FakeSpace {
   role: string
   member_count: number
   created_at: string
-  cycle_start_day?: number
-  income_lookahead_days?: number
+  cycle_start_day: number
+  income_lookahead_days: number
 }
 
 type AuthListener = (event: string, session: Session | null) => void
@@ -65,6 +65,7 @@ export interface FakeIncome {
   expected_on: string | null
   received_amount: number | null
   received_on: string | null
+  rule: string | null
   status: string
 }
 
@@ -96,6 +97,7 @@ export function income(overrides: Partial<FakeIncome & { period_id: string }> = 
     expected_on: '2026-10-30',
     received_amount: null,
     received_on: null,
+    rule: null,
     status: 'expected',
     ...overrides,
   }
@@ -208,6 +210,8 @@ export function personalSpace(): FakeSpace {
     role: 'owner',
     member_count: 1,
     created_at: '2026-10-08T00:00:00Z',
+    cycle_start_day: 1,
+    income_lookahead_days: 5,
   }
 }
 
@@ -219,6 +223,8 @@ export function household(overrides: Partial<FakeSpace> = {}): FakeSpace {
     role: 'owner',
     member_count: 2,
     created_at: '2026-10-09T00:00:00Z',
+    cycle_start_day: 1,
+    income_lookahead_days: 5,
     ...overrides,
   }
 }
@@ -354,6 +360,7 @@ let nextInvite = 1
 
 const BUDGET_READS = new Set([
   'period_for',
+  'period_funded_by',
   'budget_summary',
   'budget_lines',
   'period_incomes',
@@ -413,6 +420,18 @@ const withoutPeriod = (row: FakeIncome & { period_id: string }): FakeIncome => {
 /** Presupuesto del mes (issue #14): imita el contrato, sin sus reglas de negocio. */
 const budgetFunctions: Record<string, (args: Record<string, unknown>) => unknown> = {
   period_for: (args) => [monthPeriod(String(args.p_space_id), String(args.p_date ?? FAKE_TODAY))],
+  period_funded_by: (args) => {
+    const spaceId = String(args.p_space_id)
+    const lookahead = fake.spaces.find((space) => space.id === spaceId)?.income_lookahead_days ?? 5
+    const [year, month, day] = String(args.p_date).split('-').map(Number) as [
+      number,
+      number,
+      number,
+    ]
+    const shifted = new Date(Date.UTC(year, month - 1, day + lookahead)).toISOString().slice(0, 10)
+    const { starts_on, ends_on } = monthPeriod(spaceId, shifted)
+    return [{ starts_on, ends_on }]
+  },
   budget_summary: (args) => {
     const id = String(args.p_period_id)
     const rows = incomesOf(id)

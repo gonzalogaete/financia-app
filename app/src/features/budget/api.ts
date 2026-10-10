@@ -7,7 +7,6 @@ import {
 } from '@tanstack/react-query'
 import { mySpacesQueryOptions, spaceQueryKey } from '@/features/space/api'
 import { ApiError, ensureOk, unwrap } from '@/lib/api-error'
-import type { Database } from '@/lib/database.types'
 import { api } from '@/lib/supabase'
 import type { BudgetLine, Income, PayRuleKind } from './model'
 
@@ -35,6 +34,19 @@ export function usePeriod(spaceId: string, date?: string) {
       ),
     // Al cambiar de mes se mantiene el anterior mientras carga.
     placeholderData: keepPreviousData,
+  })
+}
+
+/** Período que financia un pago en `date` (`period_funded_by`; no crea el período). */
+export function useFundedPeriod(spaceId: string, date: string | undefined) {
+  return useQuery({
+    queryKey: spaceQueryKey(spaceId, 'funded-period', date ?? ''),
+    queryFn: async () =>
+      first(
+        unwrap(await api().rpc('period_funded_by', { p_space_id: spaceId, p_date: date ?? '' })),
+        'No pudimos calcular el período de esa fecha.',
+      ),
+    enabled: !!date,
   })
 }
 
@@ -200,8 +212,6 @@ export function useDeleteIncome(spaceId: string, periodId: string) {
 
 const payRulesKey = (spaceId: string) => spaceQueryKey(spaceId, 'pay-rules')
 
-type SetPayRuleArgs = Database['api']['Functions']['set_pay_rule']['Args']
-
 export function usePayRules(spaceId: string) {
   return useQuery({
     queryKey: payRulesKey(spaceId),
@@ -226,9 +236,8 @@ export function useSetPayRule(spaceId: string) {
           await api().rpc('set_pay_rule', {
             p_space_id: spaceId,
             p_rule: rule,
-            // Sin día en "Último día hábil" (y opcional en "Variable"): la API acepta `null`, pero
-            // los tipos generados no lo expresan.
-            p_day: day as SetPayRuleArgs['p_day'],
+            // Sin día en "Último día hábil" (ni en "Variable" si no se escribió).
+            ...(day === null ? {} : { p_day: day }),
             p_label: label,
             p_expected_amount: expectedAmount,
           }),
