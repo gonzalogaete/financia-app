@@ -15,6 +15,7 @@ import { sessionQueryOptions } from './features/auth/api'
 import { consumeRedirect, safeRedirect } from './features/auth/redirect'
 import { mySpacesQueryOptions } from './features/space/api'
 import { AccountsPage } from './routes/AccountsPage'
+import { BudgetPage } from './routes/BudgetPage'
 import { ComingSoonPage } from './routes/ComingSoonPage'
 import { HomePage } from './routes/HomePage'
 import { JoinPage } from './routes/JoinPage'
@@ -98,6 +99,13 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 })
 
+// /presupuesto: sobres del espacio activo (issue #12).
+const budgetRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/presupuesto',
+  component: BudgetPage,
+})
+
 // /cuentas: cuentas del espacio activo (issue #5).
 const accountsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -150,7 +158,7 @@ const routeTree = rootRoute.addChildren([
       homeRoute,
       appPage('/movimientos', 'Movimientos'),
       appPage('/agregar', 'Agregar gasto'),
-      appPage('/presupuesto', 'Presupuesto'),
+      budgetRoute,
       appPage('/metas', 'Metas'),
       accountsRoute,
       settingsRoute,
