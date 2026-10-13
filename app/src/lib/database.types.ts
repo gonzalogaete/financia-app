@@ -67,9 +67,11 @@ export type Database = {
           budgeted: number
           envelope_id: string
           group_id: string
+          is_contribution: boolean
           is_mandatory: boolean
           is_override: boolean
           last_account_id: string
+          movement_count: number
           name: string
           pays_once: boolean
           plan_amount: number
@@ -195,7 +197,14 @@ export type Database = {
         Returns: string
       }
       delete_account: { Args: { p_account_id: string }; Returns: undefined }
-      delete_envelope: { Args: { p_envelope_id: string }; Returns: undefined }
+      delete_envelope: {
+        Args: {
+          p_envelope_id: string
+          p_move_to?: string
+          p_movements?: string
+        }
+        Returns: undefined
+      }
       delete_envelope_group: {
         Args: { p_group_id: string }
         Returns: undefined

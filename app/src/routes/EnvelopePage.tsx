@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card'
 import { MonthNav } from '@/components/ui/MonthNav'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { isPaymentPending, useBudget, useEnvelopeGroups } from '@/features/budget/api'
+import { DeleteEnvelopeDialog } from '@/features/budget/components/DeleteEnvelopeDialog'
 import { EnvelopeDialog } from '@/features/budget/components/EnvelopeDialog'
 import { PayDialog } from '@/features/budget/components/PayDialog'
 import { useActiveSpace } from '@/features/space/active-space'
@@ -34,6 +35,7 @@ export function EnvelopePage({ envelopeId, month }: { envelopeId: string; month:
   const transactions = useTransactions(space.id, { month, envelopeId })
   const [editing, setEditing] = useState(false)
   const [paying, setPaying] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [open, setOpen] = useState<Transaction | null>(null)
   const setMonth = (next: Month) =>
     void navigate({
@@ -106,6 +108,11 @@ export function EnvelopePage({ envelopeId, month }: { envelopeId: string; month:
           <Button variant="secondary" onClick={() => setEditing(true)}>
             Editar sobre
           </Button>
+          {!line.is_contribution && (
+            <Button variant="ghost" className="text-over" onClick={() => setDeleting(true)}>
+              Eliminar sobre
+            </Button>
+          )}
         </div>
       </Card>
 
@@ -172,6 +179,19 @@ export function EnvelopePage({ envelopeId, month }: { envelopeId: string; month:
           groups={groups.data}
           line={line}
           onClose={() => setEditing(false)}
+          onDelete={() => {
+            setEditing(false)
+            setDeleting(true)
+          }}
+        />
+      )}
+      {deleting && (
+        <DeleteEnvelopeDialog
+          spaceId={space.id}
+          line={line}
+          lines={budget.data}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => void navigate({ to: '/presupuesto' })}
         />
       )}
       {paying && <PayDialog spaceId={space.id} line={line} onClose={() => setPaying(false)} />}

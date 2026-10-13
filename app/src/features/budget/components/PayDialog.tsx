@@ -4,6 +4,7 @@ import { Dialog } from '@/components/ui/Dialog'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { SelectField } from '@/components/ui/SelectField'
 import { useAccounts } from '@/features/accounts/api'
+import { BalancePreview } from '@/features/accounts/components/BalancePreview'
 import { useCreateTransaction } from '@/features/transactions/api'
 import { errorMessage } from '@/lib/api-error'
 import { todayCl } from '@/lib/month'
@@ -87,6 +88,15 @@ export function PayDialog({
           ))}
           <option value={NONE}>Sin cuenta</option>
         </SelectField>
+        {amount ? (
+          <BalancePreview
+            account={(accounts.data ?? []).find((item) =>
+              account === NONE ? item.is_unassigned : item.id === account,
+            )}
+            name={open.find((item) => item.id === account)?.name ?? 'Tu dinero sin cuenta'}
+            delta={-amount}
+          />
+        ) : null}
         <p className="m-0 text-[13px] text-muted">Se registra hoy como gasto en {line.name}.</p>
         {(problem ?? create.error) && (
           <p role="alert" className="m-0 rounded-tile bg-warn-soft p-3 text-sm text-warn-ink">

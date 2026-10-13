@@ -4,7 +4,8 @@ import { Dialog } from '@/components/ui/Dialog'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { SelectField } from '@/components/ui/SelectField'
 import { TextField } from '@/components/ui/TextField'
-import { useAccounts } from '@/features/accounts/api'
+import { useAccounts, type Account } from '@/features/accounts/api'
+import { BalancePreview } from '@/features/accounts/components/BalancePreview'
 import { errorMessage } from '@/lib/api-error'
 import { todayCl } from '@/lib/month'
 import { useRecordContribution } from '../api'
@@ -41,6 +42,11 @@ export function ContributeDialog({
     (list ?? []).filter((account) => !account.closed_at && !account.is_unassigned)
   const fromValue = from || real(mine.data)[0]?.id || NONE
   const toValue = to || real(shared.data)[0]?.id || NONE
+  // La cuenta elegida o, con "Sin cuenta", el bolsillo del espacio.
+  const pick = (list: Account[] | undefined, value: string) =>
+    (list ?? []).find((account) => (value === NONE ? account.is_unassigned : account.id === value))
+  const fromAccount = pick(mine.data, fromValue)
+  const toAccount = pick(shared.data, toValue)
 
   return (
     <Dialog title="Aportar al hogar" onClose={onClose}>
@@ -105,6 +111,27 @@ export function ContributeDialog({
           max={todayCl()}
           onChange={(event) => setDate(event.target.value)}
         />
+        {amount ? (
+          <div className="flex flex-col gap-1.5 rounded-tile border border-line p-3">
+            <span className="text-sm font-bold">Al confirmar, así quedan</span>
+            <BalancePreview
+              account={fromAccount}
+              name={
+                fromAccount && !fromAccount.is_unassigned
+                  ? fromAccount.name
+                  : 'Tu dinero sin cuenta'
+              }
+              delta={-amount}
+            />
+            <BalancePreview
+              account={toAccount}
+              name={
+                toAccount && !toAccount.is_unassigned ? toAccount.name : 'Fondo común del hogar'
+              }
+              delta={amount}
+            />
+          </div>
+        ) : null}
         <p className="m-0 text-[13px] text-muted">
           En tu presupuesto queda como gasto en "Aporte al hogar". En el Hogar se ve cuánto
           aportaste, no desde qué cuenta.

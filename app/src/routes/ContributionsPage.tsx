@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PageError, PageLoading } from '@/components/layout/PageStatus'
 import { Amount } from '@/components/ui/Amount'
@@ -48,6 +48,8 @@ export function ContributionsPage() {
 
 function HouseholdContributions({ householdId, name }: { householdId: string; name: string }) {
   const me = useMe()
+  const { setSpace } = useActiveSpace()
+  const navigate = useNavigate()
   const [month, setMonth] = useState(currentMonth)
   const split = useHouseholdMonth(householdId, month)
   const list = useContributions(householdId, month)
@@ -81,11 +83,22 @@ function HouseholdContributions({ householdId, name }: { householdId: string; na
         <span className="text-sm opacity-85">
           Aportado {formatMoney(contributed, 'CLP')} de {formatMoney(total, 'CLP')}
         </span>
-        {total === 0 && (
-          <span className="text-sm">
-            Marca los sobres del Hogar como "Gasto fijo del hogar" en Presupuesto para calcularlo.
-          </span>
-        )}
+        <span className="text-sm">
+          {total === 0
+            ? 'Marca los sobres del Hogar como "Gasto fijo del hogar" en Presupuesto para calcularlo.'
+            : 'Es la suma de los sobres fijos del hogar.'}{' '}
+          <button
+            type="button"
+            className="cursor-pointer bg-transparent p-0 font-extrabold text-inherit underline"
+            onClick={() => {
+              // Los sobres fijos están en el Presupuesto del Hogar.
+              setSpace(householdId)
+              void navigate({ to: '/presupuesto' })
+            }}
+          >
+            Ver sobres fijos
+          </button>
+        </span>
       </Card>
 
       {!rows[0]?.shares_ok && (

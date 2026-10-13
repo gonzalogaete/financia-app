@@ -11,7 +11,6 @@ import { errorMessage } from '@/lib/api-error'
 import { monthLabel, type Month } from '@/lib/month'
 import {
   useCreateEnvelope,
-  useDeleteEnvelope,
   useSetMonthBudget,
   useUpdateEnvelope,
   type BudgetLine,
@@ -36,6 +35,8 @@ export interface EnvelopeDialogProps {
   /** Sin línea, el diálogo crea un sobre nuevo. */
   line?: BudgetLine
   onClose: () => void
+  /** Abre la eliminación (pregunta qué hacer con sus gastos). */
+  onDelete?: () => void
 }
 
 /**
@@ -50,11 +51,11 @@ export function EnvelopeDialog({
   groupId,
   line,
   onClose,
+  onDelete,
 }: EnvelopeDialogProps) {
   const create = useCreateEnvelope(spaceId)
   const update = useUpdateEnvelope(spaceId)
   const setMonth = useSetMonthBudget(spaceId)
-  const remove = useDeleteEnvelope(spaceId)
   const ufValue = useUfValue(spaceId)
 
   const initialCurrency: PlanCurrency = line?.plan_currency ?? 'CLP'
@@ -69,10 +70,10 @@ export function EnvelopeDialog({
   const [amount, setAmount] = useState<number | null>(initialAmount)
   const [onlyThisMonth, setOnlyThisMonth] = useState(false)
   const [nameError, setNameError] = useState<string>()
-  const [confirmDelete, setConfirmDelete] = useState(false)
 
   const pending = create.isPending || update.isPending || setMonth.isPending
-  const error = create.error ?? update.error ?? setMonth.error ?? remove.error
+  const error = create.error ?? update.error ?? setMonth.error
+  const contribution = line?.is_contribution ?? false
 
   const submit = async () => {
     const trimmed = name.trim()
@@ -194,21 +195,23 @@ export function EnvelopeDialog({
           </Button>
         )}
 
-        <label className="flex min-h-11 items-start gap-3 text-sm">
-          <input
-            type="checkbox"
-            className="mt-0.5 size-5 shrink-0 accent-(--color-accent)"
-            checked={paysOnce}
-            onChange={(event) => setPaysOnce(event.target.checked)}
-          />
-          <span className="flex flex-col">
-            <span className="font-bold">Se paga una vez al mes</span>
-            <span className="text-[13px] text-muted">
-              Suscripciones, arriendo, cuentas: el presupuesto te muestra "Pagar" para registrarlo
-              en un toque.
+        {!contribution && (
+          <label className="flex min-h-11 items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-(--color-accent)"
+              checked={paysOnce}
+              onChange={(event) => setPaysOnce(event.target.checked)}
+            />
+            <span className="flex flex-col">
+              <span className="font-bold">Se paga una vez al mes</span>
+              <span className="text-[13px] text-muted">
+                Suscripciones, arriendo, cuentas: el presupuesto te muestra "Pagar" para registrarlo
+                en un toque.
+              </span>
             </span>
-          </span>
-        </label>
+          </label>
+        )}
 
         {shared && (
           <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
@@ -235,25 +238,11 @@ export function EnvelopeDialog({
           <Button variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
-          {line &&
-            (confirmDelete ? (
-              <Button
-                variant="ghost"
-                className="ml-auto text-over"
-                disabled={remove.isPending}
-                onClick={() => remove.mutate(line.envelope_id, { onSuccess: onClose })}
-              >
-                {remove.isPending ? 'Eliminando…' : 'Sí, eliminar'}
-              </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                className="ml-auto text-over"
-                onClick={() => setConfirmDelete(true)}
-              >
-                Eliminar
-              </Button>
-            ))}
+          {line && onDelete && !contribution && (
+            <Button variant="ghost" className="ml-auto text-over" onClick={onDelete}>
+              Eliminar
+            </Button>
+          )}
         </div>
       </form>
     </Dialog>

@@ -582,3 +582,99 @@ describe('sobres de pago único', () => {
     expect(await screen.findByText(/2 pagos pendientes por \$459\.990/)).toBeInTheDocument()
   })
 })
+
+describe('fix del QA: sobres fijos, eliminar sobres y saldo al aportar', () => {
+  const line = (overrides: Record<string, unknown>) => ({
+    envelope_id: '33333333-3333-4333-8333-333333333333',
+    group_id: 'g1',
+    name: 'Arriendo',
+    is_mandatory: true,
+    sort_order: 0,
+    plan_amount: 300000,
+    plan_currency: 'CLP',
+    plan_from: '2026-10',
+    planned: 300000,
+    budgeted: 300000,
+    is_override: false,
+    spent: 0,
+    available: 300000,
+    pays_once: false,
+    last_account_id: null,
+    is_contribution: false,
+    movement_count: 0,
+    ...overrides,
+  })
+
+  it('el Presupuesto del Hogar muestra el total de los sobres fijos', async () => {
+    resetFake({
+      session: fakeSession(),
+      spaces: [personalSpace(), household()],
+      budget: [
+        line({}),
+        line({
+          envelope_id: '44444444-4444-4444-8444-444444444444',
+          name: 'Gastos comunes',
+          budgeted: 80000,
+        }),
+      ],
+    })
+    localStorage.setItem('financia.activeSpace.u1', 'h1')
+    renderApp('/presupuesto')
+    const card = await screen.findByRole('link', { name: /Gastos fijos del hogar/ })
+    expect(card).toHaveTextContent('$380.000')
+  })
+
+  it('eliminar un sobre con gastos pregunta qué hacer y puede pasarlos a otro sobre', async () => {
+    const other = '55555555-5555-4555-8555-555555555555'
+    resetFake({
+      session: fakeSession(),
+      budget: [
+        line({ name: 'Error', is_mandatory: false, movement_count: 2 }),
+        line({ envelope_id: other, name: 'Supermercado', is_mandatory: false }),
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/presupuesto/33333333-3333-4333-8333-333333333333')
+
+    await user.click(await screen.findByRole('button', { name: 'Eliminar sobre' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText(/Tiene 2 gastos/)).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Sobre de destino')).toHaveDisplayValue('Supermercado')
+    await user.click(within(dialog).getByRole('button', { name: 'Eliminar sobre' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith('delete_envelope', {
+        p_envelope_id: '33333333-3333-4333-8333-333333333333',
+        p_movements: 'move',
+        p_move_to: other,
+      }),
+    )
+  })
+
+  it('al aportar muestra cómo queda tu dinero y avisa si queda en negativo', async () => {
+    resetFake({
+      session: fakeSession(),
+      spaces: [personalSpace(), household()],
+      householdMonth: [
+        {
+          user_id: 'u1',
+          display_name: 'Gonzalo Gaete',
+          share_bp: 10000,
+          is_custom: false,
+          required: 228000,
+          contributed: 0,
+          is_me: true,
+          total_required: 228000,
+          shares_ok: true,
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/aportes')
+
+    await user.click(await screen.findByRole('button', { name: 'Aportar' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText('Al confirmar, así quedan')).toBeInTheDocument()
+    expect(within(dialog).getByText(/Quedaría en negativo/)).toBeInTheDocument()
+  })
+})
