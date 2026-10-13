@@ -44,14 +44,14 @@ describe('rutas protegidas', () => {
 
     expect(await screen.findByRole('button', { name: 'Continuar con Google' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Financia' })).toBeInTheDocument()
-    expect(screen.queryByLabelText(/contraseña|correo/i)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Correo')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
     expect(router.state.location.search).toEqual({ redirect: '/movimientos' })
   })
 
   it('"Continuar con Google" inicia OAuth con PKCE y guarda el destino', async () => {
     const user = userEvent.setup()
-    renderApp('/login?redirect=%2Fmetas')
+    renderApp('/login?redirect=%2Fahorros')
 
     await user.click(await screen.findByRole('button', { name: 'Continuar con Google' }))
 
@@ -59,7 +59,7 @@ describe('rutas protegidas', () => {
       provider: 'google',
       options: { redirectTo: window.location.origin },
     })
-    expect(sessionStorage.getItem('financia.postLoginRedirect')).toBe('/metas')
+    expect(sessionStorage.getItem('financia.postLoginRedirect')).toBe('/ahorros')
   })
 
   it('ignora destinos externos en ?redirect=', async () => {
@@ -71,11 +71,11 @@ describe('rutas protegidas', () => {
 
   it('al volver de Google retoma el destino guardado', async () => {
     resetFake({ session: fakeSession() })
-    sessionStorage.setItem('financia.postLoginRedirect', '/metas')
+    sessionStorage.setItem('financia.postLoginRedirect', '/ahorros')
     const { router } = renderApp('/?code=abc')
 
-    expect(await screen.findByRole('heading', { name: 'Metas' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/metas')
+    expect(await screen.findByRole('heading', { name: 'Ahorros' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/ahorros')
   })
 
   it('sin destino guardado, limpia el ?code= de la URL', async () => {
@@ -106,7 +106,7 @@ describe('espacios Personal | Hogar', () => {
     const { router } = renderApp('/')
 
     expect(await screen.findByRole('heading', { name: 'Hola, Gonzalo' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Tus finanzas personales' })).toBeInTheDocument()
+    expect(screen.getByText(/^Personal ·/)).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
     expect(switchers()).toHaveLength(0)
   })
@@ -127,7 +127,7 @@ describe('espacios Personal | Hogar', () => {
         'false',
       )
     }
-    expect(screen.getByRole('heading', { name: 'Tus finanzas personales' })).toBeInTheDocument()
+    expect(screen.getByText(/^Personal ·/)).toBeInTheDocument()
   })
 
   it('cambiar de espacio cambia el contenido y se recuerda al recargar', async () => {
@@ -138,13 +138,12 @@ describe('espacios Personal | Hogar', () => {
 
     await user.click(within(switchers()[1]!).getByRole('button', { name: 'Hogar' }))
 
-    expect(screen.getByRole('heading', { name: 'Nuestro hogar' })).toBeInTheDocument()
-    expect(screen.getByText('2 miembros · Tu rol: Propietario')).toBeInTheDocument()
+    expect(await screen.findByText(/^Nuestro hogar ·/)).toBeInTheDocument()
     expect(localStorage.getItem('financia.activeSpace.u1')).toBe('h1')
 
     first.unmount()
     renderApp('/')
-    expect(await screen.findByRole('heading', { name: 'Nuestro hogar' })).toBeInTheDocument()
+    expect(await screen.findByText(/^Nuestro hogar ·/)).toBeInTheDocument()
     expect(within(switchers()[0]!).getByRole('button', { name: 'Hogar' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -156,7 +155,7 @@ describe('espacios Personal | Hogar', () => {
     localStorage.setItem('financia.activeSpace.u1', 'h-borrado')
     renderApp('/')
 
-    expect(await screen.findByRole('heading', { name: 'Tus finanzas personales' })).toBeVisible()
+    expect(await screen.findByText(/^Personal ·/)).toBeVisible()
   })
 
   it('la tarjeta de la barra lateral muestra el espacio activo', async () => {
@@ -190,7 +189,7 @@ describe('crear hogar desde Ajustes', () => {
     await user.type(input, '  Casa Gaete ')
     await user.click(screen.getByRole('button', { name: 'Crear hogar' }))
 
-    expect(await screen.findByRole('heading', { name: 'Casa Gaete' })).toBeInTheDocument()
+    expect(await screen.findByText(/^Casa Gaete ·/)).toBeInTheDocument()
     expect(fakeRpc).toHaveBeenCalledWith('create_household', { p_name: 'Casa Gaete' })
     expect(router.state.location.pathname).toBe('/')
     expect(switchers()).toHaveLength(2)
@@ -261,16 +260,16 @@ describe('navegación', () => {
       'Inicio',
       'Movimientos',
       'Presupuesto',
-      'Metas',
+      'Ahorros',
       'Cuentas',
       'Ajustes',
     ])
     expect(names(bottom)).toEqual([
       'Inicio',
       'Movimientos',
-      'Agregar gasto',
+      'Registrar movimiento',
       'Presupuesto',
-      'Metas',
+      'Ahorros',
     ])
     expect(within(bottom!).getByRole('link', { name: 'Inicio' })).toHaveAttribute(
       'aria-current',
@@ -278,18 +277,18 @@ describe('navegación', () => {
     )
   })
 
-  it('las secciones pendientes muestran "Próximamente"', async () => {
+  it('Ahorros y el "+" de la barra inferior abren sus pantallas', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await screen.findByRole('heading', { name: 'Hola, Gonzalo' })
     const bottom = screen.getAllByRole('navigation', { name: 'Navegación principal' })[1]!
 
-    await user.click(within(bottom).getByRole('link', { name: 'Movimientos' }))
-    expect(await screen.findByRole('heading', { name: 'Movimientos' })).toBeInTheDocument()
-    expect(screen.getByText('Próximamente')).toBeInTheDocument()
+    await user.click(within(bottom).getByRole('link', { name: 'Ahorros' }))
+    expect(await screen.findByRole('heading', { name: 'Ahorros' })).toBeInTheDocument()
+    expect(screen.getByText('Aún no tienes metas')).toBeInTheDocument()
 
-    await user.click(within(bottom).getByRole('link', { name: 'Agregar gasto' }))
-    expect(await screen.findByRole('heading', { name: 'Agregar gasto' })).toBeInTheDocument()
+    await user.click(within(bottom).getByRole('link', { name: 'Registrar movimiento' }))
+    expect(await screen.findByRole('heading', { name: 'Registrar movimiento' })).toBeInTheDocument()
   })
 
   it('Ajustes muestra al usuario y "Cerrar sesión" vuelve a /login limpiando la caché', async () => {
@@ -303,5 +302,454 @@ describe('navegación', () => {
     expect(supabase.auth.signOut).toHaveBeenCalled()
     expect(router.state.location.pathname).toBe('/login')
     await waitFor(() => expect(queryClient.getQueryData(['me'])).toBeUndefined())
+  })
+})
+
+describe('capa 2: primer ingreso y cuentas', () => {
+  it('sin primer ingreso, la app lleva a /primeros-pasos', async () => {
+    resetFake({ session: fakeSession(), me: { ...fake.me, onboarding_completed_at: null } })
+    const { router } = renderApp('/presupuesto')
+
+    expect(await screen.findByLabelText('Sueldo líquido mensual')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/primeros-pasos')
+  })
+
+  it('en una tarjeta de crédito, la deuda se guarda en negativo', async () => {
+    resetFake({ session: fakeSession() })
+    const user = userEvent.setup()
+    renderApp('/cuentas')
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva cuenta' }))
+    await user.type(screen.getByLabelText('Nombre'), 'Visa')
+    await user.click(screen.getByRole('button', { name: 'Crédito' }))
+    await user.type(screen.getByLabelText('Deuda de hoy'), '300000')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_account',
+        expect.objectContaining({ p_type: 'credit', p_opening_balance: -300000 }),
+      ),
+    )
+  })
+})
+
+describe('capa 3: movimientos', () => {
+  it('"Llegó" registra el sueldo con el monto ya puesto', async () => {
+    resetFake({
+      session: fakeSession(),
+      home: { salary: 1500000, pay_date: '2026-10-01', awaiting_income: true },
+    })
+    const user = userEvent.setup()
+    renderApp('/')
+
+    await user.click(await screen.findByRole('link', { name: 'Llegó: registrarlo' }))
+    expect(await screen.findByRole('heading', { name: 'Registrar ingreso' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Monto')).toHaveValue('1.500.000')
+    expect(screen.getByRole('button', { name: 'Ingreso' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('los gastos sin sobre avisan en el Home y llevan a clasificar', async () => {
+    resetFake({ session: fakeSession(), home: { uncategorized_count: 2 } })
+    const user = userEvent.setup()
+    const { router } = renderApp('/')
+
+    await user.click(await screen.findByRole('link', { name: /Tienes 2 gastos sin sobre/ }))
+    expect(await screen.findByRole('heading', { name: 'Clasificar gastos' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/clasificar')
+  })
+})
+
+describe('capa 3: registro rápido con contexto y sin cuenta', () => {
+  const SOBRE = '11111111-1111-4111-8111-111111111111'
+  const line = {
+    envelope_id: SOBRE,
+    group_id: 'g1',
+    name: 'Supermercado',
+    is_mandatory: false,
+    sort_order: 0,
+    plan_amount: null,
+    plan_currency: null,
+    plan_from: null,
+    planned: null,
+    budgeted: 0,
+    is_override: false,
+    spent: 0,
+    available: 0,
+  }
+
+  it('filtrando Movimientos por un sobre, el botón de escritorio registra en ese sobre', async () => {
+    resetFake({ session: fakeSession(), budget: [line] })
+    const user = userEvent.setup()
+    renderApp(`/movimientos?sobre=${SOBRE}`)
+
+    const sidebar = await screen.findByRole('complementary')
+    await user.click(within(sidebar).getByRole('link', { name: 'Registrar movimiento' }))
+    expect(await screen.findByRole('button', { name: 'Supermercado' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('sin cuentas, el gasto se registra "sin cuenta" en el espacio', async () => {
+    resetFake({ session: fakeSession() })
+    const user = userEvent.setup()
+    renderApp('/agregar')
+
+    expect(await screen.findByLabelText('Cuenta')).toHaveDisplayValue('Sin cuenta')
+    await user.type(screen.getByLabelText('Monto'), '4500')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_transaction',
+        expect.objectContaining({ p_space_id: 'p1', p_account_id: undefined, p_amount: 4500 }),
+      ),
+    )
+  })
+})
+
+describe('capa 4: ahorros', () => {
+  it('una meta puede crear su cuenta de ahorro sin salir y quedar ligada a ella', async () => {
+    resetFake({ session: fakeSession() })
+    const user = userEvent.setup()
+    renderApp('/ahorros')
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva meta' }))
+    await user.type(screen.getByLabelText('Nombre'), 'Fondo')
+    await user.selectOptions(
+      screen.getByLabelText('Cuenta donde está el ahorro (opcional)'),
+      '+ Crear una cuenta de ahorro',
+    )
+    await user.type(screen.getByLabelText('Nombre de la cuenta'), 'Fintual')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_goal',
+        expect.objectContaining({ p_name: 'Fondo', p_account_id: 'acc-new' }),
+      ),
+    )
+    expect(fakeRpc).toHaveBeenCalledWith(
+      'create_account',
+      expect.objectContaining({ p_name: 'Fintual', p_type: 'tracking' }),
+    )
+  })
+})
+
+describe('recordatorio del sueldo', () => {
+  it('se cierra y se lleva su botón; no vuelve ese mes', async () => {
+    resetFake({
+      session: fakeSession(),
+      home: { salary: 1500000, pay_date: '2026-10-05', awaiting_income: true },
+    })
+    const user = userEvent.setup()
+    const first = renderApp('/')
+
+    await user.click(await screen.findByRole('button', { name: 'Cerrar recordatorio' }))
+    expect(screen.queryByRole('link', { name: 'Llegó: registrarlo' })).not.toBeInTheDocument()
+
+    first.unmount()
+    renderApp('/')
+    await screen.findByRole('heading', { name: 'Hola, Gonzalo' })
+    expect(screen.queryByText('Recordatorio: ¿llegó tu sueldo?')).not.toBeInTheDocument()
+  })
+})
+
+describe('capa 5: aportes al hogar', () => {
+  const row = (overrides: Record<string, unknown>) => ({
+    user_id: 'u1',
+    display_name: 'Gonzalo Gaete',
+    share_bp: 6000,
+    is_custom: false,
+    required: 600000,
+    contributed: 250000,
+    is_me: true,
+    total_required: 1000000,
+    shares_ok: true,
+    ...overrides,
+  })
+
+  it('"Aportar" propone lo que falta y, sin cuentas, aporta "sin cuenta"', async () => {
+    resetFake({
+      session: fakeSession(),
+      spaces: [personalSpace(), household()],
+      householdMonth: [
+        row({}),
+        row({
+          user_id: 'u2',
+          display_name: 'Ayleen',
+          share_bp: 4000,
+          required: 400000,
+          contributed: 0,
+          is_me: false,
+        }),
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/aportes')
+
+    expect(await screen.findByText(/60%/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Aportar' }))
+    expect(screen.getByLabelText('Monto en pesos')).toHaveValue('350.000')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Aportar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'record_contribution',
+        expect.objectContaining({
+          p_amount: 350000,
+          p_from_account_id: undefined,
+          p_to_account_id: undefined,
+        }),
+      ),
+    )
+  })
+
+  it('el menú lateral muestra Aportes solo a quien tiene Hogar', async () => {
+    resetFake({ session: fakeSession() })
+    const first = renderApp('/')
+    const sidebar = await screen.findByRole('complementary')
+    expect(
+      within(sidebar).queryByRole('link', { name: 'Aportes al hogar' }),
+    ).not.toBeInTheDocument()
+    first.unmount()
+
+    resetFake({ session: fakeSession(), spaces: [personalSpace(), household()] })
+    renderApp('/')
+    const withHousehold = await screen.findByRole('complementary')
+    expect(
+      within(withHousehold).getByRole('link', { name: 'Aportes al hogar' }),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('sobres de pago único', () => {
+  const SOBRE = '22222222-2222-4222-8222-222222222222'
+  const netflix = {
+    envelope_id: SOBRE,
+    group_id: 'g1',
+    name: 'Netflix',
+    is_mandatory: false,
+    sort_order: 0,
+    plan_amount: 9990,
+    plan_currency: 'CLP',
+    plan_from: '2026-10',
+    planned: 9990,
+    budgeted: 9990,
+    is_override: false,
+    spent: 0,
+    available: 9990,
+    pays_once: true,
+    last_account_id: null,
+  }
+
+  it('"Pagar" registra hoy el gasto del sobre por lo que falta', async () => {
+    resetFake({ session: fakeSession(), budget: [netflix] })
+    const user = userEvent.setup()
+    renderApp(`/presupuesto/${SOBRE}`)
+
+    await user.click(await screen.findByRole('button', { name: /^Pagar/ }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByLabelText('Monto')).toHaveValue('9.990')
+    await user.click(within(dialog).getByRole('button', { name: 'Pagar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_transaction',
+        expect.objectContaining({
+          p_kind: 'expense',
+          p_amount: 9990,
+          p_envelope_id: SOBRE,
+          p_payee: 'Netflix',
+        }),
+      ),
+    )
+  })
+
+  it('pagado, el sobre ya no ofrece "Pagar"; el Home avisa los pendientes', async () => {
+    resetFake({ session: fakeSession(), budget: [{ ...netflix, spent: 9990, available: 0 }] })
+    const first = renderApp(`/presupuesto/${SOBRE}`)
+    expect(await screen.findByRole('heading', { name: 'Netflix' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Pagar/ })).not.toBeInTheDocument()
+    first.unmount()
+
+    resetFake({
+      session: fakeSession(),
+      home: { envelope_count: 3, pending_payments: 2, pending_amount: 459990 },
+    })
+    renderApp('/')
+    expect(await screen.findByText(/2 pagos pendientes por \$459\.990/)).toBeInTheDocument()
+  })
+})
+
+describe('fix del QA: sobres fijos, eliminar sobres y saldo al aportar', () => {
+  const line = (overrides: Record<string, unknown>) => ({
+    envelope_id: '33333333-3333-4333-8333-333333333333',
+    group_id: 'g1',
+    name: 'Arriendo',
+    is_mandatory: true,
+    sort_order: 0,
+    plan_amount: 300000,
+    plan_currency: 'CLP',
+    plan_from: '2026-10',
+    planned: 300000,
+    budgeted: 300000,
+    is_override: false,
+    spent: 0,
+    available: 300000,
+    pays_once: false,
+    last_account_id: null,
+    is_contribution: false,
+    movement_count: 0,
+    ...overrides,
+  })
+
+  it('el Presupuesto del Hogar muestra el total de los sobres fijos', async () => {
+    resetFake({
+      session: fakeSession(),
+      spaces: [personalSpace(), household()],
+      budget: [
+        line({}),
+        line({
+          envelope_id: '44444444-4444-4444-8444-444444444444',
+          name: 'Gastos comunes',
+          budgeted: 80000,
+        }),
+      ],
+    })
+    localStorage.setItem('financia.activeSpace.u1', 'h1')
+    renderApp('/presupuesto')
+    const card = await screen.findByRole('link', { name: /Gastos fijos del hogar/ })
+    expect(card).toHaveTextContent('$380.000')
+  })
+
+  it('eliminar un sobre con gastos pregunta qué hacer y puede pasarlos a otro sobre', async () => {
+    const other = '55555555-5555-4555-8555-555555555555'
+    resetFake({
+      session: fakeSession(),
+      budget: [
+        line({ name: 'Error', is_mandatory: false, movement_count: 2 }),
+        line({ envelope_id: other, name: 'Supermercado', is_mandatory: false }),
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/presupuesto/33333333-3333-4333-8333-333333333333')
+
+    await user.click(await screen.findByRole('button', { name: 'Eliminar sobre' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText(/Tiene 2 gastos/)).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Sobre de destino')).toHaveDisplayValue('Supermercado')
+    await user.click(within(dialog).getByRole('button', { name: 'Eliminar sobre' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith('delete_envelope', {
+        p_envelope_id: '33333333-3333-4333-8333-333333333333',
+        p_movements: 'move',
+        p_move_to: other,
+      }),
+    )
+  })
+
+  it('al aportar muestra cómo queda tu dinero y avisa si queda en negativo', async () => {
+    resetFake({
+      session: fakeSession(),
+      spaces: [personalSpace(), household()],
+      householdMonth: [
+        {
+          user_id: 'u1',
+          display_name: 'Gonzalo Gaete',
+          share_bp: 10000,
+          is_custom: false,
+          required: 228000,
+          contributed: 0,
+          is_me: true,
+          total_required: 228000,
+          shares_ok: true,
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/aportes')
+
+    await user.click(await screen.findByRole('button', { name: 'Aportar' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText('Al confirmar, así quedan')).toBeInTheDocument()
+    expect(within(dialog).getByText(/Quedaría en negativo/)).toBeInTheDocument()
+  })
+})
+
+describe('ayuda de cada módulo', () => {
+  it.each([
+    ['/', 'Inicio', 'Tu resumen del mes'],
+    ['/cuentas', 'Cuentas', 'Dónde está tu dinero'],
+    ['/presupuesto', 'Presupuesto', 'Sobres'],
+    ['/movimientos', 'Movimientos', 'Clasificar después'],
+    ['/ahorros', 'Ahorros', 'Metas'],
+    ['/aportes', 'Aportes al hogar', 'La parte de cada uno'],
+    ['/ajustes', 'Ajustes', 'Tu sueldo'],
+  ])('%s abre las instrucciones de %s', async (path, name, section) => {
+    resetFake({ session: fakeSession(), spaces: [personalSpace(), household()] })
+    const user = userEvent.setup()
+    renderApp(path)
+
+    await user.click(await screen.findByRole('button', { name: `¿Cómo funciona ${name}?` }))
+    const dialog = screen.getByRole('dialog', { name: `¿Cómo funciona ${name}?` })
+    expect(within(dialog).getByRole('heading', { name: section })).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Entendido' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('metas ligadas a una cuenta', () => {
+  it('"Depositar" registra la transferencia desde tu dinero hacia la cuenta de la meta', async () => {
+    const GOAL = '66666666-6666-4666-8666-666666666666'
+    resetFake({
+      session: fakeSession(),
+      goals: [
+        {
+          id: GOAL,
+          name: 'Pie depto',
+          currency: 'CLP',
+          target_amount: null,
+          target_date: null,
+          monthly_amount: null,
+          account_id: 'fintual',
+          account_name: 'Fintual',
+          saved: 0,
+          my_saved: 0,
+          target_clp: null,
+          progress: null,
+          months_left: null,
+          needed_monthly: null,
+          months_to_goal: null,
+          pace_monthly: null,
+          months_at_pace: null,
+          projected_at_date: null,
+          created_at: '2026-10-01T00:00:00Z',
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp(`/ahorros/${GOAL}`)
+
+    await user.click(await screen.findByRole('button', { name: 'Depositar' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByLabelText('Sale de')).toHaveDisplayValue('Sin cuenta')
+    await user.type(within(dialog).getByLabelText('Monto en pesos'), '250000')
+    // El primero es la opción del selector; el último, el botón que confirma.
+    await user.click(within(dialog).getAllByRole('button', { name: 'Depositar' }).at(-1)!)
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_transfer',
+        expect.objectContaining({
+          p_from_account_id: undefined,
+          p_to_account_id: 'fintual',
+          p_amount: 250000,
+          p_notes: 'Ahorro: Pie depto',
+        }),
+      ),
+    )
   })
 })

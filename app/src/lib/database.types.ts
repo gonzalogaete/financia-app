@@ -32,62 +32,133 @@ export type Database = {
         }[]
       }
       accounts: {
-        Args: { p_include_archived?: boolean; p_space_id: string }
+        Args: { p_space_id: string }
         Returns: {
-          archived_at: string
-          credit_limit: number
-          currency: string
-          due_day: number
+          balance: number
+          closed_at: string
+          created_at: string
           id: string
-          initial_balance: number
           institution_id: string
           institution_name: string
+          is_unassigned: boolean
           name: string
-          owner_id: string
-          owner_name: string
-          sort: number
-          space_id: string
-          statement_day: number
+          on_budget: boolean
+          opening_balance: number
+          opening_date: string
+          reserved: number
+          sort_order: number
           type: string
+        }[]
+      }
+      add_goal_contribution: {
+        Args: {
+          p_account_id?: string
+          p_amount: number
+          p_date?: string
+          p_goal_id: string
+          p_notes?: string
+        }
+        Returns: string
+      }
+      budget: {
+        Args: { p_month?: string; p_space_id: string }
+        Returns: {
+          available: number
+          budgeted: number
+          envelope_id: string
+          group_id: string
+          is_contribution: boolean
+          is_mandatory: boolean
+          is_override: boolean
+          last_account_id: string
+          movement_count: number
+          name: string
+          pays_once: boolean
+          plan_amount: number
+          plan_currency: string
+          plan_from: string
+          planned: number
+          sort_order: number
+          spent: number
+        }[]
+      }
+      close_account: {
+        Args: { p_account_id: string; p_closed: boolean }
+        Returns: undefined
+      }
+      complete_onboarding: { Args: never; Returns: undefined }
+      contributions: {
+        Args: { p_household_id: string; p_month?: string }
+        Returns: {
+          amount: number
+          date: string
+          from_account_name: string
+          id: string
+          is_mine: boolean
+          to_account_name: string
+          user_id: string
+          user_name: string
         }[]
       }
       create_account: {
         Args: {
-          p_credit_limit?: number
-          p_currency?: string
-          p_due_day?: number
-          p_initial_balance?: number
           p_institution_id?: string
-          p_institution_name?: string
           p_name: string
-          p_owner_id?: string
+          p_opening_balance?: number
+          p_opening_date?: string
           p_space_id: string
-          p_statement_day?: number
           p_type: string
         }
         Returns: {
-          archived_at: string
-          credit_limit: number
-          currency: string
-          due_day: number
+          balance: number
+          closed_at: string
+          created_at: string
           id: string
-          initial_balance: number
           institution_id: string
           institution_name: string
+          is_unassigned: boolean
           name: string
-          owner_id: string
-          owner_name: string
-          sort: number
-          space_id: string
-          statement_day: number
+          on_budget: boolean
+          opening_balance: number
+          opening_date: string
+          reserved: number
+          sort_order: number
           type: string
         }[]
+      }
+      create_envelope: {
+        Args: {
+          p_amount?: number
+          p_currency?: string
+          p_group_id: string
+          p_is_mandatory?: boolean
+          p_name: string
+          p_pays_once?: boolean
+        }
+        Returns: string
+      }
+      create_envelope_group: {
+        Args: { p_name: string; p_space_id: string }
+        Returns: string
+      }
+      create_goal: {
+        Args: {
+          p_account_id?: string
+          p_currency?: string
+          p_monthly_amount?: number
+          p_name: string
+          p_space_id: string
+          p_target_amount?: number
+          p_target_date?: string
+        }
+        Returns: string
       }
       create_household: {
         Args: { p_name: string }
         Returns: {
           created_at: string
           id: string
+          kind: string
           member_count: number
           name: string
           role: string
@@ -99,6 +170,154 @@ export type Database = {
           expires_at: string
           invite_id: string
           token: string
+        }[]
+      }
+      create_transaction: {
+        Args: {
+          p_account_id?: string
+          p_amount: number
+          p_date?: string
+          p_envelope_id?: string
+          p_kind: string
+          p_notes?: string
+          p_payee?: string
+          p_space_id?: string
+        }
+        Returns: string
+      }
+      create_transfer: {
+        Args: {
+          p_amount: number
+          p_date?: string
+          p_from_account_id?: string
+          p_notes?: string
+          p_space_id?: string
+          p_to_account_id?: string
+        }
+        Returns: string
+      }
+      delete_account: { Args: { p_account_id: string }; Returns: undefined }
+      delete_envelope: {
+        Args: {
+          p_envelope_id: string
+          p_move_to?: string
+          p_movements?: string
+        }
+        Returns: undefined
+      }
+      delete_envelope_group: {
+        Args: { p_group_id: string }
+        Returns: undefined
+      }
+      delete_goal: { Args: { p_goal_id: string }; Returns: undefined }
+      delete_goal_contribution: { Args: { p_id: string }; Returns: undefined }
+      delete_transaction: { Args: { p_id: string }; Returns: undefined }
+      envelope_groups: {
+        Args: { p_space_id: string }
+        Returns: {
+          envelope_count: number
+          id: string
+          name: string
+          sort_order: number
+        }[]
+      }
+      envelope_history: {
+        Args: { p_envelope_id: string; p_month?: string; p_months?: number }
+        Returns: {
+          available: number
+          budgeted: number
+          month: string
+          spent: number
+        }[]
+      }
+      goal_contributions: {
+        Args: { p_goal_id: string }
+        Returns: {
+          account_name: string
+          amount: number
+          date: string
+          id: string
+          is_mine: boolean
+          notes: string
+          user_id: string
+          user_name: string
+        }[]
+      }
+      goal_members: {
+        Args: { p_goal_id: string }
+        Returns: {
+          display_name: string
+          saved: number
+          user_id: string
+        }[]
+      }
+      goals: {
+        Args: { p_space_id: string }
+        Returns: {
+          account_id: string
+          account_name: string
+          created_at: string
+          currency: string
+          id: string
+          monthly_amount: number
+          months_at_pace: number
+          months_left: number
+          months_to_goal: number
+          my_saved: number
+          name: string
+          needed_monthly: number
+          pace_monthly: number
+          progress: number
+          projected_at_date: number
+          saved: number
+          target_amount: number
+          target_clp: number
+          target_date: string
+        }[]
+      }
+      home: {
+        Args: { p_month?: string; p_space_id: string }
+        Returns: {
+          account_count: number
+          available: number
+          awaiting_income: boolean
+          balance: number
+          budgeted: number
+          credit_debt: number
+          envelope_count: number
+          income_received: boolean
+          month: string
+          month_expense: number
+          month_income: number
+          overspent_count: number
+          pay_date: string
+          pending_amount: number
+          pending_payments: number
+          prev_expense: number
+          prev_income: number
+          prev_month: string
+          salary: number
+          spent: number
+          tracking_balance: number
+          uf_date: string
+          uf_value: number
+          uncategorized_count: number
+          usd_date: string
+          usd_value: number
+        }[]
+      }
+      household_month: {
+        Args: { p_month?: string; p_space_id: string }
+        Returns: {
+          contributed: number
+          display_name: string
+          is_custom: boolean
+          is_me: boolean
+          required: number
+          share_bp: number
+          shares_ok: boolean
+          total_required: number
+          user_id: string
         }[]
       }
       institutions: {
@@ -135,18 +354,18 @@ export type Database = {
           avatar_url: string
           display_name: string
           email: string
+          has_password: boolean
           id: string
+          onboarding_completed_at: string
           personal_space_id: string
         }[]
       }
-      my_households: {
+      my_salary: {
         Args: never
         Returns: {
-          created_at: string
-          id: string
-          member_count: number
-          name: string
-          role: string
+          amount: number
+          effective_from: string
+          pay_day: number
         }[]
       }
       my_spaces: {
@@ -160,30 +379,70 @@ export type Database = {
           role: string
         }[]
       }
+      payees: {
+        Args: { p_space_id: string }
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
+      record_contribution: {
+        Args: {
+          p_amount: number
+          p_date?: string
+          p_from_account_id?: string
+          p_household_id: string
+          p_notes?: string
+          p_to_account_id?: string
+        }
+        Returns: string
+      }
       remove_member: {
         Args: { p_space_id: string; p_user_id: string }
         Returns: undefined
       }
+      rename_envelope_group: {
+        Args: { p_group_id: string; p_name: string }
+        Returns: undefined
+      }
+      reverse_contribution: { Args: { p_id: string }; Returns: undefined }
       revoke_invite: { Args: { p_invite_id: string }; Returns: undefined }
-      set_account_archived: {
-        Args: { p_archived: boolean; p_id: string }
-        Returns: {
-          archived_at: string
-          credit_limit: number
-          currency: string
-          due_day: number
-          id: string
-          initial_balance: number
-          institution_id: string
-          institution_name: string
-          name: string
-          owner_id: string
-          owner_name: string
-          sort: number
-          space_id: string
-          statement_day: number
-          type: string
-        }[]
+      seed_default_envelopes: {
+        Args: { p_space_id: string }
+        Returns: undefined
+      }
+      set_envelope_plan: {
+        Args: {
+          p_amount: number
+          p_currency?: string
+          p_envelope_id: string
+          p_from_month?: string
+        }
+        Returns: undefined
+      }
+      set_month_budget: {
+        Args: { p_amount: number; p_envelope_id: string; p_month: string }
+        Returns: undefined
+      }
+      set_my_share: {
+        Args: { p_from_month?: string; p_share_bp: number; p_space_id: string }
+        Returns: undefined
+      }
+      set_opening_balance: {
+        Args: { p_account_id: string; p_amount: number; p_date?: string }
+        Returns: undefined
+      }
+      set_salary: {
+        Args: { p_amount: number; p_from_month?: string; p_pay_day: number }
+        Returns: undefined
+      }
+      set_transaction_envelope: {
+        Args: { p_envelope_id: string; p_id: string }
+        Returns: undefined
+      }
+      set_unassigned_balance: {
+        Args: { p_amount: number; p_space_id: string }
+        Returns: undefined
       }
       space_members: {
         Args: { p_space_id: string }
@@ -194,41 +453,67 @@ export type Database = {
           user_id: string
         }[]
       }
+      transactions: {
+        Args: {
+          p_account_id?: string
+          p_envelope_id?: string
+          p_limit?: number
+          p_month?: string
+          p_space_id: string
+          p_uncategorized?: boolean
+        }
+        Returns: {
+          account_id: string
+          account_name: string
+          amount: number
+          created_at: string
+          created_by: string
+          created_by_name: string
+          date: string
+          envelope_id: string
+          envelope_name: string
+          id: string
+          kind: string
+          notes: string
+          payee_name: string
+          transfer_account_id: string
+          transfer_account_name: string
+        }[]
+      }
       transfer_ownership: {
         Args: { p_space_id: string; p_user_id: string }
         Returns: undefined
       }
       update_account: {
         Args: {
-          p_credit_limit?: number
-          p_currency?: string
-          p_due_day?: number
-          p_id: string
-          p_initial_balance?: number
+          p_account_id: string
           p_institution_id?: string
-          p_institution_name?: string
           p_name: string
-          p_owner_id?: string
-          p_statement_day?: number
           p_type: string
         }
-        Returns: {
-          archived_at: string
-          credit_limit: number
-          currency: string
-          due_day: number
-          id: string
-          initial_balance: number
-          institution_id: string
-          institution_name: string
-          name: string
-          owner_id: string
-          owner_name: string
-          sort: number
-          space_id: string
-          statement_day: number
-          type: string
-        }[]
+        Returns: undefined
+      }
+      update_envelope: {
+        Args: {
+          p_envelope_id: string
+          p_group_id: string
+          p_is_mandatory?: boolean
+          p_name: string
+          p_pays_once?: boolean
+        }
+        Returns: undefined
+      }
+      update_goal: {
+        Args: {
+          p_account_id?: string
+          p_currency?: string
+          p_goal_id: string
+          p_monthly_amount?: number
+          p_name: string
+          p_target_amount?: number
+          p_target_date?: string
+        }
+        Returns: undefined
       }
       update_household: {
         Args: { p_name: string; p_space_id: string }
@@ -240,6 +525,30 @@ export type Database = {
           name: string
           role: string
         }[]
+      }
+      update_profile: {
+        Args: { p_display_name: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          email: string
+          has_password: boolean
+          id: string
+          onboarding_completed_at: string
+          personal_space_id: string
+        }[]
+      }
+      update_transaction: {
+        Args: {
+          p_account_id?: string
+          p_amount: number
+          p_date: string
+          p_envelope_id?: string
+          p_id: string
+          p_notes?: string
+          p_payee?: string
+        }
+        Returns: undefined
       }
     }
     Enums: {
@@ -253,61 +562,52 @@ export type Database = {
     Tables: {
       accounts: {
         Row: {
-          archived_at: string | null
-          bank: string | null
+          closed_at: string | null
           created_at: string
-          credit_limit: number | null
+          created_by: string | null
           currency: string
-          due_day: number | null
+          deleted_at: string | null
           household_id: string
           id: string
-          initial_balance: number
           institution_id: string | null
+          is_unassigned: boolean
           name: string
-          owner_id: string | null
-          sort: number
-          statement_day: number | null
+          on_budget: boolean
+          sort_order: number
           type: string
           updated_at: string
-          visibility: string
         }
         Insert: {
-          archived_at?: string | null
-          bank?: string | null
+          closed_at?: string | null
           created_at?: string
-          credit_limit?: number | null
+          created_by?: string | null
           currency?: string
-          due_day?: number | null
+          deleted_at?: string | null
           household_id: string
           id?: string
-          initial_balance?: number
           institution_id?: string | null
+          is_unassigned?: boolean
           name: string
-          owner_id?: string | null
-          sort?: number
-          statement_day?: number | null
+          on_budget?: boolean
+          sort_order?: number
           type: string
           updated_at?: string
-          visibility?: string
         }
         Update: {
-          archived_at?: string | null
-          bank?: string | null
+          closed_at?: string | null
           created_at?: string
-          credit_limit?: number | null
+          created_by?: string | null
           currency?: string
-          due_day?: number | null
+          deleted_at?: string | null
           household_id?: string
           id?: string
-          initial_balance?: number
           institution_id?: string | null
+          is_unassigned?: boolean
           name?: string
-          owner_id?: string | null
-          sort?: number
-          statement_day?: number | null
+          on_budget?: boolean
+          sort_order?: number
           type?: string
           updated_at?: string
-          visibility?: string
         }
         Relationships: [
           {
@@ -317,207 +617,213 @@ export type Database = {
             referencedRelation: "households"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      contribution_outflows: {
+        Row: {
+          contribution_id: string
+          transaction_id: string
+          user_id: string
+        }
+        Insert: {
+          contribution_id: string
+          transaction_id: string
+          user_id?: string
+        }
+        Update: {
+          contribution_id?: string
+          transaction_id?: string
+          user_id?: string
+        }
+        Relationships: [
           {
-            foreignKeyName: "accounts_household_id_owner_id_fkey"
-            columns: ["household_id", "owner_id"]
-            isOneToOne: false
-            referencedRelation: "household_members"
-            referencedColumns: ["household_id", "user_id"]
+            foreignKeyName: "contribution_outflows_contribution_id_fkey"
+            columns: ["contribution_id"]
+            isOneToOne: true
+            referencedRelation: "household_contributions"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "accounts_institution_id_fkey"
-            columns: ["institution_id"]
+            foreignKeyName: "contribution_outflows_transaction_id_fkey"
+            columns: ["transaction_id"]
             isOneToOne: false
-            referencedRelation: "institutions"
+            referencedRelation: "transactions"
             referencedColumns: ["id"]
           },
         ]
       }
-      budget_allocations: {
+      envelope_groups: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          household_id: string
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          household_id: string
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          household_id?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "envelope_groups_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      envelope_months: {
+        Row: {
+          budgeted: number
+          carryover: boolean
+          created_at: string
+          envelope_id: string
+          month: string
+          updated_at: string
+        }
+        Insert: {
+          budgeted: number
+          carryover?: boolean
+          created_at?: string
+          envelope_id: string
+          month: string
+          updated_at?: string
+        }
+        Update: {
+          budgeted?: number
+          carryover?: boolean
+          created_at?: string
+          envelope_id?: string
+          month?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "envelope_months_envelope_id_fkey"
+            columns: ["envelope_id"]
+            isOneToOne: false
+            referencedRelation: "envelopes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      envelope_plans: {
         Row: {
           amount: number
-          category_id: string
           created_at: string
-          household_id: string
-          period_id: string
-          rollover_mode: string
+          currency: string
+          effective_from: string
+          envelope_id: string
           updated_at: string
         }
         Insert: {
           amount: number
-          category_id: string
           created_at?: string
-          household_id: string
-          period_id: string
-          rollover_mode?: string
+          currency?: string
+          effective_from: string
+          envelope_id: string
           updated_at?: string
         }
         Update: {
           amount?: number
-          category_id?: string
           created_at?: string
-          household_id?: string
-          period_id?: string
-          rollover_mode?: string
+          currency?: string
+          effective_from?: string
+          envelope_id?: string
           updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "budget_allocations_household_id_category_id_fkey"
-            columns: ["household_id", "category_id"]
+            foreignKeyName: "envelope_plans_envelope_id_fkey"
+            columns: ["envelope_id"]
             isOneToOne: false
-            referencedRelation: "categories"
-            referencedColumns: ["household_id", "id"]
-          },
-          {
-            foreignKeyName: "budget_allocations_household_id_period_id_fkey"
-            columns: ["household_id", "period_id"]
-            isOneToOne: false
-            referencedRelation: "budget_periods"
-            referencedColumns: ["household_id", "id"]
-          },
-        ]
-      }
-      budget_periods: {
-        Row: {
-          created_at: string
-          ends_on: string
-          household_id: string
-          id: string
-          starts_on: string
-        }
-        Insert: {
-          created_at?: string
-          ends_on: string
-          household_id: string
-          id?: string
-          starts_on: string
-        }
-        Update: {
-          created_at?: string
-          ends_on?: string
-          household_id?: string
-          id?: string
-          starts_on?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "budget_periods_household_id_fkey"
-            columns: ["household_id"]
-            isOneToOne: false
-            referencedRelation: "households"
+            referencedRelation: "envelopes"
             referencedColumns: ["id"]
           },
         ]
       }
-      categories: {
-        Row: {
-          archived_at: string | null
-          color: string
-          created_at: string
-          group_id: string
-          household_id: string
-          icon: string
-          id: string
-          name: string
-          owner_id: string | null
-          pace_params: Json | null
-          pace_profile: string
-          sort: number
-          split_mode_override: string | null
-          updated_at: string
-          visibility: string
-        }
-        Insert: {
-          archived_at?: string | null
-          color?: string
-          created_at?: string
-          group_id: string
-          household_id: string
-          icon?: string
-          id?: string
-          name: string
-          owner_id?: string | null
-          pace_params?: Json | null
-          pace_profile?: string
-          sort?: number
-          split_mode_override?: string | null
-          updated_at?: string
-          visibility?: string
-        }
-        Update: {
-          archived_at?: string | null
-          color?: string
-          created_at?: string
-          group_id?: string
-          household_id?: string
-          icon?: string
-          id?: string
-          name?: string
-          owner_id?: string | null
-          pace_params?: Json | null
-          pace_profile?: string
-          sort?: number
-          split_mode_override?: string | null
-          updated_at?: string
-          visibility?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "categories_household_id_fkey"
-            columns: ["household_id"]
-            isOneToOne: false
-            referencedRelation: "households"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "categories_household_id_group_id_fkey"
-            columns: ["household_id", "group_id"]
-            isOneToOne: false
-            referencedRelation: "category_groups"
-            referencedColumns: ["household_id", "id"]
-          },
-          {
-            foreignKeyName: "categories_household_id_owner_id_fkey"
-            columns: ["household_id", "owner_id"]
-            isOneToOne: false
-            referencedRelation: "household_members"
-            referencedColumns: ["household_id", "user_id"]
-          },
-        ]
-      }
-      category_groups: {
+      envelopes: {
         Row: {
           created_at: string
+          deleted_at: string | null
+          group_id: string
+          hidden: boolean
           household_id: string
           id: string
+          is_mandatory: boolean
           kind: string
+          linked_household_id: string | null
           name: string
-          sort: number
+          pays_once: boolean
+          sort_order: number
           updated_at: string
         }
         Insert: {
           created_at?: string
+          deleted_at?: string | null
+          group_id: string
+          hidden?: boolean
           household_id: string
           id?: string
-          kind: string
-          name: string
-          sort?: number
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          household_id?: string
-          id?: string
+          is_mandatory?: boolean
           kind?: string
+          linked_household_id?: string | null
+          name: string
+          pays_once?: boolean
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          group_id?: string
+          hidden?: boolean
+          household_id?: string
+          id?: string
+          is_mandatory?: boolean
+          kind?: string
+          linked_household_id?: string | null
           name?: string
-          sort?: number
+          pays_once?: boolean
+          sort_order?: number
           updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "category_groups_household_id_fkey"
+            foreignKeyName: "envelopes_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "envelope_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "envelopes_household_id_fkey"
             columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "envelopes_linked_household_id_fkey"
+            columns: ["linked_household_id"]
             isOneToOne: false
             referencedRelation: "households"
             referencedColumns: ["id"]
@@ -526,23 +832,23 @@ export type Database = {
       }
       exchange_rates: {
         Row: {
-          created_at: string
           currency: string
           date: string
+          fetched_at: string
           source: string
           value_clp: number
         }
         Insert: {
-          created_at?: string
           currency: string
           date: string
+          fetched_at?: string
           source: string
           value_clp: number
         }
         Update: {
-          created_at?: string
           currency?: string
           date?: string
+          fetched_at?: string
           source?: string
           value_clp?: number
         }
@@ -550,133 +856,105 @@ export type Database = {
       }
       goal_contributions: {
         Row: {
+          account_id: string | null
           amount: number
-          amount_clp: number
           created_at: string
-          created_by: string | null
-          currency: string
-          fx_rate: number | null
+          date: string
+          deleted_at: string | null
           goal_id: string
-          household_id: string
           id: string
-          note: string | null
-          occurred_on: string
-          transaction_id: string | null
+          notes: string | null
+          user_id: string
         }
         Insert: {
+          account_id?: string | null
           amount: number
-          amount_clp: number
           created_at?: string
-          created_by?: string | null
-          currency?: string
-          fx_rate?: number | null
+          date: string
+          deleted_at?: string | null
           goal_id: string
-          household_id: string
           id?: string
-          note?: string | null
-          occurred_on?: string
-          transaction_id?: string | null
+          notes?: string | null
+          user_id?: string
         }
         Update: {
+          account_id?: string | null
           amount?: number
-          amount_clp?: number
           created_at?: string
-          created_by?: string | null
-          currency?: string
-          fx_rate?: number | null
+          date?: string
+          deleted_at?: string | null
           goal_id?: string
-          household_id?: string
           id?: string
-          note?: string | null
-          occurred_on?: string
-          transaction_id?: string | null
+          notes?: string | null
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "goal_contributions_household_id_goal_id_fkey"
-            columns: ["household_id", "goal_id"]
+            foreignKeyName: "goal_contributions_account_id_fkey"
+            columns: ["account_id"]
             isOneToOne: false
-            referencedRelation: "goals"
-            referencedColumns: ["household_id", "id"]
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "goal_contributions_household_id_transaction_id_fkey"
-            columns: ["household_id", "transaction_id"]
+            foreignKeyName: "goal_contributions_goal_id_fkey"
+            columns: ["goal_id"]
             isOneToOne: false
-            referencedRelation: "transactions"
-            referencedColumns: ["household_id", "id"]
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
           },
         ]
       }
       goals: {
         Row: {
           account_id: string | null
-          archived_at: string | null
-          category_id: string | null
-          color: string
           created_at: string
+          created_by: string | null
+          currency: string
+          deleted_at: string | null
           household_id: string
-          icon: string
           id: string
+          monthly_amount: number | null
           name: string
-          owner_id: string | null
-          sort: number
-          target_amount: number
-          target_currency: string
+          target_amount: number | null
           target_date: string | null
           updated_at: string
-          visibility: string
         }
         Insert: {
           account_id?: string | null
-          archived_at?: string | null
-          category_id?: string | null
-          color?: string
           created_at?: string
+          created_by?: string | null
+          currency?: string
+          deleted_at?: string | null
           household_id: string
-          icon?: string
           id?: string
+          monthly_amount?: number | null
           name: string
-          owner_id?: string | null
-          sort?: number
-          target_amount: number
-          target_currency: string
+          target_amount?: number | null
           target_date?: string | null
           updated_at?: string
-          visibility?: string
         }
         Update: {
           account_id?: string | null
-          archived_at?: string | null
-          category_id?: string | null
-          color?: string
           created_at?: string
+          created_by?: string | null
+          currency?: string
+          deleted_at?: string | null
           household_id?: string
-          icon?: string
           id?: string
+          monthly_amount?: number | null
           name?: string
-          owner_id?: string | null
-          sort?: number
-          target_amount?: number
-          target_currency?: string
+          target_amount?: number | null
           target_date?: string | null
           updated_at?: string
-          visibility?: string
         }
         Relationships: [
           {
-            foreignKeyName: "goals_household_id_account_id_fkey"
-            columns: ["household_id", "account_id"]
+            foreignKeyName: "goals_account_id_fkey"
+            columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
-            referencedColumns: ["household_id", "id"]
-          },
-          {
-            foreignKeyName: "goals_household_id_category_id_fkey"
-            columns: ["household_id", "category_id"]
-            isOneToOne: false
-            referencedRelation: "categories"
-            referencedColumns: ["household_id", "id"]
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "goals_household_id_fkey"
@@ -685,32 +963,55 @@ export type Database = {
             referencedRelation: "households"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "goals_household_id_owner_id_fkey"
-            columns: ["household_id", "owner_id"]
-            isOneToOne: false
-            referencedRelation: "household_members"
-            referencedColumns: ["household_id", "user_id"]
-          },
         ]
       }
-      holidays: {
+      household_contributions: {
         Row: {
+          amount: number
+          created_at: string
           date: string
-          kind: string
-          name: string
+          deleted_at: string | null
+          household_id: string
+          id: string
+          in_transaction_id: string
+          user_id: string
         }
         Insert: {
+          amount: number
+          created_at?: string
           date: string
-          kind?: string
-          name: string
+          deleted_at?: string | null
+          household_id: string
+          id?: string
+          in_transaction_id: string
+          user_id?: string
         }
         Update: {
+          amount?: number
+          created_at?: string
           date?: string
-          kind?: string
-          name?: string
+          deleted_at?: string | null
+          household_id?: string
+          id?: string
+          in_transaction_id?: string
+          user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "household_contributions_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "household_contributions_in_transaction_id_fkey"
+            columns: ["in_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       household_invites: {
         Row: {
@@ -768,7 +1069,7 @@ export type Database = {
           household_id: string
           joined_at?: string
           left_at?: string | null
-          role?: string
+          role: string
           user_id: string
         }
         Update: {
@@ -788,180 +1089,103 @@ export type Database = {
           },
         ]
       }
-      households: {
-        Row: {
-          base_currency: string
-          created_at: string
-          created_by: string | null
-          custom_split: Json | null
-          cycle_start_day: number
-          deleted_at: string | null
-          id: string
-          income_lookahead_days: number
-          kind: string
-          name: string
-          split_mode: string
-          updated_at: string
-        }
-        Insert: {
-          base_currency?: string
-          created_at?: string
-          created_by?: string | null
-          custom_split?: Json | null
-          cycle_start_day?: number
-          deleted_at?: string | null
-          id?: string
-          income_lookahead_days?: number
-          kind?: string
-          name: string
-          split_mode?: string
-          updated_at?: string
-        }
-        Update: {
-          base_currency?: string
-          created_at?: string
-          created_by?: string | null
-          custom_split?: Json | null
-          cycle_start_day?: number
-          deleted_at?: string | null
-          id?: string
-          income_lookahead_days?: number
-          kind?: string
-          name?: string
-          split_mode?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      institutions: {
-        Row: {
-          active: boolean
-          id: string
-          kind: string
-          name: string
-          sort: number
-        }
-        Insert: {
-          active?: boolean
-          id: string
-          kind: string
-          name: string
-          sort?: number
-        }
-        Update: {
-          active?: boolean
-          id?: string
-          kind?: string
-          name?: string
-          sort?: number
-        }
-        Relationships: []
-      }
-      member_pay_rules: {
+      household_shares: {
         Row: {
           created_at: string
-          currency: string
-          day: number | null
-          expected_amount: number
+          effective_from: string
           household_id: string
-          label: string
-          rule: string
+          share_bp: number | null
           updated_at: string
           user_id: string
         }
         Insert: {
           created_at?: string
-          currency?: string
-          day?: number | null
-          expected_amount?: number
+          effective_from: string
           household_id: string
-          label?: string
-          rule: string
+          share_bp?: number | null
           updated_at?: string
-          user_id: string
+          user_id?: string
         }
         Update: {
           created_at?: string
-          currency?: string
-          day?: number | null
-          expected_amount?: number
+          effective_from?: string
           household_id?: string
-          label?: string
-          rule?: string
+          share_bp?: number | null
           updated_at?: string
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "member_pay_rules_household_id_user_id_fkey"
-            columns: ["household_id", "user_id"]
-            isOneToOne: true
-            referencedRelation: "household_members"
-            referencedColumns: ["household_id", "user_id"]
+            foreignKeyName: "household_shares_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
           },
         ]
       }
-      period_incomes: {
+      households: {
         Row: {
           created_at: string
-          expected_amount: number
-          household_id: string
+          created_by: string | null
+          deleted_at: string | null
           id: string
-          label: string
-          period_id: string
-          received_amount: number | null
-          received_on: string | null
-          transaction_id: string | null
+          kind: string
+          name: string
           updated_at: string
-          user_id: string
         }
         Insert: {
           created_at?: string
-          expected_amount?: number
-          household_id: string
+          created_by?: string | null
+          deleted_at?: string | null
           id?: string
-          label?: string
-          period_id: string
-          received_amount?: number | null
-          received_on?: string | null
-          transaction_id?: string | null
+          kind: string
+          name: string
           updated_at?: string
-          user_id: string
         }
         Update: {
           created_at?: string
-          expected_amount?: number
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payees: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          household_id: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          household_id: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
           household_id?: string
           id?: string
-          label?: string
-          period_id?: string
-          received_amount?: number | null
-          received_on?: string | null
-          transaction_id?: string | null
+          name?: string
           updated_at?: string
-          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "period_incomes_household_id_period_id_fkey"
-            columns: ["household_id", "period_id"]
+            foreignKeyName: "payees_household_id_fkey"
+            columns: ["household_id"]
             isOneToOne: false
-            referencedRelation: "budget_periods"
-            referencedColumns: ["household_id", "id"]
-          },
-          {
-            foreignKeyName: "period_incomes_household_id_transaction_id_fkey"
-            columns: ["household_id", "transaction_id"]
-            isOneToOne: false
-            referencedRelation: "transactions"
-            referencedColumns: ["household_id", "id"]
-          },
-          {
-            foreignKeyName: "period_incomes_household_id_user_id_fkey"
-            columns: ["household_id", "user_id"]
-            isOneToOne: false
-            referencedRelation: "household_members"
-            referencedColumns: ["household_id", "user_id"]
+            referencedRelation: "households"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -971,6 +1195,7 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          onboarding_completed_at: string | null
           updated_at: string
         }
         Insert: {
@@ -978,6 +1203,7 @@ export type Database = {
           created_at?: string
           display_name?: string
           id: string
+          onboarding_completed_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -985,251 +1211,180 @@ export type Database = {
           created_at?: string
           display_name?: string
           id?: string
+          onboarding_completed_at?: string | null
           updated_at?: string
         }
         Relationships: []
       }
-      settlements: {
-        Row: {
-          amount: number
-          created_at: string
-          created_by: string | null
-          from_user: string
-          household_id: string
-          id: string
-          period_id: string
-          settled_on: string
-          to_user: string
-        }
-        Insert: {
-          amount: number
-          created_at?: string
-          created_by?: string | null
-          from_user: string
-          household_id: string
-          id?: string
-          period_id: string
-          settled_on?: string
-          to_user: string
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          created_by?: string | null
-          from_user?: string
-          household_id?: string
-          id?: string
-          period_id?: string
-          settled_on?: string
-          to_user?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "settlements_household_id_from_user_fkey"
-            columns: ["household_id", "from_user"]
-            isOneToOne: false
-            referencedRelation: "household_members"
-            referencedColumns: ["household_id", "user_id"]
-          },
-          {
-            foreignKeyName: "settlements_household_id_period_id_fkey"
-            columns: ["household_id", "period_id"]
-            isOneToOne: false
-            referencedRelation: "budget_periods"
-            referencedColumns: ["household_id", "id"]
-          },
-          {
-            foreignKeyName: "settlements_household_id_to_user_fkey"
-            columns: ["household_id", "to_user"]
-            isOneToOne: false
-            referencedRelation: "household_members"
-            referencedColumns: ["household_id", "user_id"]
-          },
-        ]
-      }
       transactions: {
         Row: {
-          account_id: string | null
+          account_id: string
           amount: number
-          amount_clp: number
-          category_id: string | null
           created_at: string
           created_by: string | null
-          currency: string
+          date: string
           deleted_at: string | null
-          description: string | null
-          fingerprint: string | null
-          funds_period_id: string | null
-          fx_rate: number | null
-          household_id: string
+          envelope_id: string | null
           id: string
           kind: string
-          merchant: string | null
-          occurred_on: string
-          paid_by: string | null
-          source: string
-          split_mode_override: string | null
-          status: string
-          transfer_account_id: string | null
+          notes: string | null
+          payee_id: string | null
+          transfer_id: string | null
           updated_at: string
-          visibility: string
         }
         Insert: {
-          account_id?: string | null
+          account_id: string
           amount: number
-          amount_clp: number
-          category_id?: string | null
           created_at?: string
           created_by?: string | null
-          currency?: string
+          date: string
           deleted_at?: string | null
-          description?: string | null
-          fingerprint?: string | null
-          funds_period_id?: string | null
-          fx_rate?: number | null
-          household_id: string
+          envelope_id?: string | null
           id?: string
           kind: string
-          merchant?: string | null
-          occurred_on?: string
-          paid_by?: string | null
-          source?: string
-          split_mode_override?: string | null
-          status?: string
-          transfer_account_id?: string | null
+          notes?: string | null
+          payee_id?: string | null
+          transfer_id?: string | null
           updated_at?: string
-          visibility?: string
         }
         Update: {
-          account_id?: string | null
+          account_id?: string
           amount?: number
-          amount_clp?: number
-          category_id?: string | null
           created_at?: string
           created_by?: string | null
-          currency?: string
+          date?: string
           deleted_at?: string | null
-          description?: string | null
-          fingerprint?: string | null
-          funds_period_id?: string | null
-          fx_rate?: number | null
-          household_id?: string
+          envelope_id?: string | null
           id?: string
           kind?: string
-          merchant?: string | null
-          occurred_on?: string
-          paid_by?: string | null
-          source?: string
-          split_mode_override?: string | null
-          status?: string
-          transfer_account_id?: string | null
+          notes?: string | null
+          payee_id?: string | null
+          transfer_id?: string | null
           updated_at?: string
-          visibility?: string
         }
         Relationships: [
           {
-            foreignKeyName: "transactions_household_id_account_id_fkey"
-            columns: ["household_id", "account_id"]
+            foreignKeyName: "transactions_account_id_fkey"
+            columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
-            referencedColumns: ["household_id", "id"]
-          },
-          {
-            foreignKeyName: "transactions_household_id_category_id_fkey"
-            columns: ["household_id", "category_id"]
-            isOneToOne: false
-            referencedRelation: "categories"
-            referencedColumns: ["household_id", "id"]
-          },
-          {
-            foreignKeyName: "transactions_household_id_fkey"
-            columns: ["household_id"]
-            isOneToOne: false
-            referencedRelation: "households"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "transactions_household_id_funds_period_id_fkey"
-            columns: ["household_id", "funds_period_id"]
+            foreignKeyName: "transactions_envelope_id_fkey"
+            columns: ["envelope_id"]
             isOneToOne: false
-            referencedRelation: "budget_periods"
-            referencedColumns: ["household_id", "id"]
+            referencedRelation: "envelopes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "transactions_household_id_paid_by_fkey"
-            columns: ["household_id", "paid_by"]
+            foreignKeyName: "transactions_payee_id_fkey"
+            columns: ["payee_id"]
             isOneToOne: false
-            referencedRelation: "household_members"
-            referencedColumns: ["household_id", "user_id"]
+            referencedRelation: "payees"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "transactions_household_id_transfer_account_id_fkey"
-            columns: ["household_id", "transfer_account_id"]
+            foreignKeyName: "transactions_transfer_id_fkey"
+            columns: ["transfer_id"]
             isOneToOne: false
-            referencedRelation: "accounts"
-            referencedColumns: ["household_id", "id"]
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
           },
         ]
+      }
+      user_salaries: {
+        Row: {
+          amount: number
+          created_at: string
+          effective_from: string
+          pay_day: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          effective_from: string
+          pay_day: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          effective_from?: string
+          pay_day?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      create_household: {
-        Args: { p_name: string }
-        Returns: {
-          base_currency: string
-          created_at: string
-          created_by: string | null
-          custom_split: Json | null
-          cycle_start_day: number
-          deleted_at: string | null
-          id: string
-          income_lookahead_days: number
-          kind: string
-          name: string
-          split_mode: string
-          updated_at: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "households"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
+      account_space: { Args: { p_account_id: string }; Returns: string }
+      active_household_of: { Args: { p_user_id: string }; Returns: string }
+      current_month: { Args: never; Returns: string }
+      current_user_has_password: { Args: never; Returns: boolean }
       deactivate_household_member: {
         Args: { p_household_id: string; p_user_id: string }
         Returns: boolean
       }
-      ensure_period: {
-        Args: { p_date?: string; p_household_id: string }
-        Returns: {
-          created_at: string
-          ends_on: string
-          household_id: string
-          id: string
-          starts_on: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "budget_periods"
-          isOneToOne: true
-          isSetofReturn: false
-        }
+      ensure_contribution_envelope: {
+        Args: { p_household_id: string; p_personal_id: string }
+        Returns: string
       }
       ensure_personal_space: { Args: { p_user_id: string }; Returns: string }
-      fx_rate_on: {
-        Args: { p_currency: string; p_date: string }
+      goal_saved: { Args: { p_at: string; p_goal_id: string }; Returns: number }
+      household_requirement: {
+        Args: { p_household_id: string; p_month: string }
         Returns: number
+      }
+      household_split: {
+        Args: { p_household_id: string; p_month: string }
+        Returns: {
+          is_custom: boolean
+          required: number
+          share_bp: number
+          user_id: string
+        }[]
+      }
+      institutions_catalog: {
+        Args: never
+        Returns: {
+          id: string
+          kind: string
+          name: string
+          sort: number
+        }[]
       }
       is_household_member: {
         Args: { p_household_id: string }
         Returns: boolean
       }
       is_household_owner: { Args: { p_household_id: string }; Returns: boolean }
+      month_start: { Args: { p_month: string }; Returns: string }
+      months_until: { Args: { p_date: string }; Returns: number }
+      my_personal_space: { Args: never; Returns: string }
+      my_required_contribution: {
+        Args: { p_household_id: string; p_month: string }
+        Returns: number
+      }
+      payee_for: {
+        Args: { p_name: string; p_space_id: string }
+        Returns: string
+      }
+      rate_on: { Args: { p_currency: string; p_date: string }; Returns: number }
       shares_household_with: { Args: { p_user_id: string }; Returns: boolean }
+      to_clp: {
+        Args: { p_amount: number; p_currency: string; p_month: string }
+        Returns: number
+      }
+      today_cl: { Args: never; Returns: string }
+      unassigned_account: { Args: { p_space_id: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never

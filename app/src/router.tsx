@@ -13,13 +13,24 @@ import { PageLoading } from './components/layout/PageStatus'
 import { RootLayout, RouteError } from './components/layout/RootLayout'
 import { sessionQueryOptions } from './features/auth/api'
 import { consumeRedirect, safeRedirect } from './features/auth/redirect'
+import { meQueryOptions } from './features/household/api'
 import { mySpacesQueryOptions } from './features/space/api'
+import { currentMonth } from './lib/month'
 import { AccountsPage } from './routes/AccountsPage'
-import { ComingSoonPage } from './routes/ComingSoonPage'
+import { AddPage, type AddSearch } from './routes/AddPage'
+import { BudgetPage } from './routes/BudgetPage'
+import { ClassifyPage } from './routes/ClassifyPage'
+import { ContributionsPage } from './routes/ContributionsPage'
+import { EnvelopePage } from './routes/EnvelopePage'
+import { GoalPage } from './routes/GoalPage'
 import { HomePage } from './routes/HomePage'
 import { JoinPage } from './routes/JoinPage'
 import { LoginPage } from './routes/LoginPage'
+import { MovementsPage, type MovementsSearch } from './routes/MovementsPage'
 import { NewHouseholdPage } from './routes/NewHouseholdPage'
+import { NewPasswordPage } from './routes/NewPasswordPage'
+import { OnboardingPage } from './routes/OnboardingPage'
+import { SavingsPage } from './routes/SavingsPage'
 import { SettingsPage } from './routes/SettingsPage'
 
 export interface RouterContext {
@@ -62,7 +73,7 @@ const authedRoute = createRoute({
         to: '/login',
         search:
           typeof oauthError === 'string'
-            ? { error: 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.' }
+            ? { error: 'No se pudo iniciar sesión. Inténtalo de nuevo.' }
             : { redirect: safeRedirect(location.href) },
       })
     }
@@ -74,35 +85,119 @@ const authedRoute = createRoute({
   component: Outlet,
 })
 
-// La app. Tener hogar es opcional (D-030): se entra directo al espacio Personal.
+// La app. Tener hogar es opcional (D-030): se entra directo al espacio Personal. La primera vez
+// pasa por /primeros-pasos (sueldo, cuentas y sobres; D-035).
 const appRoute = createRoute({
   getParentRoute: () => authedRoute,
   id: 'app',
   beforeLoad: async ({ context }) => {
-    await context.queryClient.ensureQueryData(mySpacesQueryOptions)
+    const [me] = await Promise.all([
+      context.queryClient.ensureQueryData(meQueryOptions),
+      context.queryClient.ensureQueryData(mySpacesQueryOptions),
+    ])
+    if (!me.onboarding_completed_at) throw redirect({ to: '/primeros-pasos' })
   },
   component: AppShell,
 })
 
-const appPage = <TPath extends string>(path: TPath, title: string) =>
-  createRoute({
-    getParentRoute: () => appRoute,
-    path,
-    component: () => <ComingSoonPage title={title} />,
-  })
-
 const homeRoute = createRoute({ getParentRoute: () => appRoute, path: '/', component: HomePage })
-const settingsRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/ajustes',
-  component: SettingsPage,
-})
-
-// /cuentas: cuentas del espacio activo (issue #5).
 const accountsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/cuentas',
   component: AccountsPage,
+})
+const budgetRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/presupuesto',
+  component: BudgetPage,
+})
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/
+const UUID_RE = /^[0-9a-f-]{36}$/i
+const uuidParam = (value: unknown) =>
+  typeof value === 'string' && UUID_RE.test(value) ? value : undefined
+
+// /movimientos?mes=&cuenta=&sobre=: los filtros viven en la URL, así el "+" sabe desde dónde se
+// entró y el registro llega con ese sobre o cuenta.
+const movementsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/movimientos',
+  validateSearch: (search: Record<string, unknown>): MovementsSearch => ({
+    mes: typeof search.mes === 'string' && MONTH_RE.test(search.mes) ? search.mes : undefined,
+    cuenta: uuidParam(search.cuenta),
+    sobre: uuidParam(search.sobre),
+  }),
+  component: function MovementsRoute() {
+    return <MovementsPage search={movementsRoute.useSearch()} />
+  },
+})
+
+// /agregar: registro rápido. ?tipo=income&monto=…&de=… lo rellena (aviso del sueldo).
+const addRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/agregar',
+  validateSearch: (search: Record<string, unknown>): AddSearch => ({
+    tipo:
+      search.tipo === 'income' || search.tipo === 'expense' || search.tipo === 'transfer'
+        ? search.tipo
+        : undefined,
+    monto:
+      typeof search.monto === 'number' && Number.isSafeInteger(search.monto) && search.monto > 0
+        ? search.monto
+        : undefined,
+    de: typeof search.de === 'string' ? search.de.slice(0, 60) : undefined,
+    sobre: uuidParam(search.sobre),
+    cuenta: uuidParam(search.cuenta),
+  }),
+  component: function AddRoute() {
+    return <AddPage search={addRoute.useSearch()} />
+  },
+})
+
+const classifyRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/clasificar',
+  component: ClassifyPage,
+})
+
+// /presupuesto/:sobre?mes=AAAA-MM: detalle e histórico de un sobre.
+const envelopeRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/presupuesto/$envelopeId',
+  validateSearch: (search: Record<string, unknown>): { mes: string } => ({
+    mes: typeof search.mes === 'string' && MONTH_RE.test(search.mes) ? search.mes : currentMonth(),
+  }),
+  component: function EnvelopeRoute() {
+    const { envelopeId } = envelopeRoute.useParams()
+    const { mes } = envelopeRoute.useSearch()
+    return <EnvelopePage key={envelopeId} envelopeId={envelopeId} month={mes} />
+  },
+})
+
+const savingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/ahorros',
+  component: SavingsPage,
+})
+
+const goalRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/ahorros/$goalId',
+  component: function GoalRoute() {
+    const { goalId } = goalRoute.useParams()
+    return <GoalPage key={goalId} goalId={goalId} />
+  },
+})
+
+const contributionsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/aportes',
+  component: ContributionsPage,
+})
+
+const settingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/ajustes',
+  component: SettingsPage,
 })
 
 // /hogar/nuevo: crear el Hogar desde Ajustes. Si ya pertenece a uno, vuelve a Ajustes.
@@ -122,6 +217,24 @@ const joinRoute = createRoute({
   getParentRoute: () => authedRoute,
   path: '/unirse/$token',
   component: JoinPage,
+})
+
+// /primeros-pasos: primer ingreso, fuera del armazón. Si ya lo completó, va a Inicio.
+const onboardingRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/primeros-pasos',
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.ensureQueryData(meQueryOptions)
+    if (me.onboarding_completed_at) throw redirect({ to: '/' })
+  },
+  component: OnboardingPage,
+})
+
+// /clave-nueva: destino del correo de recuperación de clave (la sesión la abre el enlace).
+const newPasswordRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/clave-nueva',
+  component: NewPasswordPage,
 })
 
 // /bienvenida ya no existe (D-030): los enlaces guardados van a Inicio.
@@ -148,15 +261,21 @@ const routeTree = rootRoute.addChildren([
   authedRoute.addChildren([
     appRoute.addChildren([
       homeRoute,
-      appPage('/movimientos', 'Movimientos'),
-      appPage('/agregar', 'Agregar gasto'),
-      appPage('/presupuesto', 'Presupuesto'),
-      appPage('/metas', 'Metas'),
+      movementsRoute,
+      addRoute,
+      classifyRoute,
+      budgetRoute,
+      envelopeRoute,
+      savingsRoute,
+      contributionsRoute,
+      goalRoute,
       accountsRoute,
       settingsRoute,
       newHouseholdRoute,
     ]),
     joinRoute,
+    onboardingRoute,
+    newPasswordRoute,
   ]),
   legacyWelcomeRoute,
   devUiRoute,

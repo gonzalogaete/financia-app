@@ -2,8 +2,9 @@ import type { Session } from '@supabase/supabase-js'
 import { vi } from 'vitest'
 
 /**
- * Supabase simulado para los tests: sesión en memoria y las funciones del esquema `api` del
- * contrato (issues #1 y #3). Uso: `vi.mock('@/lib/supabase', () => import('@/test/fake-supabase'))`.
+ * Supabase simulado para los tests: sesión en memoria, Auth (Google y correo con clave) y las
+ * funciones del esquema `api` de la capa 1. Uso:
+ * `vi.mock('@/lib/supabase', () => import('@/test/fake-supabase'))`.
  */
 
 export interface FakeSpace {
@@ -16,6 +17,7 @@ export interface FakeSpace {
 }
 
 type AuthListener = (event: string, session: Session | null) => void
+type FakeError = { message: string; code?: string } | null
 
 interface FakeState {
   session: Session | null
@@ -25,23 +27,31 @@ interface FakeState {
     avatar_url: string | null
     email: string
     personal_space_id: string
+    has_password: boolean
+    onboarding_completed_at: string | null
   }
   spaces: FakeSpace[]
-  createError: { message: string; code?: string } | null
-  institutions: { id: string; name: string; kind: string }[]
-  accounts: FakeAccount[]
-  accountError: { message: string; code?: string } | null
+  createError: FakeError
   /** Miembros por espacio (`api.space_members`); si falta, solo el usuario actual. */
   members: Record<
     string,
     { user_id: string; display_name: string; avatar_url: string | null; role: string }[]
   >
-  /** Gestión del hogar (issue #9). */
   invites: FakeInvite[]
   /** Respuesta de `api.invite_preview`; `null` = el token no existe (`P0001`). */
   invitePreview: FakeInvitePreview | null
   /** Si existe, las funciones de gestión del hogar responden este error. */
-  householdError: { message: string; code?: string } | null
+  householdError: FakeError
+  /** Si existe, las llamadas de Auth con correo y clave responden este error. */
+  authError: { message: string; code?: string; status?: number } | null
+  /** Campos del Home que el test quiere distintos al espacio vacío. */
+  home: Record<string, unknown>
+  /** Líneas de `api.budget` (sobres del mes). */
+  budget: Record<string, unknown>[]
+  /** Filas de `api.household_month`. */
+  householdMonth: Record<string, unknown>[]
+  /** Metas de `api.goals`. */
+  goals: Record<string, unknown>[]
 }
 
 export interface FakeInvite {
@@ -57,55 +67,6 @@ export interface FakeInvitePreview {
   inviter_name: string
   expires_at: string
   status: string
-}
-
-export interface FakeAccount {
-  id: string
-  space_id: string
-  institution_id: string | null
-  institution_name: string
-  type: string
-  name: string
-  currency: string
-  owner_id: string | null
-  owner_name: string | null
-  initial_balance: number
-  credit_limit: number | null
-  statement_day: number | null
-  due_day: number | null
-  archived_at: string | null
-  sort: number
-}
-
-export const INSTITUTIONS = [
-  { id: 'bancoestado', name: 'BancoEstado', kind: 'bank' },
-  { id: 'bci', name: 'Bci', kind: 'bank' },
-  { id: 'itau', name: 'Itaú', kind: 'bank' },
-  { id: 'santander', name: 'Banco Santander', kind: 'bank' },
-  { id: 'coopeuch', name: 'Coopeuch', kind: 'cooperative' },
-  { id: 'mach', name: 'MACH', kind: 'prepaid' },
-  { id: 'tenpo', name: 'Tenpo', kind: 'prepaid' },
-]
-
-export function account(overrides: Partial<FakeAccount> = {}): FakeAccount {
-  return {
-    id: 'a1',
-    space_id: 'p1',
-    institution_id: 'bancoestado',
-    institution_name: 'BancoEstado',
-    type: 'debit',
-    name: 'CuentaRUT',
-    currency: 'CLP',
-    owner_id: 'u1',
-    owner_name: 'Gonzalo Gaete',
-    initial_balance: 0,
-    credit_limit: null,
-    statement_day: null,
-    due_day: null,
-    archived_at: null,
-    sort: 0,
-    ...overrides,
-  }
 }
 
 export function personalSpace(): FakeSpace {
@@ -131,24 +92,98 @@ export function household(overrides: Partial<FakeSpace> = {}): FakeSpace {
   }
 }
 
+const defaultMe = (): FakeState['me'] => ({
+  id: 'u1',
+  display_name: 'Gonzalo Gaete',
+  avatar_url: null,
+  email: 'gonzalo@example.com',
+  personal_space_id: 'p1',
+  has_password: false,
+  // Los tests parten con el primer ingreso hecho; el de /primeros-pasos lo pone en null.
+  onboarding_completed_at: '2026-10-01T00:00:00Z',
+})
+
+/** Capa 2: un espacio vacío (sin cuentas, sobres ni sueldo). */
+const emptyHome = () => ({
+  month: '2026-10',
+  balance: 0,
+  credit_debt: 0,
+  tracking_balance: 0,
+  account_count: 0,
+  budgeted: 0,
+  spent: 0,
+  available: 0,
+  envelope_count: 0,
+  overspent_count: 0,
+  month_income: 0,
+  month_expense: 0,
+  prev_month: '2026-09',
+  prev_income: 0,
+  prev_expense: 0,
+  uncategorized_count: 0,
+  pending_payments: 0,
+  pending_amount: 0,
+  salary: null,
+  pay_date: null,
+  income_received: false,
+  awaiting_income: false,
+  uf_value: null,
+  uf_date: null,
+  usd_value: null,
+  usd_date: null,
+})
+
+const spaceDataFunctions: Record<string, () => unknown> = {
+  home: () => [{ ...emptyHome(), ...fake.home }],
+  accounts: () => [],
+  institutions: () => [],
+  envelope_groups: () => [],
+  budget: () => fake.budget,
+  my_salary: () => [],
+  transactions: () => [],
+  payees: () => [],
+  envelope_history: () => [],
+  goals: () => fake.goals,
+  household_month: () => fake.householdMonth,
+  contributions: () => [],
+  create_account: () => [
+    {
+      id: 'acc-new',
+      name: 'Fintual',
+      type: 'tracking',
+      institution_id: null,
+      institution_name: null,
+      on_budget: false,
+      closed_at: null,
+      sort_order: 0,
+      balance: 0,
+      opening_balance: null,
+      opening_date: null,
+      created_at: '2026-10-13T00:00:00Z',
+      is_unassigned: false,
+      reserved: 0,
+    },
+  ],
+  create_goal: () => 'goal-new',
+  goal_members: () => [],
+  goal_contributions: () => [],
+  complete_onboarding: () => null,
+}
+
 export const fake: FakeState = {
   session: null,
-  me: {
-    id: 'u1',
-    display_name: 'Gonzalo Gaete',
-    avatar_url: null,
-    email: 'gonzalo@example.com',
-    personal_space_id: 'p1',
-  },
+  me: defaultMe(),
   spaces: [personalSpace()],
   createError: null,
-  institutions: INSTITUTIONS,
-  accounts: [],
-  accountError: null,
   members: {},
   invites: [],
   invitePreview: null,
   householdError: null,
+  authError: null,
+  home: {},
+  budget: [],
+  householdMonth: [],
+  goals: [],
 }
 
 const listeners = new Set<AuthListener>()
@@ -166,81 +201,37 @@ export function fakeSession(): Session {
 /** Deja el estado simulado limpio y aplica los cambios del test. */
 export function resetFake(overrides: Partial<FakeState> = {}) {
   fake.session = null
+  fake.me = defaultMe()
   fake.spaces = [personalSpace()]
   fake.createError = null
-  fake.institutions = INSTITUTIONS
-  fake.accounts = []
-  fake.accountError = null
   fake.members = {}
   fake.invites = []
   fake.invitePreview = null
   fake.householdError = null
+  fake.authError = null
+  fake.home = {}
+  fake.budget = []
+  fake.householdMonth = []
+  fake.goals = []
   nextInvite = 1
   Object.assign(fake, overrides)
   listeners.clear()
   vi.clearAllMocks()
 }
 
-const rpc = vi.fn(async (fn: string, args?: Record<string, unknown>) => {
-  switch (fn) {
-    case 'me':
-      return { data: [fake.me], error: null }
-    case 'my_spaces':
-      return { data: fake.spaces, error: null }
-    case 'create_household': {
-      if (fake.createError) return { data: null, error: fake.createError }
-      const space = household({ id: 'h-new', name: String(args?.p_name), member_count: 1 })
-      fake.spaces = [...fake.spaces, space]
-      const { id, name, role, member_count, created_at } = space
-      return { data: [{ id, name, role, member_count, created_at }], error: null }
-    }
-    case 'space_members':
-      return { data: membersOf(String(args?.p_space_id)), error: null }
-    case 'institutions':
-      return { data: fake.institutions, error: null }
-    case 'accounts':
-      return {
-        data: fake.accounts.filter(
-          (row) =>
-            row.space_id === args?.p_space_id && (args?.p_include_archived || !row.archived_at),
-        ),
-        error: null,
-      }
-    case 'create_account':
-    case 'update_account': {
-      if (fake.accountError) return { data: null, error: fake.accountError }
-      const previous = fake.accounts.find((row) => row.id === args?.p_id)
-      const row = toAccountRow(args ?? {}, previous)
-      fake.accounts = previous
-        ? fake.accounts.map((item) => (item.id === row.id ? row : item))
-        : [...fake.accounts, row]
-      return { data: [row], error: null }
-    }
-    case 'set_account_archived': {
-      if (fake.accountError) return { data: null, error: fake.accountError }
-      const row = fake.accounts.find((item) => item.id === args?.p_id)
-      if (!row) return { data: null, error: { message: 'No existe', code: 'P0002' } }
-      row.archived_at = args?.p_archived ? '2026-10-09T00:00:00Z' : null
-      return { data: [row], error: null }
-    }
-    default:
-      if (fn in householdFunctions) {
-        if (fake.householdError) return { data: null, error: fake.householdError }
-        if (fn === 'invite_preview' && !fake.invitePreview) {
-          return { data: null, error: { message: 'La invitación no existe', code: 'P0001' } }
-        }
-        return { data: householdFunctions[fn]?.(args ?? {}) ?? null, error: null }
-      }
-      return { data: null, error: { message: `Función desconocida: ${fn}` } }
-  }
-})
-
 let nextInvite = 1
 const EXPIRES = '2026-10-16T15:00:00Z'
-
 const spaceRow = (space: FakeSpace | undefined) => (space ? [space] : [])
 
-/** Gestión del hogar (issue #9): imita el contrato, sin sus reglas de negocio. */
+function membersOf(spaceId: string) {
+  return (
+    fake.members[spaceId] ?? [
+      { user_id: fake.me.id, display_name: fake.me.display_name, avatar_url: null, role: 'owner' },
+    ]
+  )
+}
+
+/** Gestión del hogar: imita el contrato, sin sus reglas de negocio. */
 const householdFunctions: Record<string, (args: Record<string, unknown>) => unknown> = {
   update_household: (args) => {
     fake.spaces = fake.spaces.map((space) =>
@@ -273,7 +264,7 @@ const householdFunctions: Record<string, (args: Record<string, unknown>) => unkn
   accept_invite: () => {
     const space = household({
       name: fake.invitePreview?.household_name ?? 'Nuestro hogar',
-      role: 'member',
+      role: 'editor',
     })
     fake.spaces = [...fake.spaces, space]
     return [space]
@@ -290,46 +281,41 @@ const householdFunctions: Record<string, (args: Record<string, unknown>) => unkn
   transfer_ownership: () => null,
 }
 
-let nextAccount = 1
-
-function membersOf(spaceId: string) {
-  return (
-    fake.members[spaceId] ?? [
-      { user_id: fake.me.id, display_name: fake.me.display_name, avatar_url: null, role: 'owner' },
-    ]
-  )
-}
-
-/** Imita lo que hará la API: los campos omitidos quedan en su valor por defecto o `null`. */
-function toAccountRow(args: Record<string, unknown>, previous?: FakeAccount): FakeAccount {
-  const space = fake.spaces.find((item) => item.id === (previous?.space_id ?? args.p_space_id))
-  const institution = fake.institutions.find((item) => item.id === args.p_institution_id)
-  const personal = space?.kind === 'personal'
-  const ownerId = personal ? fake.me.id : ((args.p_owner_id as string | undefined) ?? null)
-  return {
-    id: previous?.id ?? `acc-${nextAccount++}`,
-    space_id: space?.id ?? '',
-    institution_id: institution?.id ?? null,
-    institution_name:
-      institution?.name ??
-      (args.p_institution_name as string | undefined) ??
-      (args.p_type === 'cash' ? 'Efectivo' : ''),
-    type: String(args.p_type),
-    name: String(args.p_name),
-    currency: String(args.p_currency ?? 'CLP'),
-    owner_id: ownerId,
-    owner_name: ownerId
-      ? (membersOf(space?.id ?? '').find((member) => member.user_id === ownerId)?.display_name ??
-        null)
-      : null,
-    initial_balance: Number(args.p_initial_balance ?? 0),
-    credit_limit: (args.p_credit_limit as number | undefined) ?? null,
-    statement_day: (args.p_statement_day as number | undefined) ?? null,
-    due_day: (args.p_due_day as number | undefined) ?? null,
-    archived_at: previous?.archived_at ?? null,
-    sort: 0,
+const rpc = vi.fn(async (fn: string, args?: Record<string, unknown>) => {
+  switch (fn) {
+    case 'me':
+      return { data: [fake.me], error: null }
+    case 'update_profile':
+      fake.me = { ...fake.me, display_name: String(args?.p_display_name).trim() }
+      return { data: [fake.me], error: null }
+    case 'my_spaces':
+      return { data: fake.spaces, error: null }
+    case 'create_household': {
+      if (fake.createError) return { data: null, error: fake.createError }
+      const space = household({ id: 'h-new', name: String(args?.p_name), member_count: 1 })
+      fake.spaces = [...fake.spaces, space]
+      return { data: [space], error: null }
+    }
+    case 'space_members':
+      return { data: membersOf(String(args?.p_space_id)), error: null }
+    default:
+      if (fn in spaceDataFunctions) return { data: spaceDataFunctions[fn]?.() ?? null, error: null }
+      if (fn in householdFunctions) {
+        if (fake.householdError) return { data: null, error: fake.householdError }
+        if (fn === 'invite_preview' && !fake.invitePreview) {
+          return { data: null, error: { message: 'La invitación no existe', code: 'P0001' } }
+        }
+        return { data: householdFunctions[fn]?.(args ?? {}) ?? null, error: null }
+      }
+      return { data: null, error: { message: `Función desconocida: ${fn}` } }
   }
-}
+})
+
+/** Respuesta de Auth: el error simulado o los datos indicados. */
+const authResult = <T>(data: T) =>
+  fake.authError
+    ? { data: { user: null, session: null }, error: fake.authError }
+    : { data, error: null }
 
 export const supabase = {
   auth: {
@@ -339,6 +325,24 @@ export const supabase = {
       return { data: { subscription: { unsubscribe: () => listeners.delete(callback) } } }
     }),
     signInWithOAuth: vi.fn(async () => ({ data: {}, error: null })),
+    signInWithPassword: vi.fn(async () => {
+      const result = authResult({ user: fakeSession().user, session: fakeSession() })
+      if (!result.error) {
+        fake.session = fakeSession()
+        listeners.forEach((listener) => listener('SIGNED_IN', fake.session))
+      }
+      return result
+    }),
+    // Con la confirmación de correo activa, el registro no abre sesión hasta confirmar.
+    signUp: vi.fn(async () => authResult({ user: fakeSession().user, session: null })),
+    resetPasswordForEmail: vi.fn(async () =>
+      fake.authError ? { data: null, error: fake.authError } : { data: {}, error: null },
+    ),
+    updateUser: vi.fn(async () => {
+      const result = authResult({ user: fakeSession().user })
+      if (!result.error) fake.me = { ...fake.me, has_password: true }
+      return result
+    }),
     signOut: vi.fn(async () => {
       fake.session = null
       listeners.forEach((listener) => listener('SIGNED_OUT', null))
