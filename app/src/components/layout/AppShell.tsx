@@ -1,4 +1,4 @@
-import { Link, Outlet } from '@tanstack/react-router'
+import { Link, Outlet, useRouterState } from '@tanstack/react-router'
 import { Avatar } from '@/components/ui/Avatar'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import { useMe } from '@/features/household/api'
@@ -66,6 +66,7 @@ function Sidebar() {
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r border-line bg-surface px-4.5 py-7 lg:flex">
       <Logo className="px-2" />
       <SpaceSwitcher />
+      <QuickAddButton />
       <nav aria-label="Navegación principal" className="flex flex-col gap-1">
         {SIDEBAR_ITEMS.map((item) => (
           <Link
@@ -131,7 +132,38 @@ function SpaceCard() {
   )
 }
 
+/**
+ * Sobre o cuenta desde donde se abre el registro rápido: el detalle de un sobre o los filtros de
+ * Movimientos. Así el formulario llega con esa categoría ya elegida.
+ */
+function useQuickAddSearch(): { sobre?: string; cuenta?: string } {
+  const location = useRouterState({ select: (state) => state.location })
+  const envelope = /^\/presupuesto\/([0-9a-f-]{36})$/i.exec(location.pathname)?.[1]
+  if (envelope) return { sobre: envelope }
+  if (location.pathname === '/movimientos') {
+    const search = location.search as { sobre?: string; cuenta?: string }
+    return { sobre: search.sobre, cuenta: search.cuenta }
+  }
+  return {}
+}
+
+/** Registrar un movimiento desde el escritorio (en el celular está el "+" de la barra inferior). */
+function QuickAddButton() {
+  const quickAdd = useQuickAddSearch()
+  return (
+    <Link
+      to="/agregar"
+      search={quickAdd}
+      className="flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-accent px-4 text-sm font-extrabold text-surface no-underline transition-colors hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <Icon name="plus" size={18} strokeWidth={2.4} />
+      Registrar movimiento
+    </Link>
+  )
+}
+
 function BottomNav() {
+  const quickAdd = useQuickAddSearch()
   return (
     <nav
       aria-label="Navegación principal"
@@ -142,6 +174,7 @@ function BottomNav() {
       ))}
       <Link
         to="/agregar"
+        search={quickAdd}
         aria-label="Registrar movimiento"
         className="-mt-6.5 flex size-14.5 items-center justify-center rounded-[20px] bg-accent text-surface transition-colors hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >

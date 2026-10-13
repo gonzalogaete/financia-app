@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PageError, PageLoading } from '@/components/layout/PageStatus'
 import { Amount } from '@/components/ui/Amount'
@@ -15,12 +15,26 @@ import { TransactionList } from '@/features/transactions/components/TransactionL
 import { errorMessage } from '@/lib/api-error'
 import { currentMonth } from '@/lib/month'
 
+export interface MovementsSearch {
+  mes?: string
+  cuenta?: string
+  sobre?: string
+}
+
 /** Movimientos del mes, con filtros por cuenta y sobre. Se pueden registrar meses anteriores. */
-export function MovementsPage() {
+export function MovementsPage({ search }: { search: MovementsSearch }) {
   const { space } = useActiveSpace()
-  const [month, setMonth] = useState(currentMonth)
-  const [accountId, setAccountId] = useState('')
-  const [envelopeId, setEnvelopeId] = useState('')
+  const navigate = useNavigate()
+  const month = search.mes ?? currentMonth()
+  const accountId = search.cuenta ?? ''
+  const envelopeId = search.sobre ?? ''
+  const setFilter = (next: MovementsSearch) =>
+    void navigate({ to: '/movimientos', search: { ...search, ...next }, replace: true })
+  const setMonth = (mes: string) => setFilter({ mes })
+  const setAccountId = (cuenta: string) => setFilter({ cuenta: cuenta || undefined })
+  const setEnvelopeId = (sobre: string) => setFilter({ sobre: sobre || undefined })
+  // El registro hereda el sobre y la cuenta del filtro.
+  const addSearch = { sobre: search.sobre, cuenta: search.cuenta }
   const [open, setOpen] = useState<Transaction | null>(null)
   const accounts = useAccounts(space.id)
   const budget = useBudget(space.id, month)
@@ -113,7 +127,7 @@ export function MovementsPage() {
             <p className="m-0 text-sm text-muted">
               Si te faltó registrar algo de un mes anterior, puedes hacerlo con su fecha.
             </p>
-            <Link to="/agregar" className="font-extrabold text-accent">
+            <Link to="/agregar" search={addSearch} className="font-extrabold text-accent">
               Registrar un movimiento
             </Link>
           </Card>

@@ -7,6 +7,9 @@ export interface AddSearch {
   tipo?: FormKind
   monto?: number
   de?: string
+  /** Sobre o cuenta desde donde se entró (se preseleccionan). */
+  sobre?: string
+  cuenta?: string
 }
 
 /** Registro rápido ("+"). Desde el aviso del sueldo llega con el ingreso ya rellenado. */
@@ -26,8 +29,14 @@ export function AddPage({ search }: { search: AddSearch }) {
         <TransactionForm
           key={space.id}
           spaceId={space.id}
-          defaults={{ kind: search.tipo, amount: search.monto, payee: search.de }}
-          onDone={() => void navigate({ to: '/movimientos' })}
+          defaults={{
+            kind: search.tipo,
+            amount: search.monto,
+            payee: search.de,
+            envelopeId: search.sobre,
+            accountId: search.cuenta,
+          }}
+          onDone={back}
           onCancel={back}
         />
       </Card>

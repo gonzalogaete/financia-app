@@ -88,9 +88,18 @@ export function EnvelopePage({ envelopeId, month }: { envelopeId: string; month:
         <span className="text-[13px] text-muted">
           Gastado {formatMoney(line.spent, 'CLP')} de {formatMoney(line.budgeted, 'CLP')}
         </span>
-        <Button variant="secondary" className="self-start" onClick={() => setEditing(true)}>
-          Editar sobre
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/agregar"
+            search={{ sobre: envelopeId }}
+            className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-accent px-4 text-sm font-extrabold text-surface no-underline hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Registrar gasto
+          </Link>
+          <Button variant="secondary" onClick={() => setEditing(true)}>
+            Editar sobre
+          </Button>
+        </div>
       </Card>
 
       <Card as="section" aria-labelledby="history-title">

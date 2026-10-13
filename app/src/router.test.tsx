@@ -359,3 +359,52 @@ describe('capa 3: movimientos', () => {
     expect(router.state.location.pathname).toBe('/clasificar')
   })
 })
+
+describe('capa 3: registro rápido con contexto y sin cuenta', () => {
+  const SOBRE = '11111111-1111-4111-8111-111111111111'
+  const line = {
+    envelope_id: SOBRE,
+    group_id: 'g1',
+    name: 'Supermercado',
+    is_mandatory: false,
+    sort_order: 0,
+    plan_amount: null,
+    plan_currency: null,
+    plan_from: null,
+    planned: null,
+    budgeted: 0,
+    is_override: false,
+    spent: 0,
+    available: 0,
+  }
+
+  it('filtrando Movimientos por un sobre, el botón de escritorio registra en ese sobre', async () => {
+    resetFake({ session: fakeSession(), budget: [line] })
+    const user = userEvent.setup()
+    renderApp(`/movimientos?sobre=${SOBRE}`)
+
+    const sidebar = await screen.findByRole('complementary')
+    await user.click(within(sidebar).getByRole('link', { name: 'Registrar movimiento' }))
+    expect(await screen.findByRole('button', { name: 'Supermercado' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('sin cuentas, el gasto se registra "sin cuenta" en el espacio', async () => {
+    resetFake({ session: fakeSession() })
+    const user = userEvent.setup()
+    renderApp('/agregar')
+
+    expect(await screen.findByLabelText('Cuenta')).toHaveDisplayValue('Sin cuenta')
+    await user.type(screen.getByLabelText('Monto'), '4500')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_transaction',
+        expect.objectContaining({ p_space_id: 'p1', p_account_id: undefined, p_amount: 4500 }),
+      ),
+    )
+  })
+})

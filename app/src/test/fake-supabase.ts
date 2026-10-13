@@ -46,6 +46,8 @@ interface FakeState {
   authError: { message: string; code?: string; status?: number } | null
   /** Campos del Home que el test quiere distintos al espacio vacío. */
   home: Record<string, unknown>
+  /** Líneas de `api.budget` (sobres del mes). */
+  budget: Record<string, unknown>[]
 }
 
 export interface FakeInvite {
@@ -130,7 +132,7 @@ const spaceDataFunctions: Record<string, () => unknown> = {
   accounts: () => [],
   institutions: () => [],
   envelope_groups: () => [],
-  budget: () => [],
+  budget: () => fake.budget,
   my_salary: () => [],
   transactions: () => [],
   payees: () => [],
@@ -149,6 +151,7 @@ export const fake: FakeState = {
   householdError: null,
   authError: null,
   home: {},
+  budget: [],
 }
 
 const listeners = new Set<AuthListener>()
@@ -175,6 +178,7 @@ export function resetFake(overrides: Partial<FakeState> = {}) {
   fake.householdError = null
   fake.authError = null
   fake.home = {}
+  fake.budget = []
   nextInvite = 1
   Object.assign(fake, overrides)
   listeners.clear()

@@ -19,6 +19,8 @@ export interface Account {
   opening_balance: number | null
   opening_date: string | null
   created_at: string
+  /** Bolsillo "Sin cuenta" del espacio: solo cambia su saldo. */
+  is_unassigned: boolean
 }
 
 export interface Institution {
@@ -127,6 +129,18 @@ export function useDeleteAccount(spaceId: string) {
   return useMutation({
     mutationFn: async (id: string) =>
       ensureOk(await api().rpc('delete_account', { p_account_id: id })),
+    onSuccess: refresh,
+  })
+}
+
+/** Cuánto dinero hay sin cuenta en el espacio (su saldo inicial). */
+export function useSetUnassignedBalance(spaceId: string) {
+  const refresh = useRefreshSpace(spaceId)
+  return useMutation({
+    mutationFn: async (amount: number) =>
+      ensureOk(
+        await api().rpc('set_unassigned_balance', { p_space_id: spaceId, p_amount: amount }),
+      ),
     onSuccess: refresh,
   })
 }

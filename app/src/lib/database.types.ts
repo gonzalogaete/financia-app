@@ -40,6 +40,7 @@ export type Database = {
           id: string
           institution_id: string
           institution_name: string
+          is_unassigned: boolean
           name: string
           on_budget: boolean
           opening_balance: number
@@ -87,6 +88,7 @@ export type Database = {
           id: string
           institution_id: string
           institution_name: string
+          is_unassigned: boolean
           name: string
           on_budget: boolean
           opening_balance: number
@@ -130,13 +132,14 @@ export type Database = {
       }
       create_transaction: {
         Args: {
-          p_account_id: string
+          p_account_id?: string
           p_amount: number
           p_date?: string
           p_envelope_id?: string
           p_kind: string
           p_notes?: string
           p_payee?: string
+          p_space_id?: string
         }
         Returns: string
       }
@@ -144,9 +147,10 @@ export type Database = {
         Args: {
           p_amount: number
           p_date?: string
-          p_from_account_id: string
+          p_from_account_id?: string
           p_notes?: string
-          p_to_account_id: string
+          p_space_id?: string
+          p_to_account_id?: string
         }
         Returns: string
       }
@@ -308,6 +312,10 @@ export type Database = {
         Args: { p_envelope_id: string; p_id: string }
         Returns: undefined
       }
+      set_unassigned_balance: {
+        Args: { p_amount: number; p_space_id: string }
+        Returns: undefined
+      }
       space_members: {
         Args: { p_space_id: string }
         Returns: {
@@ -391,7 +399,7 @@ export type Database = {
       }
       update_transaction: {
         Args: {
-          p_account_id: string
+          p_account_id?: string
           p_amount: number
           p_date: string
           p_envelope_id?: string
@@ -421,6 +429,7 @@ export type Database = {
           household_id: string
           id: string
           institution_id: string | null
+          is_unassigned: boolean
           name: string
           on_budget: boolean
           sort_order: number
@@ -436,6 +445,7 @@ export type Database = {
           household_id: string
           id?: string
           institution_id?: string | null
+          is_unassigned?: boolean
           name: string
           on_budget?: boolean
           sort_order?: number
@@ -451,6 +461,7 @@ export type Database = {
           household_id?: string
           id?: string
           institution_id?: string | null
+          is_unassigned?: boolean
           name?: string
           on_budget?: boolean
           sort_order?: number
@@ -965,6 +976,7 @@ export type Database = {
         Returns: number
       }
       today_cl: { Args: never; Returns: string }
+      unassigned_account: { Args: { p_space_id: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never

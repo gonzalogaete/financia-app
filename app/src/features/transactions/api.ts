@@ -95,7 +95,8 @@ function useRefreshSpace(spaceId: string) {
 
 export interface MovementInput {
   kind: 'expense' | 'income'
-  accountId: string
+  /** null = dinero sin cuenta del espacio. */
+  accountId: string | null
   /** CLP en positivo; el signo lo pone el tipo. */
   amount: number
   date: string
@@ -110,7 +111,8 @@ export function useCreateTransaction(spaceId: string) {
     mutationFn: async (input: MovementInput) =>
       unwrap(
         await api().rpc('create_transaction', {
-          p_account_id: input.accountId,
+          p_account_id: input.accountId ?? undefined,
+          p_space_id: spaceId,
           p_kind: input.kind,
           p_amount: input.amount,
           p_date: input.date,
@@ -130,7 +132,7 @@ export function useUpdateTransaction(spaceId: string) {
       ensureOk(
         await api().rpc('update_transaction', {
           p_id: id,
-          p_account_id: input.accountId,
+          p_account_id: input.accountId ?? undefined,
           p_amount: input.amount,
           p_date: input.date,
           p_envelope_id: input.envelopeId ?? undefined,
@@ -143,8 +145,9 @@ export function useUpdateTransaction(spaceId: string) {
 }
 
 export interface TransferInput {
-  fromAccountId: string
-  toAccountId: string
+  /** null = dinero sin cuenta del espacio. */
+  fromAccountId: string | null
+  toAccountId: string | null
   amount: number
   date: string
   notes: string
@@ -156,8 +159,9 @@ export function useCreateTransfer(spaceId: string) {
     mutationFn: async (input: TransferInput) =>
       unwrap(
         await api().rpc('create_transfer', {
-          p_from_account_id: input.fromAccountId,
-          p_to_account_id: input.toAccountId,
+          p_from_account_id: input.fromAccountId ?? undefined,
+          p_to_account_id: input.toAccountId ?? undefined,
+          p_space_id: spaceId,
           p_amount: input.amount,
           p_date: input.date,
           p_notes: input.notes || undefined,

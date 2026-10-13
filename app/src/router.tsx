@@ -25,7 +25,7 @@ import { EnvelopePage } from './routes/EnvelopePage'
 import { HomePage } from './routes/HomePage'
 import { JoinPage } from './routes/JoinPage'
 import { LoginPage } from './routes/LoginPage'
-import { MovementsPage } from './routes/MovementsPage'
+import { MovementsPage, type MovementsSearch } from './routes/MovementsPage'
 import { NewHouseholdPage } from './routes/NewHouseholdPage'
 import { NewPasswordPage } from './routes/NewPasswordPage'
 import { OnboardingPage } from './routes/OnboardingPage'
@@ -116,10 +116,24 @@ const budgetRoute = createRoute({
   path: '/presupuesto',
   component: BudgetPage,
 })
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/
+const UUID_RE = /^[0-9a-f-]{36}$/i
+const uuidParam = (value: unknown) =>
+  typeof value === 'string' && UUID_RE.test(value) ? value : undefined
+
+// /movimientos?mes=&cuenta=&sobre=: los filtros viven en la URL, así el "+" sabe desde dónde se
+// entró y el registro llega con ese sobre o cuenta.
 const movementsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/movimientos',
-  component: MovementsPage,
+  validateSearch: (search: Record<string, unknown>): MovementsSearch => ({
+    mes: typeof search.mes === 'string' && MONTH_RE.test(search.mes) ? search.mes : undefined,
+    cuenta: uuidParam(search.cuenta),
+    sobre: uuidParam(search.sobre),
+  }),
+  component: function MovementsRoute() {
+    return <MovementsPage search={movementsRoute.useSearch()} />
+  },
 })
 
 // /agregar: registro rápido. ?tipo=income&monto=…&de=… lo rellena (aviso del sueldo).
@@ -136,6 +150,8 @@ const addRoute = createRoute({
         ? search.monto
         : undefined,
     de: typeof search.de === 'string' ? search.de.slice(0, 60) : undefined,
+    sobre: uuidParam(search.sobre),
+    cuenta: uuidParam(search.cuenta),
   }),
   component: function AddRoute() {
     return <AddPage search={addRoute.useSearch()} />
@@ -153,10 +169,7 @@ const envelopeRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/presupuesto/$envelopeId',
   validateSearch: (search: Record<string, unknown>): { mes: string } => ({
-    mes:
-      typeof search.mes === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(search.mes)
-        ? search.mes
-        : currentMonth(),
+    mes: typeof search.mes === 'string' && MONTH_RE.test(search.mes) ? search.mes : currentMonth(),
   }),
   component: function EnvelopeRoute() {
     const { envelopeId } = envelopeRoute.useParams()

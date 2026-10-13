@@ -20,12 +20,21 @@ import {
 
 export type FormKind = 'expense' | 'income' | 'transfer'
 
+/** Valor de la opción "Sin cuenta" en los selectores (el bolsillo del espacio). */
+const NONE = 'sin-cuenta'
+
 export interface TransactionFormProps {
   spaceId: string
   /** Movimiento a editar (gasto o ingreso). Sin él, el formulario registra uno nuevo. */
   transaction?: Transaction
   /** Valores iniciales para uno nuevo (por ejemplo, el sueldo que llegó). */
-  defaults?: { kind?: FormKind; amount?: number; payee?: string }
+  defaults?: {
+    kind?: FormKind
+    amount?: number
+    payee?: string
+    envelopeId?: string
+    accountId?: string
+  }
   onDone: () => void
   onCancel?: () => void
 }
@@ -61,8 +70,10 @@ export function TransactionForm({
   const [amount, setAmount] = useState<number | null>(
     transaction ? Math.abs(transaction.amount) : (defaults?.amount ?? null),
   )
-  const [envelopeId, setEnvelopeId] = useState<string | null>(transaction?.envelope_id ?? null)
-  const [accountId, setAccountId] = useState(transaction?.account_id ?? '')
+  const [envelopeId, setEnvelopeId] = useState<string | null>(
+    transaction ? transaction.envelope_id : (defaults?.envelopeId ?? null),
+  )
+  const [accountId, setAccountId] = useState(transaction?.account_id ?? defaults?.accountId ?? '')
   const [toAccountId, setToAccountId] = useState('')
   const [date, setDate] = useState(transaction?.date ?? todayCl())
   const [payee, setPayee] = useState(transaction?.payee_name ?? defaults?.payee ?? '')
@@ -70,27 +81,40 @@ export function TransactionForm({
   const [problem, setProblem] = useState<string>()
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  const open = (accounts.data ?? []).filter((account) => !account.closed_at)
-  // Por defecto, la primera cuenta abierta (la más usada va primero por orden).
-  const fromAccount = accountId || open[0]?.id || ''
+  const all = accounts.data ?? []
+  const open = all.filter((account) => !account.closed_at && !account.is_unassigned)
+  const pocketId = all.find((account) => account.is_unassigned)?.id
+  // El bolsillo del espacio se muestra como "Sin cuenta". Por defecto, la primera cuenta abierta
+  // y, si no hay ninguna, sin cuenta.
+  const asOption = (id: string) => (id && id === pocketId ? NONE : id)
+  const fromAccount = asOption(accountId) || open[0]?.id || NONE
+  const toAccountValue = (value: string) => (value === NONE ? null : value)
   const pending = create.isPending || update.isPending || transfer.isPending
   const error = create.error ?? update.error ?? transfer.error ?? remove.error
 
   const submit = () => {
     if (!amount || amount <= 0) return setProblem('Ingresa un monto mayor que cero')
-    if (!fromAccount) return setProblem('Primero agrega una cuenta')
     if (date > todayCl()) return setProblem('La fecha no puede ser futura')
     const options = { onSuccess: onDone }
     if (kind === 'transfer') {
       if (!toAccountId || toAccountId === fromAccount) {
         return setProblem('Elige la cuenta de destino')
       }
-      transfer.mutate({ fromAccountId: fromAccount, toAccountId, amount, date, notes }, options)
+      transfer.mutate(
+        {
+          fromAccountId: toAccountValue(fromAccount),
+          toAccountId: toAccountValue(toAccountId),
+          amount,
+          date,
+          notes,
+        },
+        options,
+      )
       return
     }
     const input = {
       kind,
-      accountId: fromAccount,
+      accountId: toAccountValue(fromAccount),
       amount,
       date,
       envelopeId: kind === 'expense' ? envelopeId : null,
@@ -166,12 +190,12 @@ export function TransactionForm({
         value={fromAccount}
         onChange={(event) => setAccountId(event.target.value)}
       >
-        {open.length === 0 && <option value="">Sin cuentas</option>}
         {open.map((account) => (
           <option key={account.id} value={account.id}>
             {account.name}
           </option>
         ))}
+        <option value={NONE}>Sin cuenta</option>
       </SelectField>
 
       {kind === 'transfer' && (
@@ -191,6 +215,7 @@ export function TransactionForm({
                 {account.name}
               </option>
             ))}
+          {fromAccount !== NONE && <option value={NONE}>Sin cuenta</option>}
         </SelectField>
       )}
 
