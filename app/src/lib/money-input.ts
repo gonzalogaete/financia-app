@@ -27,8 +27,16 @@ export function parseMoneyInput(text: string, currency: Currency): number | null
   } else {
     const groups = value.split('.')
     const last = groups[groups.length - 1] ?? ''
-    // "12.5" o "12.50" (USD): el punto es decimal. "1.500" o "1.500.000": puntos de miles.
-    if (exponent > 0 && groups.length === 2 && last.length > 0 && last.length <= exponent) {
+    // "12.5" o "12.50" (USD): el punto es decimal. "1.500" o "1.500.000": puntos de miles. Un
+    // grupo de 3 dígitos siempre es de miles, aunque la moneda admita más decimales: "1.200" en
+    // UF son mil doscientas, no 1,2.
+    if (
+      exponent > 0 &&
+      groups.length === 2 &&
+      last.length > 0 &&
+      last.length <= exponent &&
+      last.length !== 3
+    ) {
       integerPart = groups[0] ?? ''
       fractionPart = last
     } else {

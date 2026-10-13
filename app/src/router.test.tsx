@@ -408,3 +408,31 @@ describe('capa 3: registro rápido con contexto y sin cuenta', () => {
     )
   })
 })
+
+describe('capa 4: ahorros', () => {
+  it('una meta puede crear su cuenta de ahorro sin salir y quedar ligada a ella', async () => {
+    resetFake({ session: fakeSession() })
+    const user = userEvent.setup()
+    renderApp('/ahorros')
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva meta' }))
+    await user.type(screen.getByLabelText('Nombre'), 'Fondo')
+    await user.selectOptions(
+      screen.getByLabelText('Cuenta donde está el ahorro (opcional)'),
+      '+ Crear una cuenta de ahorro',
+    )
+    await user.type(screen.getByLabelText('Nombre de la cuenta'), 'Fintual')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_goal',
+        expect.objectContaining({ p_name: 'Fondo', p_account_id: 'acc-new' }),
+      ),
+    )
+    expect(fakeRpc).toHaveBeenCalledWith(
+      'create_account',
+      expect.objectContaining({ p_name: 'Fintual', p_type: 'tracking' }),
+    )
+  })
+})

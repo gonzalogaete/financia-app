@@ -75,7 +75,7 @@ export function ContributionDialog({
           onChange={setMode}
         />
         <label className="flex flex-col gap-1.5 text-sm font-bold">
-          Monto
+          Monto en pesos
           <MoneyInput
             value={amount}
             onChange={(value) => {

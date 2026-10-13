@@ -54,7 +54,7 @@ describe('formatMoneyInput', () => {
 })
 
 describe('formatMoneyTyping', () => {
-  const at = (text: string, currency: 'CLP' | 'USD' = 'CLP', allowNegative = true) =>
+  const at = (text: string, currency: 'CLP' | 'USD' | 'CLF' = 'CLP', allowNegative = true) =>
     formatMoneyTyping(text, text.length, currency, allowNegative).text
 
   it.each([
@@ -110,6 +110,12 @@ describe('formatMoneyTyping', () => {
     expect(parseMoneyInput(at('1234,5', 'USD'), 'USD')).toBe(123450)
     expect(parseMoneyInput(at('-1500000'), 'CLP')).toBe(-1500000)
     expect(parseMoneyInput(at('1234,', 'USD'), 'USD')).toBe(123400)
+  })
+
+  it('en UF, "1.200" escrito o pegado son mil doscientas UF (bug del QA)', () => {
+    expect(parseMoneyInput(at('1200', 'CLF'), 'CLF')).toBe(12_000_000)
+    expect(parseMoneyInput('1.200', 'CLF')).toBe(12_000_000)
+    expect(parseMoneyInput('1.2', 'CLF')).toBe(12_000)
   })
 })
 
