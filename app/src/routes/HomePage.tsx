@@ -1,56 +1,213 @@
 import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { PageError, PageLoading } from '@/components/layout/PageStatus'
-import { Avatar } from '@/components/ui/Avatar'
+import { Amount } from '@/components/ui/Amount'
 import { Card } from '@/components/ui/Card'
+import { Icon, type IconName } from '@/components/ui/Icon'
+import { ProgressBar } from '@/components/ui/ProgressBar'
+import { useHome, type HomeSummary } from '@/features/home/api'
 import { useMe } from '@/features/household/api'
-import { firstName, membersLabel, roleLabel } from '@/features/household/labels'
+import { firstName } from '@/features/household/labels'
 import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
+import { formatMoney } from '@/lib/money'
+import { currentMonth, dayLabel, monthLabel } from '@/lib/month'
 
-/** Inicio provisorio: saludo y espacio activo. El tablero de la maqueta llega en otro issue. */
+/**
+ * Home: resume cada módulo del espacio activo y lleva a su detalle. Cada capa nueva agrega aquí
+ * su resumen (D-035): sueldo, cuentas, presupuesto y, después, movimientos y ahorros.
+ */
 export function HomePage() {
   const me = useMe()
   const { space } = useActiveSpace()
+  const month = currentMonth()
+  const home = useHome(space.id, month)
 
-  if (me.isPending) return <PageLoading />
-  if (me.isError) {
-    return <PageError message={errorMessage(me.error)} onRetry={() => void me.refetch()} />
+  if (me.isPending || home.isPending) return <PageLoading />
+  if (me.isError || home.isError) {
+    return (
+      <PageError
+        message={errorMessage(me.error ?? home.error)}
+        onRetry={() => void Promise.all([me.refetch(), home.refetch()])}
+      />
+    )
   }
 
-  const name = me.data.display_name || me.data.email
   const personal = space.kind === 'personal'
+  const summary = home.data
 
   return (
     <>
-      <header className="flex items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="m-0 truncate text-[13px] font-semibold text-muted">
-            {personal ? 'Personal' : space.name}
-          </p>
-          <h1 className="m-0 font-display text-3xl font-bold tracking-tight">
-            Hola, {firstName(me.data.display_name, me.data.email)}
-          </h1>
-        </div>
-        {/* En el celular, Ajustes (y cerrar sesión) se abre desde el avatar. */}
-        <Link
-          to="/ajustes"
-          aria-label="Ajustes"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <Avatar name={name} src={me.data.avatar_url} size={40} />
-        </Link>
+      <header className="flex flex-col gap-0.5">
+        <p className="m-0 text-[13px] font-semibold text-muted first-letter:uppercase">
+          {personal ? 'Personal' : space.name} · {monthLabel(month)}
+        </p>
+        <h1 className="m-0 font-display text-3xl font-bold tracking-tight">
+          Hola, {firstName(me.data.display_name, me.data.email)}
+        </h1>
       </header>
 
-      <Card as="section" aria-labelledby="space-title">
-        <h2 id="space-title" className="m-0 text-base font-extrabold">
-          {personal ? 'Tus finanzas personales' : space.name}
-        </h2>
-        {!personal && (
-          <p className="m-0 text-sm text-muted">
-            {membersLabel(space.member_count)} · Tu rol: {roleLabel(space.role)}
-          </p>
-        )}
-      </Card>
+      {summary && personal && <IncomeCard summary={summary} />}
+      {summary && <BalanceCard summary={summary} />}
+      {summary && <BudgetCard summary={summary} />}
+      <ModuleCard
+        to="/ahorros"
+        icon="target"
+        title="Ahorros"
+        detail="Pronto: tus metas en pesos o UF, cuánto llevas y en cuántos meses llegas."
+      />
+      {summary && <RatesLine summary={summary} />}
     </>
+  )
+}
+
+function IncomeCard({ summary }: { summary: HomeSummary }) {
+  if (summary.salary === null || !summary.pay_date) {
+    return (
+      <ModuleCard
+        to="/ajustes"
+        icon="bell"
+        title="Agrega tu sueldo"
+        detail="Con tu día de pago te avisamos si no llegó. Solo tú lo ves."
+      />
+    )
+  }
+  if (summary.income_received) {
+    return (
+      <Card className="flex-row items-center gap-3">
+        <Icon name="check" className="text-accent" />
+        <span className="font-bold">Tu sueldo de {monthLabel(summary.month)} ya llegó</span>
+      </Card>
+    )
+  }
+  if (summary.awaiting_income) {
+    return (
+      <Card role="status" className="bg-warn-soft text-warn-ink">
+        <span className="font-extrabold">Esperando tu sueldo</span>
+        <span className="text-sm">
+          Debía llegar el {dayLabel(summary.pay_date)}. Cuando llegue, regístralo como ingreso.
+        </span>
+      </Card>
+    )
+  }
+  return (
+    <Card className="flex-row items-center gap-3">
+      <Icon name="bell" className="text-muted" />
+      <span className="text-sm">
+        Tu sueldo llega el <strong>{dayLabel(summary.pay_date)}</strong>
+      </span>
+    </Card>
+  )
+}
+
+function BalanceCard({ summary }: { summary: HomeSummary }) {
+  return (
+    <Link
+      to="/cuentas"
+      className="flex flex-col gap-2 rounded-hero bg-accent p-5 text-surface no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <span className="flex items-center justify-between text-sm font-bold opacity-85">
+        Saldo en cuentas
+        <span aria-hidden="true">›</span>
+      </span>
+      <Amount value={summary.balance} className="font-display text-4xl font-bold" />
+      <span className="text-sm opacity-85">
+        {summary.account_count === 0
+          ? 'Agrega tus cuentas para ver tu saldo'
+          : [
+              `${summary.account_count} ${summary.account_count === 1 ? 'cuenta' : 'cuentas'}`,
+              summary.credit_debt > 0 &&
+                `deuda en crédito ${formatMoney(summary.credit_debt, 'CLP')}`,
+              summary.tracking_balance !== 0 &&
+                `seguimiento ${formatMoney(summary.tracking_balance, 'CLP')}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+      </span>
+    </Link>
+  )
+}
+
+function BudgetCard({ summary }: { summary: HomeSummary }) {
+  if (summary.envelope_count === 0) {
+    return (
+      <ModuleCard
+        to="/presupuesto"
+        icon="wallet"
+        title="Presupuesto"
+        detail="Crea tus sobres para controlar lo que destinas a cada cosa."
+      />
+    )
+  }
+  return (
+    <Link
+      to="/presupuesto"
+      className="flex flex-col gap-3 rounded-card bg-surface p-4 text-ink no-underline focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      <span className="flex items-center justify-between">
+        <span className="font-extrabold">Presupuesto del mes</span>
+        <span aria-hidden="true" className="text-muted">
+          ›
+        </span>
+      </span>
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="text-sm text-muted">Disponible</span>
+        <Amount value={summary.available} className="text-xl font-extrabold" />
+      </span>
+      <ProgressBar label="Gastado del mes" spent={summary.spent} budget={summary.budgeted} />
+      <span className="text-[13px] text-muted">
+        {formatMoney(summary.spent, 'CLP')} gastado de {formatMoney(summary.budgeted, 'CLP')} ·{' '}
+        {summary.overspent_count > 0
+          ? `te pasaste en ${summary.overspent_count} ${summary.overspent_count === 1 ? 'sobre' : 'sobres'}`
+          : `${summary.envelope_count} sobres al día`}
+      </span>
+    </Link>
+  )
+}
+
+function ModuleCard({
+  to,
+  icon,
+  title,
+  detail,
+}: {
+  to: '/ahorros' | '/ajustes' | '/presupuesto'
+  icon: IconName
+  title: string
+  detail: ReactNode
+}) {
+  return (
+    <Link
+      to={to}
+      className="flex items-center gap-3 rounded-card bg-surface p-4 text-ink no-underline focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-tile bg-accent-soft text-accent-strong">
+        <Icon name={icon} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-extrabold">{title}</span>
+        <span className="text-sm text-muted">{detail}</span>
+      </span>
+      <span aria-hidden="true" className="text-muted">
+        ›
+      </span>
+    </Link>
+  )
+}
+
+const RATE_FORMAT = new Intl.NumberFormat('es-CL', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+/** Valores del día de la CMF: la base para los montos en UF. */
+function RatesLine({ summary }: { summary: HomeSummary }) {
+  if (summary.uf_value === null) return null
+  return (
+    <p className="m-0 text-center text-[13px] text-muted">
+      UF ${RATE_FORMAT.format(Number(summary.uf_value))}
+      {summary.usd_value !== null && ` · Dólar $${RATE_FORMAT.format(Number(summary.usd_value))}`}
+      {summary.uf_date && ` · CMF ${dayLabel(summary.uf_date)}`}
+    </p>
   )
 }

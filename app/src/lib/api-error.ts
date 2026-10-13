@@ -35,7 +35,7 @@ export function ensureOk(result: { error: { message: string; code?: string } | n
  * reglas de negocio (`P0001`) y "no encontrado" (`P0002`, por ejemplo "Cuenta no encontrada").
  * Los demás (red, permisos como `42501`, errores internos) traen texto técnico.
  */
-const USER_FACING_CODES = new Set(['22023', 'P0001', 'P0002'])
+const USER_FACING_CODES = new Set(['22023', '23505', 'P0001', 'P0002'])
 
 /** Mensaje para mostrar al usuario a partir de cualquier error, sin texto técnico. */
 export function errorMessage(error: unknown, fallback = GENERIC): string {

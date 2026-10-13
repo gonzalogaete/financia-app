@@ -8,7 +8,7 @@ import { useActiveSpace } from '@/features/space/active-space'
 import { Logo } from './Logo'
 import { SpaceSwitcher } from './SpaceSwitcher'
 
-type AppPath = '/' | '/movimientos' | '/presupuesto' | '/metas' | '/cuentas' | '/ajustes'
+type AppPath = '/' | '/movimientos' | '/presupuesto' | '/ahorros' | '/cuentas' | '/ajustes'
 
 interface NavItem {
   to: AppPath
@@ -20,7 +20,7 @@ const MAIN_ITEMS: NavItem[] = [
   { to: '/', label: 'Inicio', icon: 'home' },
   { to: '/movimientos', label: 'Movimientos', icon: 'list' },
   { to: '/presupuesto', label: 'Presupuesto', icon: 'wallet' },
-  { to: '/metas', label: 'Metas', icon: 'target' },
+  { to: '/ahorros', label: 'Ahorros', icon: 'target' },
 ]
 
 const SIDEBAR_ITEMS: NavItem[] = [
@@ -48,7 +48,11 @@ function Shell() {
       <Sidebar />
       <main className="min-w-0 flex-1 pb-32 lg:pb-10">
         <div className="mx-auto flex max-w-310 flex-col gap-5 px-5 py-6 lg:px-8 lg:py-7">
-          <SpaceSwitcher className="lg:hidden" />
+          {/* En el celular: selector de espacio y, a la derecha, el perfil. */}
+          <div className="flex items-center gap-3 lg:hidden">
+            <SpaceSwitcher className="flex-1" />
+            <ProfileButton />
+          </div>
           <Outlet />
         </div>
       </main>
@@ -81,7 +85,25 @@ function Sidebar() {
   )
 }
 
-/** Tarjeta del espacio activo: "Personal · Gonzalo" o "Nuestro hogar · 2 miembros". */
+/** Botón de perfil (celular): el avatar abre Ajustes, donde están el perfil y cerrar sesión. */
+function ProfileButton() {
+  const me = useMe()
+  return (
+    <Link
+      to="/ajustes"
+      aria-label="Perfil y ajustes"
+      className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <Avatar
+        name={me.data?.display_name || me.data?.email || ''}
+        src={me.data?.avatar_url}
+        size={40}
+      />
+    </Link>
+  )
+}
+
+/** Tarjeta del espacio activo ("Personal · Gonzalo" o "Nuestro hogar · 2 miembros"); abre el perfil. */
 function SpaceCard() {
   const { space } = useActiveSpace()
   const me = useMe()
@@ -91,7 +113,11 @@ function SpaceCard() {
   const detail = personal ? firstName(userName) : membersLabel(space.member_count)
 
   return (
-    <div className="mt-auto flex items-center gap-2.5 rounded-2xl bg-bg p-3">
+    <Link
+      to="/ajustes"
+      aria-label="Perfil y ajustes"
+      className="mt-auto flex items-center gap-2.5 rounded-2xl bg-bg p-3 text-ink no-underline hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+    >
       <Avatar
         name={personal ? userName || title : space.name}
         src={personal ? me.data?.avatar_url : null}
@@ -101,7 +127,7 @@ function SpaceCard() {
         <span className="truncate text-[13px] font-extrabold">{title}</span>
         {detail && <span className="truncate text-[11px] text-muted">{detail}</span>}
       </div>
-    </div>
+    </Link>
   )
 }
 

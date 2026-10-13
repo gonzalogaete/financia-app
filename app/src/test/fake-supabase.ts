@@ -91,8 +91,41 @@ const defaultMe = (): FakeState['me'] => ({
   email: 'gonzalo@example.com',
   personal_space_id: 'p1',
   has_password: false,
-  onboarding_completed_at: null,
+  // Los tests parten con el primer ingreso hecho; el de /primeros-pasos lo pone en null.
+  onboarding_completed_at: '2026-10-01T00:00:00Z',
 })
+
+/** Capa 2: un espacio vacío (sin cuentas, sobres ni sueldo). */
+const emptyHome = () => ({
+  month: '2026-10',
+  balance: 0,
+  credit_debt: 0,
+  tracking_balance: 0,
+  account_count: 0,
+  budgeted: 0,
+  spent: 0,
+  available: 0,
+  envelope_count: 0,
+  overspent_count: 0,
+  salary: null,
+  pay_date: null,
+  income_received: false,
+  awaiting_income: false,
+  uf_value: null,
+  uf_date: null,
+  usd_value: null,
+  usd_date: null,
+})
+
+const spaceDataFunctions: Record<string, () => unknown> = {
+  home: () => [emptyHome()],
+  accounts: () => [],
+  institutions: () => [],
+  envelope_groups: () => [],
+  budget: () => [],
+  my_salary: () => [],
+  complete_onboarding: () => null,
+}
 
 export const fake: FakeState = {
   session: null,
@@ -215,6 +248,7 @@ const rpc = vi.fn(async (fn: string, args?: Record<string, unknown>) => {
     case 'space_members':
       return { data: membersOf(String(args?.p_space_id)), error: null }
     default:
+      if (fn in spaceDataFunctions) return { data: spaceDataFunctions[fn]?.() ?? null, error: null }
       if (fn in householdFunctions) {
         if (fake.householdError) return { data: null, error: fake.householdError }
         if (fn === 'invite_preview' && !fake.invitePreview) {

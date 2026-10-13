@@ -1,7 +1,7 @@
 import { consumeRedirect, rememberRedirect, safeRedirect } from './redirect'
 
 describe('safeRedirect', () => {
-  it.each(['/', '/movimientos', '/metas?x=1#y'])('acepta la ruta interna %s', (path) => {
+  it.each(['/', '/movimientos', '/ahorros?x=1#y'])('acepta la ruta interna %s', (path) => {
     expect(safeRedirect(path)).toBe(path)
   })
 
@@ -29,7 +29,7 @@ describe('rememberRedirect / consumeRedirect', () => {
   })
 
   it('sin destino, borra el anterior', () => {
-    rememberRedirect('/metas')
+    rememberRedirect('/ahorros')
     rememberRedirect(undefined)
     expect(consumeRedirect()).toBeUndefined()
   })

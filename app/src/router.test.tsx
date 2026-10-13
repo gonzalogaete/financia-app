@@ -51,7 +51,7 @@ describe('rutas protegidas', () => {
 
   it('"Continuar con Google" inicia OAuth con PKCE y guarda el destino', async () => {
     const user = userEvent.setup()
-    renderApp('/login?redirect=%2Fmetas')
+    renderApp('/login?redirect=%2Fahorros')
 
     await user.click(await screen.findByRole('button', { name: 'Continuar con Google' }))
 
@@ -59,7 +59,7 @@ describe('rutas protegidas', () => {
       provider: 'google',
       options: { redirectTo: window.location.origin },
     })
-    expect(sessionStorage.getItem('financia.postLoginRedirect')).toBe('/metas')
+    expect(sessionStorage.getItem('financia.postLoginRedirect')).toBe('/ahorros')
   })
 
   it('ignora destinos externos en ?redirect=', async () => {
@@ -71,11 +71,11 @@ describe('rutas protegidas', () => {
 
   it('al volver de Google retoma el destino guardado', async () => {
     resetFake({ session: fakeSession() })
-    sessionStorage.setItem('financia.postLoginRedirect', '/metas')
+    sessionStorage.setItem('financia.postLoginRedirect', '/ahorros')
     const { router } = renderApp('/?code=abc')
 
-    expect(await screen.findByRole('heading', { name: 'Metas' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/metas')
+    expect(await screen.findByRole('heading', { name: 'Ahorros' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/ahorros')
   })
 
   it('sin destino guardado, limpia el ?code= de la URL', async () => {
@@ -106,7 +106,7 @@ describe('espacios Personal | Hogar', () => {
     const { router } = renderApp('/')
 
     expect(await screen.findByRole('heading', { name: 'Hola, Gonzalo' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Tus finanzas personales' })).toBeInTheDocument()
+    expect(screen.getByText(/^Personal ·/)).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
     expect(switchers()).toHaveLength(0)
   })
@@ -127,7 +127,7 @@ describe('espacios Personal | Hogar', () => {
         'false',
       )
     }
-    expect(screen.getByRole('heading', { name: 'Tus finanzas personales' })).toBeInTheDocument()
+    expect(screen.getByText(/^Personal ·/)).toBeInTheDocument()
   })
 
   it('cambiar de espacio cambia el contenido y se recuerda al recargar', async () => {
@@ -138,13 +138,12 @@ describe('espacios Personal | Hogar', () => {
 
     await user.click(within(switchers()[1]!).getByRole('button', { name: 'Hogar' }))
 
-    expect(screen.getByRole('heading', { name: 'Nuestro hogar' })).toBeInTheDocument()
-    expect(screen.getByText('2 miembros · Tu rol: Propietario')).toBeInTheDocument()
+    expect(await screen.findByText(/^Nuestro hogar ·/)).toBeInTheDocument()
     expect(localStorage.getItem('financia.activeSpace.u1')).toBe('h1')
 
     first.unmount()
     renderApp('/')
-    expect(await screen.findByRole('heading', { name: 'Nuestro hogar' })).toBeInTheDocument()
+    expect(await screen.findByText(/^Nuestro hogar ·/)).toBeInTheDocument()
     expect(within(switchers()[0]!).getByRole('button', { name: 'Hogar' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -156,7 +155,7 @@ describe('espacios Personal | Hogar', () => {
     localStorage.setItem('financia.activeSpace.u1', 'h-borrado')
     renderApp('/')
 
-    expect(await screen.findByRole('heading', { name: 'Tus finanzas personales' })).toBeVisible()
+    expect(await screen.findByText(/^Personal ·/)).toBeVisible()
   })
 
   it('la tarjeta de la barra lateral muestra el espacio activo', async () => {
@@ -190,7 +189,7 @@ describe('crear hogar desde Ajustes', () => {
     await user.type(input, '  Casa Gaete ')
     await user.click(screen.getByRole('button', { name: 'Crear hogar' }))
 
-    expect(await screen.findByRole('heading', { name: 'Casa Gaete' })).toBeInTheDocument()
+    expect(await screen.findByText(/^Casa Gaete ·/)).toBeInTheDocument()
     expect(fakeRpc).toHaveBeenCalledWith('create_household', { p_name: 'Casa Gaete' })
     expect(router.state.location.pathname).toBe('/')
     expect(switchers()).toHaveLength(2)
@@ -261,7 +260,7 @@ describe('navegación', () => {
       'Inicio',
       'Movimientos',
       'Presupuesto',
-      'Metas',
+      'Ahorros',
       'Cuentas',
       'Ajustes',
     ])
@@ -270,7 +269,7 @@ describe('navegación', () => {
       'Movimientos',
       'Agregar gasto',
       'Presupuesto',
-      'Metas',
+      'Ahorros',
     ])
     expect(within(bottom!).getByRole('link', { name: 'Inicio' })).toHaveAttribute(
       'aria-current',
@@ -303,5 +302,34 @@ describe('navegación', () => {
     expect(supabase.auth.signOut).toHaveBeenCalled()
     expect(router.state.location.pathname).toBe('/login')
     await waitFor(() => expect(queryClient.getQueryData(['me'])).toBeUndefined())
+  })
+})
+
+describe('capa 2: primer ingreso y cuentas', () => {
+  it('sin primer ingreso, la app lleva a /primeros-pasos', async () => {
+    resetFake({ session: fakeSession(), me: { ...fake.me, onboarding_completed_at: null } })
+    const { router } = renderApp('/presupuesto')
+
+    expect(await screen.findByLabelText('Sueldo líquido mensual')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/primeros-pasos')
+  })
+
+  it('en una tarjeta de crédito, la deuda se guarda en negativo', async () => {
+    resetFake({ session: fakeSession() })
+    const user = userEvent.setup()
+    renderApp('/cuentas')
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva cuenta' }))
+    await user.type(screen.getByLabelText('Nombre'), 'Visa')
+    await user.click(screen.getByRole('button', { name: 'Crédito' }))
+    await user.type(screen.getByLabelText('Deuda de hoy'), '300000')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_account',
+        expect.objectContaining({ p_type: 'credit', p_opening_balance: -300000 }),
+      ),
+    )
   })
 })

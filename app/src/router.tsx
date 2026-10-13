@@ -13,13 +13,17 @@ import { PageLoading } from './components/layout/PageStatus'
 import { RootLayout, RouteError } from './components/layout/RootLayout'
 import { sessionQueryOptions } from './features/auth/api'
 import { consumeRedirect, safeRedirect } from './features/auth/redirect'
+import { meQueryOptions } from './features/household/api'
 import { mySpacesQueryOptions } from './features/space/api'
+import { AccountsPage } from './routes/AccountsPage'
+import { BudgetPage } from './routes/BudgetPage'
 import { ComingSoonPage } from './routes/ComingSoonPage'
 import { HomePage } from './routes/HomePage'
 import { JoinPage } from './routes/JoinPage'
 import { LoginPage } from './routes/LoginPage'
 import { NewHouseholdPage } from './routes/NewHouseholdPage'
 import { NewPasswordPage } from './routes/NewPasswordPage'
+import { OnboardingPage } from './routes/OnboardingPage'
 import { SettingsPage } from './routes/SettingsPage'
 
 export interface RouterContext {
@@ -74,12 +78,17 @@ const authedRoute = createRoute({
   component: Outlet,
 })
 
-// La app. Tener hogar es opcional (D-030): se entra directo al espacio Personal.
+// La app. Tener hogar es opcional (D-030): se entra directo al espacio Personal. La primera vez
+// pasa por /primeros-pasos (sueldo, cuentas y sobres; D-035).
 const appRoute = createRoute({
   getParentRoute: () => authedRoute,
   id: 'app',
   beforeLoad: async ({ context }) => {
-    await context.queryClient.ensureQueryData(mySpacesQueryOptions)
+    const [me] = await Promise.all([
+      context.queryClient.ensureQueryData(meQueryOptions),
+      context.queryClient.ensureQueryData(mySpacesQueryOptions),
+    ])
+    if (!me.onboarding_completed_at) throw redirect({ to: '/primeros-pasos' })
   },
   component: AppShell,
 })
@@ -92,6 +101,16 @@ const appPage = <TPath extends string>(path: TPath, title: string) =>
   })
 
 const homeRoute = createRoute({ getParentRoute: () => appRoute, path: '/', component: HomePage })
+const accountsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/cuentas',
+  component: AccountsPage,
+})
+const budgetRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/presupuesto',
+  component: BudgetPage,
+})
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/ajustes',
@@ -115,6 +134,17 @@ const joinRoute = createRoute({
   getParentRoute: () => authedRoute,
   path: '/unirse/$token',
   component: JoinPage,
+})
+
+// /primeros-pasos: primer ingreso, fuera del armazón. Si ya lo completó, va a Inicio.
+const onboardingRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/primeros-pasos',
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.ensureQueryData(meQueryOptions)
+    if (me.onboarding_completed_at) throw redirect({ to: '/' })
+  },
+  component: OnboardingPage,
 })
 
 // /clave-nueva: destino del correo de recuperación de clave (la sesión la abre el enlace).
@@ -150,13 +180,14 @@ const routeTree = rootRoute.addChildren([
       homeRoute,
       appPage('/movimientos', 'Movimientos'),
       appPage('/agregar', 'Agregar gasto'),
-      appPage('/presupuesto', 'Presupuesto'),
-      appPage('/metas', 'Metas'),
-      appPage('/cuentas', 'Cuentas'),
+      budgetRoute,
+      appPage('/ahorros', 'Ahorros'),
+      accountsRoute,
       settingsRoute,
       newHouseholdRoute,
     ]),
     joinRoute,
+    onboardingRoute,
     newPasswordRoute,
   ]),
   legacyWelcomeRoute,
