@@ -753,3 +753,38 @@ describe('metas ligadas a una cuenta', () => {
     )
   })
 })
+
+describe('registrar un gasto sin tener sobres', () => {
+  it('crea el sobre ahí mismo (y su grupo) y lo deja elegido para el gasto', async () => {
+    resetFake({ session: fakeSession() })
+    const user = userEvent.setup()
+    renderApp('/agregar')
+
+    expect(await screen.findByText(/Aún no tienes sobres/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Monto'), '8500')
+    await user.type(screen.getByLabelText('Nombre del gasto (opcional)'), 'Almuerzo')
+    await user.click(screen.getByRole('button', { name: '+ Nuevo sobre' }))
+    await user.type(screen.getByLabelText('Nombre del sobre'), 'Comida{Enter}')
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_envelope',
+        expect.objectContaining({
+          p_group_id: 'grp-new',
+          p_name: 'Comida',
+        }),
+      ),
+    )
+    expect(fakeRpc).toHaveBeenCalledWith('create_envelope_group', {
+      p_space_id: 'p1',
+      p_name: 'Gastos del mes',
+    })
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_transaction',
+        expect.objectContaining({ p_amount: 8500, p_envelope_id: 'env-new', p_payee: 'Almuerzo' }),
+      ),
+    )
+  })
+})
