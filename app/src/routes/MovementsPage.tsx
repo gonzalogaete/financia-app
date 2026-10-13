@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { PageError, PageLoading } from '@/components/layout/PageStatus'
 import { Amount } from '@/components/ui/Amount'
 import { Card } from '@/components/ui/Card'
+import { Chip } from '@/components/ui/Chip'
 import { Icon } from '@/components/ui/Icon'
 import { MonthNav } from '@/components/ui/MonthNav'
-import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { SelectField } from '@/components/ui/SelectField'
 import { useAccounts } from '@/features/accounts/api'
 import { useBudget } from '@/features/budget/api'
@@ -19,6 +19,13 @@ import { errorMessage } from '@/lib/api-error'
 import { currentMonth } from '@/lib/month'
 
 type KindFilter = 'all' | 'expense' | 'income' | 'transfer'
+
+const KINDS: { value: KindFilter; label: string }[] = [
+  { value: 'all', label: 'Todo' },
+  { value: 'expense', label: 'Gastos' },
+  { value: 'income', label: 'Ingresos' },
+  { value: 'transfer', label: 'Transferencias' },
+]
 
 export interface MovementsSearch {
   mes?: string
@@ -80,44 +87,49 @@ export function MovementsPage({ search }: { search: MovementsSearch }) {
         </Link>
       )}
 
-      <Card className="flex-row flex-wrap justify-between gap-3">
-        <span className="flex flex-col">
-          <span className="text-[13px] text-muted">Entró</span>
-          <Amount value={income} className="font-extrabold text-accent" />
-        </span>
-        <span className="flex flex-col">
-          <span className="text-[13px] text-muted">Salió en gastos</span>
-          <Amount value={expense} className="font-extrabold" />
-        </span>
-        <span className="flex flex-col">
-          <span className="text-[13px] text-muted">Quedó</span>
-          <Amount value={income - expense} className="font-extrabold" />
-        </span>
-      </Card>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <SegmentedControl
-          label="Tipo"
-          className="min-w-0 flex-1"
-          options={[
-            { value: 'all', label: 'Todo' },
-            { value: 'expense', label: 'Gastos' },
-            { value: 'income', label: 'Ingresos' },
-            { value: 'transfer', label: 'Transferencias' },
-          ]}
-          value={kind}
-          onChange={setKind}
-        />
+      <Card>
+        <div className="grid grid-cols-3 gap-2">
+          <span className="flex min-w-0 flex-col">
+            <span className="text-[13px] text-muted">Entró</span>
+            <Amount value={income} className="truncate font-extrabold text-income-ink" />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-[13px] text-muted">Salió</span>
+            <Amount value={expense} className="truncate font-extrabold text-expense-ink" />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-[13px] text-muted">Quedó</span>
+            <Amount value={income - expense} className="truncate font-extrabold" />
+          </span>
+        </div>
         {personal && salary.data && (
           <Link
             to="/agregar"
             search={{ tipo: 'income', monto: salary.data.amount, de: 'Sueldo' }}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-accent-soft px-4 text-sm font-extrabold text-accent-strong no-underline hover:bg-env-violet focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-income-soft px-4 text-sm font-extrabold text-income-ink no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-auto sm:self-start"
           >
             <Icon name="trend" size={18} />
             Registrar sueldo
           </Link>
         )}
+      </Card>
+
+      {/* Tipos en chips que se deslizan en el celular (antes no cabían en una fila). */}
+      <div
+        role="group"
+        aria-label="Tipo"
+        className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0"
+      >
+        {KINDS.map((option) => (
+          <Chip
+            key={option.value}
+            selected={kind === option.value}
+            onClick={() => setKind(option.value)}
+            className="shrink-0"
+          >
+            {option.label}
+          </Chip>
+        ))}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">

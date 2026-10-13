@@ -3,9 +3,16 @@ import { readFileSync } from 'node:fs'
 
 // Se lee el archivo directamente: con `css: false`, Vitest entrega los .css vacíos.
 const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8')
-const tokens = Object.fromEntries(
-  [...css.matchAll(/--color-([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]),
-)
+const parse = (block: string) =>
+  Object.fromEntries(
+    [...block.matchAll(/--color-([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]),
+  )
+// Claro: el bloque @theme. Oscuro: lo que redefine el modo oscuro, sobre la base clara.
+const light = parse(css.slice(css.indexOf('@theme'), css.indexOf('}', css.indexOf('@theme'))))
+const dark = {
+  ...light,
+  ...parse(css.slice(css.indexOf('/*dark-start*/'), css.indexOf('/*dark-end*/'))),
+}
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -18,7 +25,7 @@ function contrast(fg: string, bg: string): number {
   return (a! + 0.05) / (b! + 0.05)
 }
 
-function token(name: string): string {
+function token(name: string, tokens: Record<string, string> = light): string {
   const value = tokens[name]
   if (!value) throw new Error(`Token --color-${name} no existe en styles.css`)
   return value
@@ -60,5 +67,9 @@ describe('design tokens — contraste AA (≥ 4,5:1 para texto)', () => {
 
   it.each(textPairs)('%s sobre %s', (fg, bg) => {
     expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it.each(textPairs)('modo oscuro: %s sobre %s', (fg, bg) => {
+    expect(contrast(token(fg, dark), token(bg, dark))).toBeGreaterThanOrEqual(4.5)
   })
 })

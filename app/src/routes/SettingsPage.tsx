@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { PageError, PageLoading } from '@/components/layout/PageStatus'
 import { Button } from '@/components/ui/Button'
+import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { useSignOut } from '@/features/auth/api'
@@ -29,6 +30,16 @@ export function SettingsPage() {
       )}
       {me.isSuccess && <AccountSection me={me.data} />}
       <SalarySection />
+
+      <Card as="section" aria-labelledby="appearance-title" className="gap-1">
+        <h2 id="appearance-title" className="m-0 text-base font-extrabold">
+          Apariencia
+        </h2>
+        <ThemeToggle className="-mx-3 w-[calc(100%+1.5rem)]" />
+        <span className="text-[13px] text-muted">
+          Se guarda en este dispositivo. Si no eliges, sigue el modo de tu teléfono o computador.
+        </span>
+      </Card>
 
       {/* En el celular, Cuentas no está en la barra inferior: se llega desde aquí. */}
       <Link
