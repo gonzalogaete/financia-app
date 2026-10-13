@@ -14,13 +14,12 @@ import { RootLayout, RouteError } from './components/layout/RootLayout'
 import { sessionQueryOptions } from './features/auth/api'
 import { consumeRedirect, safeRedirect } from './features/auth/redirect'
 import { mySpacesQueryOptions } from './features/space/api'
-import { AccountsPage } from './routes/AccountsPage'
-import { BudgetPage } from './routes/BudgetPage'
 import { ComingSoonPage } from './routes/ComingSoonPage'
 import { HomePage } from './routes/HomePage'
 import { JoinPage } from './routes/JoinPage'
 import { LoginPage } from './routes/LoginPage'
 import { NewHouseholdPage } from './routes/NewHouseholdPage'
+import { NewPasswordPage } from './routes/NewPasswordPage'
 import { SettingsPage } from './routes/SettingsPage'
 
 export interface RouterContext {
@@ -63,7 +62,7 @@ const authedRoute = createRoute({
         to: '/login',
         search:
           typeof oauthError === 'string'
-            ? { error: 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.' }
+            ? { error: 'No se pudo iniciar sesión. Inténtalo de nuevo.' }
             : { redirect: safeRedirect(location.href) },
       })
     }
@@ -99,20 +98,6 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 })
 
-// /presupuesto: sobres del espacio activo (issue #12).
-const budgetRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/presupuesto',
-  component: BudgetPage,
-})
-
-// /cuentas: cuentas del espacio activo (issue #5).
-const accountsRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/cuentas',
-  component: AccountsPage,
-})
-
 // /hogar/nuevo: crear el Hogar desde Ajustes. Si ya pertenece a uno, vuelve a Ajustes.
 const newHouseholdRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -130,6 +115,13 @@ const joinRoute = createRoute({
   getParentRoute: () => authedRoute,
   path: '/unirse/$token',
   component: JoinPage,
+})
+
+// /clave-nueva: destino del correo de recuperación de clave (la sesión la abre el enlace).
+const newPasswordRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/clave-nueva',
+  component: NewPasswordPage,
 })
 
 // /bienvenida ya no existe (D-030): los enlaces guardados van a Inicio.
@@ -158,13 +150,14 @@ const routeTree = rootRoute.addChildren([
       homeRoute,
       appPage('/movimientos', 'Movimientos'),
       appPage('/agregar', 'Agregar gasto'),
-      budgetRoute,
+      appPage('/presupuesto', 'Presupuesto'),
       appPage('/metas', 'Metas'),
-      accountsRoute,
+      appPage('/cuentas', 'Cuentas'),
       settingsRoute,
       newHouseholdRoute,
     ]),
     joinRoute,
+    newPasswordRoute,
   ]),
   legacyWelcomeRoute,
   devUiRoute,
