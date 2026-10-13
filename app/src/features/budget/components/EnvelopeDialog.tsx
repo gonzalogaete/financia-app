@@ -5,6 +5,8 @@ import { MoneyInput } from '@/components/ui/MoneyInput'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { SelectField } from '@/components/ui/SelectField'
 import { TextField } from '@/components/ui/TextField'
+import { UfHint } from '@/components/ui/UfHint'
+import { useUfValue } from '@/features/home/api'
 import { errorMessage } from '@/lib/api-error'
 import { monthLabel, type Month } from '@/lib/month'
 import {
@@ -53,6 +55,7 @@ export function EnvelopeDialog({
   const update = useUpdateEnvelope(spaceId)
   const setMonth = useSetMonthBudget(spaceId)
   const remove = useDeleteEnvelope(spaceId)
+  const ufValue = useUfValue(spaceId)
 
   const initialCurrency: PlanCurrency = line?.plan_currency ?? 'CLP'
   const initialAmount =
@@ -155,6 +158,7 @@ export function EnvelopeDialog({
             allowNegative={false}
             placeholder="0"
           />
+          {!onlyThisMonth && currency === 'UF' && <UfHint ufMinor={amount} ufValue={ufValue} />}
           {line && !onlyThisMonth && (
             <span className="text-[13px] text-muted">
               Rige desde {monthLabel(month)}; los meses anteriores no cambian.

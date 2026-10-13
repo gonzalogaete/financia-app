@@ -21,9 +21,16 @@ export type IconName =
   | 'upload'
   | 'bank'
   | 'settings'
+  | 'info'
 
 // Íconos de trazo de la maqueta v1 (viewBox 24×24, stroke = currentColor).
 const PATHS: Record<IconName, ReactNode> = {
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5.5M12 7.6v.1" />
+    </>
+  ),
   cart: (
     <>
       <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2" />

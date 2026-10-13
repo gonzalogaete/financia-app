@@ -277,7 +277,7 @@ describe('navegación', () => {
     )
   })
 
-  it('las secciones pendientes muestran "Próximamente"', async () => {
+  it('Ahorros y el "+" de la barra inferior abren sus pantallas', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await screen.findByRole('heading', { name: 'Hola, Gonzalo' })
@@ -285,7 +285,7 @@ describe('navegación', () => {
 
     await user.click(within(bottom).getByRole('link', { name: 'Ahorros' }))
     expect(await screen.findByRole('heading', { name: 'Ahorros' })).toBeInTheDocument()
-    expect(screen.getByText('Próximamente')).toBeInTheDocument()
+    expect(screen.getByText('Aún no tienes metas')).toBeInTheDocument()
 
     await user.click(within(bottom).getByRole('link', { name: 'Registrar movimiento' }))
     expect(await screen.findByRole('heading', { name: 'Registrar movimiento' })).toBeInTheDocument()
@@ -406,5 +406,52 @@ describe('capa 3: registro rápido con contexto y sin cuenta', () => {
         expect.objectContaining({ p_space_id: 'p1', p_account_id: undefined, p_amount: 4500 }),
       ),
     )
+  })
+})
+
+describe('capa 4: ahorros', () => {
+  it('una meta puede crear su cuenta de ahorro sin salir y quedar ligada a ella', async () => {
+    resetFake({ session: fakeSession() })
+    const user = userEvent.setup()
+    renderApp('/ahorros')
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva meta' }))
+    await user.type(screen.getByLabelText('Nombre'), 'Fondo')
+    await user.selectOptions(
+      screen.getByLabelText('Cuenta donde está el ahorro (opcional)'),
+      '+ Crear una cuenta de ahorro',
+    )
+    await user.type(screen.getByLabelText('Nombre de la cuenta'), 'Fintual')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_goal',
+        expect.objectContaining({ p_name: 'Fondo', p_account_id: 'acc-new' }),
+      ),
+    )
+    expect(fakeRpc).toHaveBeenCalledWith(
+      'create_account',
+      expect.objectContaining({ p_name: 'Fintual', p_type: 'tracking' }),
+    )
+  })
+})
+
+describe('recordatorio del sueldo', () => {
+  it('se cierra y se lleva su botón; no vuelve ese mes', async () => {
+    resetFake({
+      session: fakeSession(),
+      home: { salary: 1500000, pay_date: '2026-10-05', awaiting_income: true },
+    })
+    const user = userEvent.setup()
+    const first = renderApp('/')
+
+    await user.click(await screen.findByRole('button', { name: 'Cerrar recordatorio' }))
+    expect(screen.queryByRole('link', { name: 'Llegó: registrarlo' })).not.toBeInTheDocument()
+
+    first.unmount()
+    renderApp('/')
+    await screen.findByRole('heading', { name: 'Hola, Gonzalo' })
+    expect(screen.queryByText('Recordatorio: ¿llegó tu sueldo?')).not.toBeInTheDocument()
   })
 })

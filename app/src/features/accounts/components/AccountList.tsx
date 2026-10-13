@@ -1,6 +1,7 @@
 import { Amount } from '@/components/ui/Amount'
 import { Icon } from '@/components/ui/Icon'
 import { cn } from '@/lib/cn'
+import { formatMoney } from '@/lib/money'
 import type { Account } from '../api'
 import { ACCOUNT_TYPE_LABEL } from '../labels'
 
@@ -23,7 +24,11 @@ export function AccountList({
             <span className="flex min-w-0 flex-1 flex-col text-left">
               <span className="truncate font-bold">{account.name}</span>
               <span className="truncate text-[13px] text-muted">
-                {[ACCOUNT_TYPE_LABEL[account.type], account.institution_name]
+                {[
+                  ACCOUNT_TYPE_LABEL[account.type],
+                  account.institution_name,
+                  account.reserved > 0 && `${formatMoney(account.reserved, 'CLP')} apartado`,
+                ]
                   .filter(Boolean)
                   .join(' · ')}
               </span>

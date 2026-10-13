@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { meQueryOptions } from '@/features/household/api'
 import { spaceQueryKey } from '@/features/space/api'
 import { ensureOk, unwrap } from '@/lib/api-error'
-import type { Month } from '@/lib/month'
+import { currentMonth, type Month } from '@/lib/month'
 import { api } from '@/lib/supabase'
 
 /** Resumen del espacio para el Home (`api.home`). El sueldo solo viene en el espacio Personal. */
@@ -79,4 +79,11 @@ export function useCompleteOnboarding() {
     mutationFn: async () => ensureOk(await api().rpc('complete_onboarding')),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey }),
   })
+}
+
+/** UF del día (CMF), para mostrar el equivalente en pesos de un monto en UF. */
+export function useUfValue(spaceId: string): number | null {
+  const home = useHome(spaceId, currentMonth())
+  const value = home.data?.uf_value
+  return value == null ? null : Number(value)
 }

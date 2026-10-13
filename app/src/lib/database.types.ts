@@ -45,9 +45,20 @@ export type Database = {
           on_budget: boolean
           opening_balance: number
           opening_date: string
+          reserved: number
           sort_order: number
           type: string
         }[]
+      }
+      add_goal_contribution: {
+        Args: {
+          p_account_id?: string
+          p_amount: number
+          p_date?: string
+          p_goal_id: string
+          p_notes?: string
+        }
+        Returns: string
       }
       budget: {
         Args: { p_month?: string; p_space_id: string }
@@ -93,6 +104,7 @@ export type Database = {
           on_budget: boolean
           opening_balance: number
           opening_date: string
+          reserved: number
           sort_order: number
           type: string
         }[]
@@ -109,6 +121,18 @@ export type Database = {
       }
       create_envelope_group: {
         Args: { p_name: string; p_space_id: string }
+        Returns: string
+      }
+      create_goal: {
+        Args: {
+          p_account_id?: string
+          p_currency?: string
+          p_monthly_amount?: number
+          p_name: string
+          p_space_id: string
+          p_target_amount?: number
+          p_target_date?: string
+        }
         Returns: string
       }
       create_household: {
@@ -160,6 +184,8 @@ export type Database = {
         Args: { p_group_id: string }
         Returns: undefined
       }
+      delete_goal: { Args: { p_goal_id: string }; Returns: undefined }
+      delete_goal_contribution: { Args: { p_id: string }; Returns: undefined }
       delete_transaction: { Args: { p_id: string }; Returns: undefined }
       envelope_groups: {
         Args: { p_space_id: string }
@@ -177,6 +203,51 @@ export type Database = {
           budgeted: number
           month: string
           spent: number
+        }[]
+      }
+      goal_contributions: {
+        Args: { p_goal_id: string }
+        Returns: {
+          account_name: string
+          amount: number
+          date: string
+          id: string
+          is_mine: boolean
+          notes: string
+          user_id: string
+          user_name: string
+        }[]
+      }
+      goal_members: {
+        Args: { p_goal_id: string }
+        Returns: {
+          display_name: string
+          saved: number
+          user_id: string
+        }[]
+      }
+      goals: {
+        Args: { p_space_id: string }
+        Returns: {
+          account_id: string
+          account_name: string
+          created_at: string
+          currency: string
+          id: string
+          monthly_amount: number
+          months_at_pace: number
+          months_left: number
+          months_to_goal: number
+          my_saved: number
+          name: string
+          needed_monthly: number
+          pace_monthly: number
+          progress: number
+          projected_at_date: number
+          saved: number
+          target_amount: number
+          target_clp: number
+          target_date: string
         }[]
       }
       home: {
@@ -371,6 +442,18 @@ export type Database = {
           p_group_id: string
           p_is_mandatory?: boolean
           p_name: string
+        }
+        Returns: undefined
+      }
+      update_goal: {
+        Args: {
+          p_account_id?: string
+          p_currency?: string
+          p_goal_id: string
+          p_monthly_amount?: number
+          p_name: string
+          p_target_amount?: number
+          p_target_date?: string
         }
         Returns: undefined
       }
@@ -664,6 +747,117 @@ export type Database = {
         }
         Relationships: []
       }
+      goal_contributions: {
+        Row: {
+          account_id: string | null
+          amount: number
+          created_at: string
+          date: string
+          deleted_at: string | null
+          goal_id: string
+          id: string
+          notes: string | null
+          user_id: string
+        }
+        Insert: {
+          account_id?: string | null
+          amount: number
+          created_at?: string
+          date: string
+          deleted_at?: string | null
+          goal_id: string
+          id?: string
+          notes?: string | null
+          user_id?: string
+        }
+        Update: {
+          account_id?: string | null
+          amount?: number
+          created_at?: string
+          date?: string
+          deleted_at?: string | null
+          goal_id?: string
+          id?: string
+          notes?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_contributions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goal_contributions_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      goals: {
+        Row: {
+          account_id: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          deleted_at: string | null
+          household_id: string
+          id: string
+          monthly_amount: number | null
+          name: string
+          target_amount: number | null
+          target_date: string | null
+          updated_at: string
+        }
+        Insert: {
+          account_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          deleted_at?: string | null
+          household_id: string
+          id?: string
+          monthly_amount?: number | null
+          name: string
+          target_amount?: number | null
+          target_date?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          deleted_at?: string | null
+          household_id?: string
+          id?: string
+          monthly_amount?: number | null
+          name?: string
+          target_amount?: number | null
+          target_date?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goals_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goals_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       household_invites: {
         Row: {
           accepted_at: string | null
@@ -950,6 +1144,7 @@ export type Database = {
         Returns: boolean
       }
       ensure_personal_space: { Args: { p_user_id: string }; Returns: string }
+      goal_saved: { Args: { p_at: string; p_goal_id: string }; Returns: number }
       institutions_catalog: {
         Args: never
         Returns: {
@@ -965,6 +1160,7 @@ export type Database = {
       }
       is_household_owner: { Args: { p_household_id: string }; Returns: boolean }
       month_start: { Args: { p_month: string }; Returns: string }
+      months_until: { Args: { p_date: string }; Returns: number }
       payee_for: {
         Args: { p_name: string; p_space_id: string }
         Returns: string

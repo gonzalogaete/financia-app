@@ -5,15 +5,19 @@ import { Amount } from '@/components/ui/Amount'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { MonthNav } from '@/components/ui/MonthNav'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { SelectField } from '@/components/ui/SelectField'
 import { useAccounts } from '@/features/accounts/api'
 import { useBudget } from '@/features/budget/api'
+import { useMySalary } from '@/features/home/api'
 import { useActiveSpace } from '@/features/space/active-space'
 import { useTransactions, type Transaction } from '@/features/transactions/api'
 import { TransactionDialog } from '@/features/transactions/components/TransactionDialog'
 import { TransactionList } from '@/features/transactions/components/TransactionList'
 import { errorMessage } from '@/lib/api-error'
 import { currentMonth } from '@/lib/month'
+
+type KindFilter = 'all' | 'expense' | 'income' | 'transfer'
 
 export interface MovementsSearch {
   mes?: string
@@ -36,6 +40,9 @@ export function MovementsPage({ search }: { search: MovementsSearch }) {
   // El registro hereda el sobre y la cuenta del filtro.
   const addSearch = { sobre: search.sobre, cuenta: search.cuenta }
   const [open, setOpen] = useState<Transaction | null>(null)
+  const [kind, setKind] = useState<KindFilter>('all')
+  const personal = space.kind === 'personal'
+  const salary = useMySalary()
   const accounts = useAccounts(space.id)
   const budget = useBudget(space.id, month)
   const uncategorized = useTransactions(space.id, { uncategorized: true, limit: 100 })
@@ -45,9 +52,10 @@ export function MovementsPage({ search }: { search: MovementsSearch }) {
     envelopeId: envelopeId || undefined,
   })
 
-  const rows = transactions.data ?? []
-  const income = rows.filter((t) => t.kind === 'income').reduce((sum, t) => sum + t.amount, 0)
-  const expense = rows.filter((t) => t.kind === 'expense').reduce((sum, t) => sum - t.amount, 0)
+  const all = transactions.data ?? []
+  const rows = kind === 'all' ? all : all.filter((t) => t.kind === kind)
+  const income = all.filter((t) => t.kind === 'income').reduce((sum, t) => sum + t.amount, 0)
+  const expense = all.filter((t) => t.kind === 'expense').reduce((sum, t) => sum - t.amount, 0)
   const pendingCount = uncategorized.data?.length ?? 0
 
   return (
@@ -85,6 +93,31 @@ export function MovementsPage({ search }: { search: MovementsSearch }) {
           <Amount value={income - expense} className="font-extrabold" />
         </span>
       </Card>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <SegmentedControl
+          label="Tipo"
+          className="min-w-0 flex-1"
+          options={[
+            { value: 'all', label: 'Todo' },
+            { value: 'expense', label: 'Gastos' },
+            { value: 'income', label: 'Ingresos' },
+            { value: 'transfer', label: 'Transferencias' },
+          ]}
+          value={kind}
+          onChange={setKind}
+        />
+        {personal && salary.data && (
+          <Link
+            to="/agregar"
+            search={{ tipo: 'income', monto: salary.data.amount, de: 'Sueldo' }}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-accent-soft px-4 text-sm font-extrabold text-accent-strong no-underline hover:bg-env-violet focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Icon name="trend" size={18} />
+            Registrar sueldo
+          </Link>
+        )}
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField
