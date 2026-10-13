@@ -94,7 +94,7 @@ export const HELP: Record<HelpTopic, HelpContent> = {
       },
       {
         title: 'Clasificar después',
-        body: 'Si estás apurado, registra el gasto sin sobre. Inicio te avisa y lo clasificas cuando puedas.',
+        body: 'Si estás apurado, registra el gasto sin sobre: Inicio te avisa y lo clasificas cuando puedas. Si te falta el sobre, créalo en el mismo registro con "+ Nuevo sobre".',
       },
       {
         title: 'Meses anteriores',

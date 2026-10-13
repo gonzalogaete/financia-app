@@ -144,6 +144,8 @@ const spaceDataFunctions: Record<string, () => unknown> = {
   payees: () => [],
   envelope_history: () => [],
   goals: () => fake.goals,
+  create_envelope_group: () => 'grp-new',
+  create_envelope: () => 'env-new',
   household_month: () => fake.householdMonth,
   contributions: () => [],
   create_account: () => [

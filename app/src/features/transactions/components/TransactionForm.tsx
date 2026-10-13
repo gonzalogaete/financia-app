@@ -6,7 +6,8 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { SelectField } from '@/components/ui/SelectField'
 import { TextField } from '@/components/ui/TextField'
 import { useAccounts } from '@/features/accounts/api'
-import { useBudget } from '@/features/budget/api'
+import { useBudget, useSeedEnvelopes } from '@/features/budget/api'
+import { QuickEnvelope } from '@/features/budget/components/QuickEnvelope'
 import { errorMessage } from '@/lib/api-error'
 import { currentMonth, todayCl } from '@/lib/month'
 import {
@@ -80,6 +81,8 @@ export function TransactionForm({
   const [notes, setNotes] = useState(transaction?.notes ?? '')
   const [problem, setProblem] = useState<string>()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [creatingEnvelope, setCreatingEnvelope] = useState(false)
+  const seed = useSeedEnvelopes(spaceId)
 
   const all = accounts.data ?? []
   const open = all.filter((account) => !account.closed_at && !account.is_unassigned)
@@ -165,23 +168,73 @@ export function TransactionForm({
         />
       </label>
 
+      {kind !== 'transfer' && (
+        <>
+          <TextField
+            label={kind === 'income' ? 'De dónde (opcional)' : 'Nombre del gasto (opcional)'}
+            value={payee}
+            maxLength={60}
+            list={payeeListId}
+            placeholder={kind === 'income' ? 'Empleador, cliente…' : 'Almuerzo, Jumbo, Uber…'}
+            onChange={(event) => setPayee(event.target.value)}
+          />
+          <datalist id={payeeListId}>
+            {payees.data?.map((item) => (
+              <option key={item.id} value={item.name} />
+            ))}
+          </datalist>
+        </>
+      )}
+
       {kind === 'expense' && (
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="mb-2 p-0 text-sm font-bold">Sobre</legend>
+          {budget.data?.length === 0 && !creatingEnvelope && (
+            <p className="m-0 text-sm text-muted">
+              Aún no tienes sobres. Crea uno aquí mismo, usa los sugeridos o déjalo sin sobre y
+              clasifícalo después.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
-            {budget.data?.map((line) => (
-              <Chip
-                key={line.envelope_id}
-                selected={envelopeId === line.envelope_id}
-                onClick={() => setEnvelopeId(line.envelope_id)}
-              >
-                {line.name}
-              </Chip>
-            ))}
+            {budget.data
+              // "Aporte al hogar" se llena desde Aportes, no a mano.
+              ?.filter((line) => !line.is_contribution)
+              .map((line) => (
+                <Chip
+                  key={line.envelope_id}
+                  selected={envelopeId === line.envelope_id}
+                  onClick={() => setEnvelopeId(line.envelope_id)}
+                >
+                  {line.name}
+                </Chip>
+              ))}
             <Chip selected={envelopeId === null} onClick={() => setEnvelopeId(null)}>
               Sin sobre
             </Chip>
+            {!creatingEnvelope && (
+              <Chip onClick={() => setCreatingEnvelope(true)}>+ Nuevo sobre</Chip>
+            )}
+            {budget.data?.length === 0 && !creatingEnvelope && (
+              <Chip disabled={seed.isPending} onClick={() => seed.mutate()}>
+                {seed.isPending ? 'Creando…' : 'Usar sobres sugeridos'}
+              </Chip>
+            )}
           </div>
+          {seed.error && (
+            <p role="alert" className="m-0 text-sm text-over">
+              {errorMessage(seed.error)}
+            </p>
+          )}
+          {creatingEnvelope && (
+            <QuickEnvelope
+              spaceId={spaceId}
+              onCreated={(id) => {
+                setEnvelopeId(id)
+                setCreatingEnvelope(false)
+              }}
+              onCancel={() => setCreatingEnvelope(false)}
+            />
+          )}
         </fieldset>
       )}
 
@@ -229,24 +282,6 @@ export function TransactionForm({
           setProblem(undefined)
         }}
       />
-
-      {kind !== 'transfer' && (
-        <>
-          <TextField
-            label={kind === 'income' ? 'De dónde (opcional)' : 'Dónde (opcional)'}
-            value={payee}
-            maxLength={60}
-            list={payeeListId}
-            placeholder={kind === 'income' ? 'Empleador, cliente…' : 'Jumbo, Copec…'}
-            onChange={(event) => setPayee(event.target.value)}
-          />
-          <datalist id={payeeListId}>
-            {payees.data?.map((item) => (
-              <option key={item.id} value={item.name} />
-            ))}
-          </datalist>
-        </>
-      )}
 
       <TextField
         label="Nota (opcional)"
