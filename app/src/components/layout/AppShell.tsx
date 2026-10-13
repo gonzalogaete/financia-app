@@ -8,7 +8,8 @@ import { useActiveSpace } from '@/features/space/active-space'
 import { Logo } from './Logo'
 import { SpaceSwitcher } from './SpaceSwitcher'
 
-type AppPath = '/' | '/movimientos' | '/presupuesto' | '/ahorros' | '/cuentas' | '/ajustes'
+type AppPath =
+  '/' | '/movimientos' | '/presupuesto' | '/ahorros' | '/aportes' | '/cuentas' | '/ajustes'
 
 interface NavItem {
   to: AppPath
@@ -28,6 +29,9 @@ const SIDEBAR_ITEMS: NavItem[] = [
   { to: '/cuentas', label: 'Cuentas', icon: 'bank' },
   { to: '/ajustes', label: 'Ajustes', icon: 'settings' },
 ]
+
+/** Aportes solo aparece si el usuario pertenece a un Hogar. */
+const CONTRIBUTIONS_ITEM: NavItem = { to: '/aportes', label: 'Aportes al hogar', icon: 'home' }
 
 /**
  * Armazón de la app (maqueta v1): barra lateral en escritorio (≥ 1024 px) y barra inferior con el
@@ -62,13 +66,19 @@ function Shell() {
 }
 
 function Sidebar() {
+  const { spaces } = useActiveSpace()
+  const hasHousehold = spaces.some((space) => space.kind === 'shared')
+  // Aportes va después de Ahorros, solo si hay Hogar.
+  const items = hasHousehold
+    ? [...SIDEBAR_ITEMS.slice(0, 4), CONTRIBUTIONS_ITEM, ...SIDEBAR_ITEMS.slice(4)]
+    : SIDEBAR_ITEMS
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r border-line bg-surface px-4.5 py-7 lg:flex">
       <Logo className="px-2" />
       <SpaceSwitcher />
       <QuickAddButton />
       <nav aria-label="Navegación principal" className="flex flex-col gap-1">
-        {SIDEBAR_ITEMS.map((item) => (
+        {items.map((item) => (
           <Link
             key={item.to}
             to={item.to}

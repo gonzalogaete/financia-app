@@ -20,6 +20,7 @@ import { AccountsPage } from './routes/AccountsPage'
 import { AddPage, type AddSearch } from './routes/AddPage'
 import { BudgetPage } from './routes/BudgetPage'
 import { ClassifyPage } from './routes/ClassifyPage'
+import { ContributionsPage } from './routes/ContributionsPage'
 import { EnvelopePage } from './routes/EnvelopePage'
 import { GoalPage } from './routes/GoalPage'
 import { HomePage } from './routes/HomePage'
@@ -187,6 +188,12 @@ const goalRoute = createRoute({
   },
 })
 
+const contributionsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/aportes',
+  component: ContributionsPage,
+})
+
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/ajustes',
@@ -260,6 +267,7 @@ const routeTree = rootRoute.addChildren([
       budgetRoute,
       envelopeRoute,
       savingsRoute,
+      contributionsRoute,
       goalRoute,
       accountsRoute,
       settingsRoute,

@@ -455,3 +455,71 @@ describe('recordatorio del sueldo', () => {
     expect(screen.queryByText('Recordatorio: ¿llegó tu sueldo?')).not.toBeInTheDocument()
   })
 })
+
+describe('capa 5: aportes al hogar', () => {
+  const row = (overrides: Record<string, unknown>) => ({
+    user_id: 'u1',
+    display_name: 'Gonzalo Gaete',
+    share_bp: 6000,
+    is_custom: false,
+    required: 600000,
+    contributed: 250000,
+    is_me: true,
+    total_required: 1000000,
+    shares_ok: true,
+    ...overrides,
+  })
+
+  it('"Aportar" propone lo que falta y, sin cuentas, aporta "sin cuenta"', async () => {
+    resetFake({
+      session: fakeSession(),
+      spaces: [personalSpace(), household()],
+      householdMonth: [
+        row({}),
+        row({
+          user_id: 'u2',
+          display_name: 'Ayleen',
+          share_bp: 4000,
+          required: 400000,
+          contributed: 0,
+          is_me: false,
+        }),
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/aportes')
+
+    expect(await screen.findByText(/60%/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Aportar' }))
+    expect(screen.getByLabelText('Monto en pesos')).toHaveValue('350.000')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Aportar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'record_contribution',
+        expect.objectContaining({
+          p_amount: 350000,
+          p_from_account_id: undefined,
+          p_to_account_id: undefined,
+        }),
+      ),
+    )
+  })
+
+  it('el menú lateral muestra Aportes solo a quien tiene Hogar', async () => {
+    resetFake({ session: fakeSession() })
+    const first = renderApp('/')
+    const sidebar = await screen.findByRole('complementary')
+    expect(
+      within(sidebar).queryByRole('link', { name: 'Aportes al hogar' }),
+    ).not.toBeInTheDocument()
+    first.unmount()
+
+    resetFake({ session: fakeSession(), spaces: [personalSpace(), household()] })
+    renderApp('/')
+    const withHousehold = await screen.findByRole('complementary')
+    expect(
+      within(withHousehold).getByRole('link', { name: 'Aportes al hogar' }),
+    ).toBeInTheDocument()
+  })
+})
