@@ -9,6 +9,8 @@ import { useHome, type HomeSummary } from '@/features/home/api'
 import { useMe } from '@/features/household/api'
 import { firstName } from '@/features/household/labels'
 import { useActiveSpace } from '@/features/space/active-space'
+import { useTransactions } from '@/features/transactions/api'
+import { TransactionList } from '@/features/transactions/components/TransactionList'
 import { errorMessage } from '@/lib/api-error'
 import { formatMoney } from '@/lib/money'
 import { currentMonth, dayLabel, monthLabel } from '@/lib/month'
@@ -48,8 +50,13 @@ export function HomePage() {
       </header>
 
       {summary && personal && <IncomeCard summary={summary} />}
+      {summary && summary.uncategorized_count > 0 && (
+        <UncategorizedCard count={summary.uncategorized_count} />
+      )}
       {summary && <BalanceCard summary={summary} />}
+      {summary && <LastMonthCard summary={summary} />}
       {summary && <BudgetCard summary={summary} />}
+      <RecentCard spaceId={space.id} shared={!personal} />
       <ModuleCard
         to="/ahorros"
         icon="target"
@@ -84,9 +91,14 @@ function IncomeCard({ summary }: { summary: HomeSummary }) {
     return (
       <Card role="status" className="bg-warn-soft text-warn-ink">
         <span className="font-extrabold">Esperando tu sueldo</span>
-        <span className="text-sm">
-          Debía llegar el {dayLabel(summary.pay_date)}. Cuando llegue, regístralo como ingreso.
-        </span>
+        <span className="text-sm">Debía llegar el {dayLabel(summary.pay_date)}.</span>
+        <Link
+          to="/agregar"
+          search={{ tipo: 'income', monto: summary.salary, de: 'Sueldo' }}
+          className="inline-flex min-h-11 items-center justify-center self-start rounded-2xl bg-accent px-4 text-sm font-extrabold text-surface no-underline hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          Llegó: registrarlo
+        </Link>
       </Card>
     )
   }
@@ -96,6 +108,67 @@ function IncomeCard({ summary }: { summary: HomeSummary }) {
       <span className="text-sm">
         Tu sueldo llega el <strong>{dayLabel(summary.pay_date)}</strong>
       </span>
+    </Card>
+  )
+}
+
+function UncategorizedCard({ count }: { count: number }) {
+  return (
+    <Link
+      to="/clasificar"
+      className="flex items-center gap-3 rounded-card bg-warn-soft p-4 font-bold text-warn-ink no-underline focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      <Icon name="bell" />
+      {count === 1 ? 'Tienes 1 gasto sin sobre' : `Tienes ${count} gastos sin sobre`}
+      <span className="ml-auto text-sm font-extrabold">Clasificar ›</span>
+    </Link>
+  )
+}
+
+/** Cierre del mes anterior: lo que realmente quedó (ingresos menos gastos registrados). */
+function LastMonthCard({ summary }: { summary: HomeSummary }) {
+  if (summary.prev_income === 0 && summary.prev_expense === 0) return null
+  const leftover = summary.prev_income - summary.prev_expense
+  return (
+    <Card className="gap-1">
+      <span className="font-extrabold">
+        {leftover >= 0
+          ? `Te sobraron ${formatMoney(leftover, 'CLP')} de ${monthName(summary.prev_month)}`
+          : `En ${monthName(summary.prev_month)} gastaste ${formatMoney(-leftover, 'CLP')} más de lo que entró`}
+      </span>
+      <span className="text-[13px] text-muted">
+        Entraron {formatMoney(summary.prev_income, 'CLP')} y salieron{' '}
+        {formatMoney(summary.prev_expense, 'CLP')} en gastos.
+      </span>
+    </Card>
+  )
+}
+
+const monthName = (month: string) => monthLabel(month).replace(/ de \d{4}$/, '')
+
+function RecentCard({ spaceId, shared }: { spaceId: string; shared: boolean }) {
+  const recent = useTransactions(spaceId, { limit: 5 })
+  if (!recent.data) return null
+  return (
+    <Card as="section" aria-labelledby="recent-title">
+      <div className="flex items-center justify-between">
+        <h2 id="recent-title" className="m-0 text-base font-extrabold">
+          Últimos movimientos
+        </h2>
+        <Link to="/movimientos" className="text-sm font-extrabold text-accent">
+          Ver todos
+        </Link>
+      </div>
+      {recent.data.length === 0 ? (
+        <p className="m-0 text-sm text-muted">
+          Aún no registras movimientos.{' '}
+          <Link to="/agregar" className="font-extrabold text-accent">
+            Registrar uno
+          </Link>
+        </p>
+      ) : (
+        <TransactionList transactions={recent.data} showAuthor={shared} />
+      )}
     </Card>
   )
 }

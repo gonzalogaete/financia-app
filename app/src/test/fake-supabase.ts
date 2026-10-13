@@ -44,6 +44,8 @@ interface FakeState {
   householdError: FakeError
   /** Si existe, las llamadas de Auth con correo y clave responden este error. */
   authError: { message: string; code?: string; status?: number } | null
+  /** Campos del Home que el test quiere distintos al espacio vacío. */
+  home: Record<string, unknown>
 }
 
 export interface FakeInvite {
@@ -107,6 +109,12 @@ const emptyHome = () => ({
   available: 0,
   envelope_count: 0,
   overspent_count: 0,
+  month_income: 0,
+  month_expense: 0,
+  prev_month: '2026-09',
+  prev_income: 0,
+  prev_expense: 0,
+  uncategorized_count: 0,
   salary: null,
   pay_date: null,
   income_received: false,
@@ -118,12 +126,15 @@ const emptyHome = () => ({
 })
 
 const spaceDataFunctions: Record<string, () => unknown> = {
-  home: () => [emptyHome()],
+  home: () => [{ ...emptyHome(), ...fake.home }],
   accounts: () => [],
   institutions: () => [],
   envelope_groups: () => [],
   budget: () => [],
   my_salary: () => [],
+  transactions: () => [],
+  payees: () => [],
+  envelope_history: () => [],
   complete_onboarding: () => null,
 }
 
@@ -137,6 +148,7 @@ export const fake: FakeState = {
   invitePreview: null,
   householdError: null,
   authError: null,
+  home: {},
 }
 
 const listeners = new Set<AuthListener>()
@@ -162,6 +174,7 @@ export function resetFake(overrides: Partial<FakeState> = {}) {
   fake.invitePreview = null
   fake.householdError = null
   fake.authError = null
+  fake.home = {}
   nextInvite = 1
   Object.assign(fake, overrides)
   listeners.clear()

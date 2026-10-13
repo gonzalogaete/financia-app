@@ -267,7 +267,7 @@ describe('navegación', () => {
     expect(names(bottom)).toEqual([
       'Inicio',
       'Movimientos',
-      'Agregar gasto',
+      'Registrar movimiento',
       'Presupuesto',
       'Ahorros',
     ])
@@ -283,12 +283,12 @@ describe('navegación', () => {
     await screen.findByRole('heading', { name: 'Hola, Gonzalo' })
     const bottom = screen.getAllByRole('navigation', { name: 'Navegación principal' })[1]!
 
-    await user.click(within(bottom).getByRole('link', { name: 'Movimientos' }))
-    expect(await screen.findByRole('heading', { name: 'Movimientos' })).toBeInTheDocument()
+    await user.click(within(bottom).getByRole('link', { name: 'Ahorros' }))
+    expect(await screen.findByRole('heading', { name: 'Ahorros' })).toBeInTheDocument()
     expect(screen.getByText('Próximamente')).toBeInTheDocument()
 
-    await user.click(within(bottom).getByRole('link', { name: 'Agregar gasto' }))
-    expect(await screen.findByRole('heading', { name: 'Agregar gasto' })).toBeInTheDocument()
+    await user.click(within(bottom).getByRole('link', { name: 'Registrar movimiento' }))
+    expect(await screen.findByRole('heading', { name: 'Registrar movimiento' })).toBeInTheDocument()
   })
 
   it('Ajustes muestra al usuario y "Cerrar sesión" vuelve a /login limpiando la caché', async () => {
@@ -331,5 +331,31 @@ describe('capa 2: primer ingreso y cuentas', () => {
         expect.objectContaining({ p_type: 'credit', p_opening_balance: -300000 }),
       ),
     )
+  })
+})
+
+describe('capa 3: movimientos', () => {
+  it('"Llegó" registra el sueldo con el monto ya puesto', async () => {
+    resetFake({
+      session: fakeSession(),
+      home: { salary: 1500000, pay_date: '2026-10-01', awaiting_income: true },
+    })
+    const user = userEvent.setup()
+    renderApp('/')
+
+    await user.click(await screen.findByRole('link', { name: 'Llegó: registrarlo' }))
+    expect(await screen.findByRole('heading', { name: 'Registrar ingreso' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Monto')).toHaveValue('1.500.000')
+    expect(screen.getByRole('button', { name: 'Ingreso' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('los gastos sin sobre avisan en el Home y llevan a clasificar', async () => {
+    resetFake({ session: fakeSession(), home: { uncategorized_count: 2 } })
+    const user = userEvent.setup()
+    const { router } = renderApp('/')
+
+    await user.click(await screen.findByRole('link', { name: /Tienes 2 gastos sin sobre/ }))
+    expect(await screen.findByRole('heading', { name: 'Clasificar gastos' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/clasificar')
   })
 })

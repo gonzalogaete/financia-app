@@ -17,6 +17,12 @@ export interface HomeSummary {
   available: number
   envelope_count: number
   overspent_count: number
+  month_income: number
+  month_expense: number
+  prev_month: string
+  prev_income: number
+  prev_expense: number
+  uncategorized_count: number
   salary: number | null
   pay_date: string | null
   income_received: boolean

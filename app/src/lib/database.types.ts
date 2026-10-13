@@ -128,12 +128,35 @@ export type Database = {
           token: string
         }[]
       }
+      create_transaction: {
+        Args: {
+          p_account_id: string
+          p_amount: number
+          p_date?: string
+          p_envelope_id?: string
+          p_kind: string
+          p_notes?: string
+          p_payee?: string
+        }
+        Returns: string
+      }
+      create_transfer: {
+        Args: {
+          p_amount: number
+          p_date?: string
+          p_from_account_id: string
+          p_notes?: string
+          p_to_account_id: string
+        }
+        Returns: string
+      }
       delete_account: { Args: { p_account_id: string }; Returns: undefined }
       delete_envelope: { Args: { p_envelope_id: string }; Returns: undefined }
       delete_envelope_group: {
         Args: { p_group_id: string }
         Returns: undefined
       }
+      delete_transaction: { Args: { p_id: string }; Returns: undefined }
       envelope_groups: {
         Args: { p_space_id: string }
         Returns: {
@@ -141,6 +164,15 @@ export type Database = {
           id: string
           name: string
           sort_order: number
+        }[]
+      }
+      envelope_history: {
+        Args: { p_envelope_id: string; p_month?: string; p_months?: number }
+        Returns: {
+          available: number
+          budgeted: number
+          month: string
+          spent: number
         }[]
       }
       home: {
@@ -155,13 +187,19 @@ export type Database = {
           envelope_count: number
           income_received: boolean
           month: string
+          month_expense: number
+          month_income: number
           overspent_count: number
           pay_date: string
+          prev_expense: number
+          prev_income: number
+          prev_month: string
           salary: number
           spent: number
           tracking_balance: number
           uf_date: string
           uf_value: number
+          uncategorized_count: number
           usd_date: string
           usd_value: number
         }[]
@@ -225,6 +263,13 @@ export type Database = {
           role: string
         }[]
       }
+      payees: {
+        Args: { p_space_id: string }
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
       remove_member: {
         Args: { p_space_id: string; p_user_id: string }
         Returns: undefined
@@ -259,6 +304,10 @@ export type Database = {
         Args: { p_amount: number; p_from_month?: string; p_pay_day: number }
         Returns: undefined
       }
+      set_transaction_envelope: {
+        Args: { p_envelope_id: string; p_id: string }
+        Returns: undefined
+      }
       space_members: {
         Args: { p_space_id: string }
         Returns: {
@@ -266,6 +315,33 @@ export type Database = {
           display_name: string
           role: string
           user_id: string
+        }[]
+      }
+      transactions: {
+        Args: {
+          p_account_id?: string
+          p_envelope_id?: string
+          p_limit?: number
+          p_month?: string
+          p_space_id: string
+          p_uncategorized?: boolean
+        }
+        Returns: {
+          account_id: string
+          account_name: string
+          amount: number
+          created_at: string
+          created_by: string
+          created_by_name: string
+          date: string
+          envelope_id: string
+          envelope_name: string
+          id: string
+          kind: string
+          notes: string
+          payee_name: string
+          transfer_account_id: string
+          transfer_account_name: string
         }[]
       }
       transfer_ownership: {
@@ -312,6 +388,18 @@ export type Database = {
           onboarding_completed_at: string
           personal_space_id: string
         }[]
+      }
+      update_transaction: {
+        Args: {
+          p_account_id: string
+          p_amount: number
+          p_date: string
+          p_envelope_id?: string
+          p_id: string
+          p_notes?: string
+          p_payee?: string
+        }
+        Returns: undefined
       }
     }
     Enums: {
@@ -671,6 +759,41 @@ export type Database = {
         }
         Relationships: []
       }
+      payees: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          household_id: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          household_id: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          household_id?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payees_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -710,6 +833,8 @@ export type Database = {
           id: string
           kind: string
           notes: string | null
+          payee_id: string | null
+          transfer_id: string | null
           updated_at: string
         }
         Insert: {
@@ -723,6 +848,8 @@ export type Database = {
           id?: string
           kind: string
           notes?: string | null
+          payee_id?: string | null
+          transfer_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -736,6 +863,8 @@ export type Database = {
           id?: string
           kind?: string
           notes?: string | null
+          payee_id?: string | null
+          transfer_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -751,6 +880,20 @@ export type Database = {
             columns: ["envelope_id"]
             isOneToOne: false
             referencedRelation: "envelopes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_payee_id_fkey"
+            columns: ["payee_id"]
+            isOneToOne: false
+            referencedRelation: "payees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
             referencedColumns: ["id"]
           },
         ]
@@ -787,6 +930,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_space: { Args: { p_account_id: string }; Returns: string }
       active_household_of: { Args: { p_user_id: string }; Returns: string }
       current_month: { Args: never; Returns: string }
       current_user_has_password: { Args: never; Returns: boolean }
@@ -810,6 +954,10 @@ export type Database = {
       }
       is_household_owner: { Args: { p_household_id: string }; Returns: boolean }
       month_start: { Args: { p_month: string }; Returns: string }
+      payee_for: {
+        Args: { p_name: string; p_space_id: string }
+        Returns: string
+      }
       rate_on: { Args: { p_currency: string; p_date: string }; Returns: number }
       shares_household_with: { Args: { p_user_id: string }; Returns: boolean }
       to_clp: {

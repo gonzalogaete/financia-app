@@ -142,7 +142,7 @@ function BottomNav() {
       ))}
       <Link
         to="/agregar"
-        aria-label="Agregar gasto"
+        aria-label="Registrar movimiento"
         className="-mt-6.5 flex size-14.5 items-center justify-center rounded-[20px] bg-accent text-surface transition-colors hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <Icon name="plus" size={28} strokeWidth={2.4} />

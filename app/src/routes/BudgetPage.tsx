@@ -1,9 +1,11 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PageError, PageLoading } from '@/components/layout/PageStatus'
 import { Amount } from '@/components/ui/Amount'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
+import { MonthNav } from '@/components/ui/MonthNav'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import {
   useBudget,
@@ -18,7 +20,7 @@ import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/money'
-import { addMonths, currentMonth, monthLabel } from '@/lib/month'
+import { currentMonth } from '@/lib/month'
 
 type Editing =
   | { kind: 'envelope'; line?: BudgetLine; groupId?: string }
@@ -35,6 +37,7 @@ export function BudgetPage() {
   const seed = useSeedEnvelopes(space.id)
   const [editing, setEditing] = useState<Editing | null>(null)
   const shared = space.kind === 'shared'
+  const navigate = useNavigate()
 
   if (groups.isPending || budget.isPending) return <PageLoading />
   if (groups.isError || budget.isError) {
@@ -54,25 +57,7 @@ export function BudgetPage() {
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="m-0 font-display text-3xl font-bold tracking-tight">Presupuesto</h1>
-        <div className="flex items-center gap-1" role="group" aria-label="Mes">
-          <Button
-            variant="ghost"
-            aria-label="Mes anterior"
-            onClick={() => setMonth(addMonths(month, -1))}
-          >
-            ‹
-          </Button>
-          <span className="min-w-36 text-center text-sm font-extrabold first-letter:uppercase">
-            {monthLabel(month)}
-          </span>
-          <Button
-            variant="ghost"
-            aria-label="Mes siguiente"
-            onClick={() => setMonth(addMonths(month, 1))}
-          >
-            ›
-          </Button>
-        </div>
+        <MonthNav month={month} onChange={setMonth} />
       </header>
 
       <Card tone="accent">
@@ -113,7 +98,13 @@ export function BudgetPage() {
             lines={lines.filter((line) => line.group_id === group.id)}
             onEditGroup={() => setEditing({ kind: 'group', group })}
             onAdd={() => setEditing({ kind: 'envelope', groupId: group.id })}
-            onSelect={(line) => setEditing({ kind: 'envelope', line })}
+            onSelect={(line) =>
+              void navigate({
+                to: '/presupuesto/$envelopeId',
+                params: { envelopeId: line.envelope_id },
+                search: { mes: month },
+              })
+            }
           />
         ))
       )}
