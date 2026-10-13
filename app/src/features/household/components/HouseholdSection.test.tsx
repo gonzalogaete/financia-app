@@ -16,7 +16,7 @@ const gonzalo = { user_id: 'u1', display_name: 'Gonzalo Gaete', avatar_url: null
 const ayleen = { user_id: 'u2', display_name: 'Ayleen', avatar_url: null }
 
 /** Ajustes con el Hogar `h1`; por defecto, Gonzalo es el owner y Ayleen miembro. */
-function setup(role: 'owner' | 'member' = 'owner', withAyleen = true) {
+function setup(role: 'owner' | 'editor' = 'owner', withAyleen = true) {
   resetFake({
     session: fakeSession(),
     spaces: [personalSpace(), household({ role, member_count: withAyleen ? 2 : 1 })],
@@ -24,7 +24,7 @@ function setup(role: 'owner' | 'member' = 'owner', withAyleen = true) {
       h1: withAyleen
         ? [
             { ...gonzalo, role },
-            { ...ayleen, role: role === 'owner' ? 'member' : 'owner' },
+            { ...ayleen, role: role === 'owner' ? 'editor' : 'owner' },
           ]
         : [{ ...gonzalo, role: 'owner' }],
     },
@@ -49,7 +49,7 @@ beforeEach(() => {
 
 describe('Ajustes → Hogar', () => {
   it('un miembro no ve las acciones del owner, pero puede salir', async () => {
-    const { section } = setup('member')
+    const { section } = setup('editor')
     const region = await section()
 
     expect(within(region).getByText('Ayleen')).toBeInTheDocument()

@@ -1,9 +1,9 @@
 const ROLE_LABELS: Record<string, string> = {
   owner: 'Propietario',
-  member: 'Miembro',
+  editor: 'Editor',
 }
 
-/** Nombre visible del rol en el hogar (`owner` | `member`). */
+/** Nombre visible del rol en el hogar (`owner` | `editor`). */
 export function roleLabel(role: string): string {
   return ROLE_LABELS[role] ?? role
 }

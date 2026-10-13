@@ -1,11 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import { PageError, PageLoading } from '@/components/layout/PageStatus'
-import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { useSignOut } from '@/features/auth/api'
-import { PayCycleSettings } from '@/features/budget/components/PayCycleSettings'
+import { AccountSection } from '@/features/auth/components/AccountSection'
 import { useMe } from '@/features/household/api'
 import { HouseholdSection } from '@/features/household/components/HouseholdSection'
 import { useActiveSpace } from '@/features/space/active-space'
@@ -15,7 +14,7 @@ import { errorMessage } from '@/lib/api-error'
 export function SettingsPage() {
   const me = useMe()
   const signOut = useSignOut()
-  const { space, spaces } = useActiveSpace()
+  const { spaces } = useActiveSpace()
   const household = spaces.find((space) => space.kind === 'shared')
 
   return (
@@ -26,15 +25,7 @@ export function SettingsPage() {
       {me.isError && (
         <PageError message={errorMessage(me.error)} onRetry={() => void me.refetch()} />
       )}
-      {me.isSuccess && (
-        <Card as="section" aria-label="Tu cuenta" className="flex-row items-center gap-3">
-          <Avatar name={me.data.display_name || me.data.email} src={me.data.avatar_url} size={48} />
-          <div className="flex min-w-0 flex-col">
-            <span className="truncate font-extrabold">{me.data.display_name}</span>
-            <span className="truncate text-sm text-muted">{me.data.email}</span>
-          </div>
-        </Card>
-      )}
+      {me.isSuccess && <AccountSection me={me.data} />}
 
       {/* En el celular, Cuentas no está en la barra inferior: se llega desde aquí. */}
       <Link
@@ -67,8 +58,6 @@ export function SettingsPage() {
           </Link>
         </Card>
       )}
-
-      <PayCycleSettings key={space.id} space={space} />
 
       {signOut.isError && (
         <p role="alert" className="m-0 rounded-tile bg-warn-soft p-3 text-sm text-warn-ink">

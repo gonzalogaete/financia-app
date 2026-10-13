@@ -12,9 +12,22 @@ export const meQueryOptions = queryOptions({
   },
 })
 
-/** Perfil del usuario actual: `{ id, display_name, avatar_url, email, personal_space_id }`. */
+/** Perfil del usuario actual (`api.me`): nombre, avatar, correo, espacio Personal y si tiene clave. */
 export function useMe() {
   return useQuery(meQueryOptions)
+}
+
+/** Cambia el nombre visible del usuario. */
+export function useUpdateProfile() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (displayName: string) => {
+      const [me] = unwrap(await api().rpc('update_profile', { p_display_name: displayName }))
+      if (!me) throw new ApiError('No pudimos guardar tu nombre. Inténtalo de nuevo.')
+      return me
+    },
+    onSuccess: (me) => queryClient.setQueryData(meQueryOptions.queryKey, me),
+  })
 }
 
 /** Crea el Hogar (espacio compartido) y refresca la lista de espacios. */

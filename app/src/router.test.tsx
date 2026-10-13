@@ -44,7 +44,7 @@ describe('rutas protegidas', () => {
 
     expect(await screen.findByRole('button', { name: 'Continuar con Google' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Financia' })).toBeInTheDocument()
-    expect(screen.queryByLabelText(/contraseña|correo/i)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Correo')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
     expect(router.state.location.search).toEqual({ redirect: '/movimientos' })
   })
