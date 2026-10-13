@@ -5,6 +5,8 @@ import { Amount } from '@/components/ui/Amount'
 import { Card } from '@/components/ui/Card'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import { ProgressBar } from '@/components/ui/ProgressBar'
+import { useGoals } from '@/features/goals/api'
+import { GoalCard } from '@/features/goals/components/GoalCard'
 import { useHome, type HomeSummary } from '@/features/home/api'
 import { useMe } from '@/features/household/api'
 import { firstName } from '@/features/household/labels'
@@ -57,12 +59,7 @@ export function HomePage() {
       {summary && <LastMonthCard summary={summary} />}
       {summary && <BudgetCard summary={summary} />}
       <RecentCard spaceId={space.id} shared={!personal} />
-      <ModuleCard
-        to="/ahorros"
-        icon="target"
-        title="Ahorros"
-        detail="Pronto: tus metas en pesos o UF, cuánto llevas y en cuántos meses llegas."
-      />
+      <SavingsCard spaceId={space.id} shared={!personal} />
       {summary && <RatesLine summary={summary} />}
     </>
   )
@@ -170,6 +167,39 @@ function RecentCard({ spaceId, shared }: { spaceId: string; shared: boolean }) {
         <TransactionList transactions={recent.data} showAuthor={shared} />
       )}
     </Card>
+  )
+}
+
+/** Ahorros: total en metas y la meta más cercana a cumplirse. */
+function SavingsCard({ spaceId, shared }: { spaceId: string; shared: boolean }) {
+  const goals = useGoals(spaceId)
+  if (!goals.data) return null
+  if (goals.data.length === 0) {
+    return (
+      <ModuleCard
+        to="/ahorros"
+        icon="target"
+        title="Ahorros"
+        detail="Crea una meta (en pesos o UF) y te decimos en cuánto tiempo llegas."
+      />
+    )
+  }
+  const total = goals.data.reduce((sum, goal) => sum + goal.saved, 0)
+  // La más cercana: la de mayor avance que aún no se cumple; si ninguna tiene objetivo, la primera.
+  const next =
+    [...goals.data]
+      .filter((goal) => goal.progress !== null && goal.progress < 1)
+      .sort((a, b) => (b.progress ?? 0) - (a.progress ?? 0))[0] ?? goals.data[0]
+  return (
+    <section aria-label="Ahorros" className="flex flex-col gap-2">
+      <span className="flex items-baseline justify-between px-1">
+        <span className="font-extrabold">Ahorros</span>
+        <span className="text-sm text-muted">
+          Total <Amount value={total} className="font-extrabold text-ink" />
+        </span>
+      </span>
+      {next && <GoalCard goal={next} shared={shared} />}
+    </section>
   )
 }
 

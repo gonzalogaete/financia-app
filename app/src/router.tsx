@@ -20,8 +20,8 @@ import { AccountsPage } from './routes/AccountsPage'
 import { AddPage, type AddSearch } from './routes/AddPage'
 import { BudgetPage } from './routes/BudgetPage'
 import { ClassifyPage } from './routes/ClassifyPage'
-import { ComingSoonPage } from './routes/ComingSoonPage'
 import { EnvelopePage } from './routes/EnvelopePage'
+import { GoalPage } from './routes/GoalPage'
 import { HomePage } from './routes/HomePage'
 import { JoinPage } from './routes/JoinPage'
 import { LoginPage } from './routes/LoginPage'
@@ -29,6 +29,7 @@ import { MovementsPage, type MovementsSearch } from './routes/MovementsPage'
 import { NewHouseholdPage } from './routes/NewHouseholdPage'
 import { NewPasswordPage } from './routes/NewPasswordPage'
 import { OnboardingPage } from './routes/OnboardingPage'
+import { SavingsPage } from './routes/SavingsPage'
 import { SettingsPage } from './routes/SettingsPage'
 
 export interface RouterContext {
@@ -97,13 +98,6 @@ const appRoute = createRoute({
   },
   component: AppShell,
 })
-
-const appPage = <TPath extends string>(path: TPath, title: string) =>
-  createRoute({
-    getParentRoute: () => appRoute,
-    path,
-    component: () => <ComingSoonPage title={title} />,
-  })
 
 const homeRoute = createRoute({ getParentRoute: () => appRoute, path: '/', component: HomePage })
 const accountsRoute = createRoute({
@@ -175,6 +169,21 @@ const envelopeRoute = createRoute({
     const { envelopeId } = envelopeRoute.useParams()
     const { mes } = envelopeRoute.useSearch()
     return <EnvelopePage key={envelopeId} envelopeId={envelopeId} month={mes} />
+  },
+})
+
+const savingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/ahorros',
+  component: SavingsPage,
+})
+
+const goalRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/ahorros/$goalId',
+  component: function GoalRoute() {
+    const { goalId } = goalRoute.useParams()
+    return <GoalPage key={goalId} goalId={goalId} />
   },
 })
 
@@ -250,7 +259,8 @@ const routeTree = rootRoute.addChildren([
       classifyRoute,
       budgetRoute,
       envelopeRoute,
-      appPage('/ahorros', 'Ahorros'),
+      savingsRoute,
+      goalRoute,
       accountsRoute,
       settingsRoute,
       newHouseholdRoute,

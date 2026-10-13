@@ -277,7 +277,7 @@ describe('navegación', () => {
     )
   })
 
-  it('las secciones pendientes muestran "Próximamente"', async () => {
+  it('Ahorros y el "+" de la barra inferior abren sus pantallas', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await screen.findByRole('heading', { name: 'Hola, Gonzalo' })
@@ -285,7 +285,7 @@ describe('navegación', () => {
 
     await user.click(within(bottom).getByRole('link', { name: 'Ahorros' }))
     expect(await screen.findByRole('heading', { name: 'Ahorros' })).toBeInTheDocument()
-    expect(screen.getByText('Próximamente')).toBeInTheDocument()
+    expect(screen.getByText('Aún no tienes metas')).toBeInTheDocument()
 
     await user.click(within(bottom).getByRole('link', { name: 'Registrar movimiento' }))
     expect(await screen.findByRole('heading', { name: 'Registrar movimiento' })).toBeInTheDocument()

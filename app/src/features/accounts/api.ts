@@ -21,6 +21,8 @@ export interface Account {
   created_at: string
   /** Bolsillo "Sin cuenta" del espacio: solo cambia su saldo. */
   is_unassigned: boolean
+  /** Cuánto de su saldo apartaste para metas (solo lo tuyo). */
+  reserved: number
 }
 
 export interface Institution {

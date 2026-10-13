@@ -137,6 +137,9 @@ const spaceDataFunctions: Record<string, () => unknown> = {
   transactions: () => [],
   payees: () => [],
   envelope_history: () => [],
+  goals: () => [],
+  goal_members: () => [],
+  goal_contributions: () => [],
   complete_onboarding: () => null,
 }
 
