@@ -119,6 +119,8 @@ const emptyHome = () => ({
   prev_income: 0,
   prev_expense: 0,
   uncategorized_count: 0,
+  pending_payments: 0,
+  pending_amount: 0,
   salary: null,
   pay_date: null,
   income_received: false,

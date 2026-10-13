@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/Icon'
 import { MonthNav } from '@/components/ui/MonthNav'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import {
+  isPaymentPending,
   useBudget,
   useEnvelopeGroups,
   useSeedEnvelopes,
@@ -16,6 +17,7 @@ import {
 } from '@/features/budget/api'
 import { EnvelopeDialog } from '@/features/budget/components/EnvelopeDialog'
 import { GroupDialog } from '@/features/budget/components/GroupDialog'
+import { PayDialog } from '@/features/budget/components/PayDialog'
 import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/cn'
@@ -36,6 +38,7 @@ export function BudgetPage() {
   const budget = useBudget(space.id, month)
   const seed = useSeedEnvelopes(space.id)
   const [editing, setEditing] = useState<Editing | null>(null)
+  const [paying, setPaying] = useState<BudgetLine | null>(null)
   const shared = space.kind === 'shared'
   const navigate = useNavigate()
 
@@ -98,6 +101,7 @@ export function BudgetPage() {
             lines={lines.filter((line) => line.group_id === group.id)}
             onEditGroup={() => setEditing({ kind: 'group', group })}
             onAdd={() => setEditing({ kind: 'envelope', groupId: group.id })}
+            onPay={month === currentMonth() ? setPaying : undefined}
             onSelect={(line) =>
               void navigate({
                 to: '/presupuesto/$envelopeId',
@@ -127,6 +131,7 @@ export function BudgetPage() {
           onClose={() => setEditing(null)}
         />
       )}
+      {paying && <PayDialog spaceId={space.id} line={paying} onClose={() => setPaying(null)} />}
       {editing?.kind === 'group' && (
         <GroupDialog spaceId={space.id} group={editing.group} onClose={() => setEditing(null)} />
       )}
@@ -140,12 +145,15 @@ function GroupCard({
   onEditGroup,
   onAdd,
   onSelect,
+  onPay,
 }: {
   group: EnvelopeGroup
   lines: BudgetLine[]
   onEditGroup: () => void
   onAdd: () => void
   onSelect: (line: BudgetLine) => void
+  /** Solo en el mes actual: el pago se registra con fecha de hoy. */
+  onPay?: (line: BudgetLine) => void
 }) {
   const headingId = `group-${group.id}`
   return (
@@ -169,8 +177,21 @@ function GroupCard({
       ) : (
         <ul className="m-0 flex list-none flex-col p-0">
           {lines.map((line) => (
-            <li key={line.envelope_id} className="border-t border-line first:border-t-0">
+            <li
+              key={line.envelope_id}
+              className="flex items-center gap-3 border-t border-line first:border-t-0"
+            >
               <EnvelopeRow line={line} onSelect={() => onSelect(line)} />
+              {onPay && isPaymentPending(line) && (
+                <Button
+                  variant="secondary"
+                  className="shrink-0"
+                  aria-label={`Pagar ${line.name}`}
+                  onClick={() => onPay(line)}
+                >
+                  Pagar
+                </Button>
+              )}
             </li>
           ))}
         </ul>
@@ -190,11 +211,16 @@ function EnvelopeRow({ line, onSelect }: { line: BudgetLine; onSelect: () => voi
     <button
       type="button"
       onClick={onSelect}
-      className="flex w-full cursor-pointer flex-col gap-2 bg-transparent py-3 text-left text-ink focus-visible:outline-2 focus-visible:outline-accent"
+      className="flex min-w-0 flex-1 cursor-pointer flex-col gap-2 bg-transparent py-3 text-left text-ink focus-visible:outline-2 focus-visible:outline-accent"
     >
       <span className="flex items-baseline justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate font-bold">{line.name}</span>
+          {line.pays_once && line.budgeted > 0 && !isPaymentPending(line) && (
+            <span className="shrink-0 rounded-full bg-accent-soft px-2 text-[11px] font-extrabold text-accent-strong">
+              Pagado
+            </span>
+          )}
           {line.is_mandatory && (
             <span className="shrink-0 rounded-full bg-accent-soft px-2 text-[11px] font-extrabold text-accent-strong">
               Fijo

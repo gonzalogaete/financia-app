@@ -69,7 +69,9 @@ export type Database = {
           group_id: string
           is_mandatory: boolean
           is_override: boolean
+          last_account_id: string
           name: string
+          pays_once: boolean
           plan_amount: number
           plan_currency: string
           plan_from: string
@@ -129,6 +131,7 @@ export type Database = {
           p_group_id: string
           p_is_mandatory?: boolean
           p_name: string
+          p_pays_once?: boolean
         }
         Returns: string
       }
@@ -279,6 +282,8 @@ export type Database = {
           month_income: number
           overspent_count: number
           pay_date: string
+          pending_amount: number
+          pending_payments: number
           prev_expense: number
           prev_income: number
           prev_month: string
@@ -485,6 +490,7 @@ export type Database = {
           p_group_id: string
           p_is_mandatory?: boolean
           p_name: string
+          p_pays_once?: boolean
         }
         Returns: undefined
       }
@@ -757,6 +763,7 @@ export type Database = {
           kind: string
           linked_household_id: string | null
           name: string
+          pays_once: boolean
           sort_order: number
           updated_at: string
         }
@@ -771,6 +778,7 @@ export type Database = {
           kind?: string
           linked_household_id?: string | null
           name: string
+          pays_once?: boolean
           sort_order?: number
           updated_at?: string
         }
@@ -785,6 +793,7 @@ export type Database = {
           kind?: string
           linked_household_id?: string | null
           name?: string
+          pays_once?: boolean
           sort_order?: number
           updated_at?: string
         }

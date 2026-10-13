@@ -28,12 +28,21 @@ export interface BudgetLine {
   is_override: boolean
   spent: number
   available: number
+  /** Se paga una vez al mes (suscripción, arriendo, cuenta): el presupuesto ofrece "Pagar". */
+  pays_once: boolean
+  /** Cuenta con que se pagó la última vez (abierta), para proponerla al pagar. */
+  last_account_id: string | null
 }
+
+/** Un sobre de pago único está pendiente mientras lo gastado no cubra lo asignado del mes. */
+export const isPaymentPending = (line: BudgetLine) =>
+  line.pays_once && line.budgeted > 0 && line.spent < line.budgeted
 
 export interface EnvelopeInput {
   name: string
   groupId: string
   isMandatory: boolean
+  paysOnce: boolean
   /** Monto mensual en la moneda del plan (UF con decimales), o null si no tiene. */
   amount: number | null
   currency: PlanCurrency
@@ -110,6 +119,7 @@ export function useCreateEnvelope(spaceId: string) {
           p_amount: input.amount ?? undefined,
           p_currency: input.currency,
           p_is_mandatory: input.isMandatory,
+          p_pays_once: input.paysOnce,
         }),
       ),
     onSuccess: refresh,
@@ -135,6 +145,7 @@ export function useUpdateEnvelope(spaceId: string) {
           p_name: input.name,
           p_group_id: input.groupId,
           p_is_mandatory: input.isMandatory,
+          p_pays_once: input.paysOnce,
         }),
       )
       if (planChanged) {

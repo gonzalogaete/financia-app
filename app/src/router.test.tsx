@@ -523,3 +523,62 @@ describe('capa 5: aportes al hogar', () => {
     ).toBeInTheDocument()
   })
 })
+
+describe('sobres de pago único', () => {
+  const SOBRE = '22222222-2222-4222-8222-222222222222'
+  const netflix = {
+    envelope_id: SOBRE,
+    group_id: 'g1',
+    name: 'Netflix',
+    is_mandatory: false,
+    sort_order: 0,
+    plan_amount: 9990,
+    plan_currency: 'CLP',
+    plan_from: '2026-10',
+    planned: 9990,
+    budgeted: 9990,
+    is_override: false,
+    spent: 0,
+    available: 9990,
+    pays_once: true,
+    last_account_id: null,
+  }
+
+  it('"Pagar" registra hoy el gasto del sobre por lo que falta', async () => {
+    resetFake({ session: fakeSession(), budget: [netflix] })
+    const user = userEvent.setup()
+    renderApp(`/presupuesto/${SOBRE}`)
+
+    await user.click(await screen.findByRole('button', { name: /^Pagar/ }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByLabelText('Monto')).toHaveValue('9.990')
+    await user.click(within(dialog).getByRole('button', { name: 'Pagar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_transaction',
+        expect.objectContaining({
+          p_kind: 'expense',
+          p_amount: 9990,
+          p_envelope_id: SOBRE,
+          p_payee: 'Netflix',
+        }),
+      ),
+    )
+  })
+
+  it('pagado, el sobre ya no ofrece "Pagar"; el Home avisa los pendientes', async () => {
+    resetFake({ session: fakeSession(), budget: [{ ...netflix, spent: 9990, available: 0 }] })
+    const first = renderApp(`/presupuesto/${SOBRE}`)
+    expect(await screen.findByRole('heading', { name: 'Netflix' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Pagar/ })).not.toBeInTheDocument()
+    first.unmount()
+
+    resetFake({
+      session: fakeSession(),
+      home: { envelope_count: 3, pending_payments: 2, pending_amount: 459990 },
+    })
+    renderApp('/')
+    expect(await screen.findByText(/2 pagos pendientes por \$459\.990/)).toBeInTheDocument()
+  })
+})

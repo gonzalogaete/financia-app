@@ -23,6 +23,9 @@ export interface HomeSummary {
   prev_income: number
   prev_expense: number
   uncategorized_count: number
+  /** Sobres de pago único del mes que aún no se pagan, y cuánto suman. */
+  pending_payments: number
+  pending_amount: number
   salary: number | null
   pay_date: string | null
   income_received: boolean

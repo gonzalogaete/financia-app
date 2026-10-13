@@ -64,6 +64,7 @@ export function EnvelopeDialog({
   const [name, setName] = useState(line?.name ?? '')
   const [group, setGroup] = useState(line?.group_id ?? groupId ?? groups[0]?.id ?? '')
   const [mandatory, setMandatory] = useState(line?.is_mandatory ?? false)
+  const [paysOnce, setPaysOnce] = useState(line?.pays_once ?? false)
   const [currency, setCurrency] = useState<PlanCurrency>(initialCurrency)
   const [amount, setAmount] = useState<number | null>(initialAmount)
   const [onlyThisMonth, setOnlyThisMonth] = useState(false)
@@ -83,6 +84,7 @@ export function EnvelopeDialog({
       name: trimmed,
       groupId: group,
       isMandatory: shared && mandatory,
+      paysOnce,
       amount: amount === null ? null : fromMinor(amount, currency),
       currency,
     }
@@ -191,6 +193,22 @@ export function EnvelopeDialog({
             Usar el monto mensual en {monthLabel(month)}
           </Button>
         )}
+
+        <label className="flex min-h-11 items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-5 shrink-0 accent-(--color-accent)"
+            checked={paysOnce}
+            onChange={(event) => setPaysOnce(event.target.checked)}
+          />
+          <span className="flex flex-col">
+            <span className="font-bold">Se paga una vez al mes</span>
+            <span className="text-[13px] text-muted">
+              Suscripciones, arriendo, cuentas: el presupuesto te muestra "Pagar" para registrarlo
+              en un toque.
+            </span>
+          </span>
+        </label>
 
         {shared && (
           <label className="flex min-h-11 items-center gap-3 text-sm font-bold">

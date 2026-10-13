@@ -325,6 +325,14 @@ function BudgetCard({ summary }: { summary: HomeSummary }) {
           ? `te pasaste en ${summary.overspent_count} ${summary.overspent_count === 1 ? 'sobre' : 'sobres'}`
           : `${summary.envelope_count} sobres al día`}
       </span>
+      {summary.pending_payments > 0 && (
+        <span className="text-[13px] font-bold text-warn-ink">
+          {summary.pending_payments === 1
+            ? '1 pago pendiente'
+            : `${summary.pending_payments} pagos pendientes`}{' '}
+          por {formatMoney(summary.pending_amount, 'CLP')}
+        </span>
+      )}
     </Link>
   )
 }
