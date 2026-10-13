@@ -436,3 +436,22 @@ describe('capa 4: ahorros', () => {
     )
   })
 })
+
+describe('recordatorio del sueldo', () => {
+  it('se cierra y se lleva su botón; no vuelve ese mes', async () => {
+    resetFake({
+      session: fakeSession(),
+      home: { salary: 1500000, pay_date: '2026-10-05', awaiting_income: true },
+    })
+    const user = userEvent.setup()
+    const first = renderApp('/')
+
+    await user.click(await screen.findByRole('button', { name: 'Cerrar recordatorio' }))
+    expect(screen.queryByRole('link', { name: 'Llegó: registrarlo' })).not.toBeInTheDocument()
+
+    first.unmount()
+    renderApp('/')
+    await screen.findByRole('heading', { name: 'Hola, Gonzalo' })
+    expect(screen.queryByText('Recordatorio: ¿llegó tu sueldo?')).not.toBeInTheDocument()
+  })
+})

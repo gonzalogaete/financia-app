@@ -14,6 +14,7 @@ import { useActiveSpace } from '@/features/space/active-space'
 import { useTransactions } from '@/features/transactions/api'
 import { TransactionList } from '@/features/transactions/components/TransactionList'
 import { errorMessage } from '@/lib/api-error'
+import { useDismissed } from '@/lib/dismissed'
 import { formatMoney } from '@/lib/money'
 import { currentMonth, dayLabel, monthLabel } from '@/lib/month'
 
@@ -51,7 +52,7 @@ export function HomePage() {
         </h1>
       </header>
 
-      {summary && personal && <IncomeCard summary={summary} />}
+      {summary && personal && <IncomeCard summary={summary} spaceId={space.id} />}
       {summary && summary.uncategorized_count > 0 && (
         <UncategorizedCard count={summary.uncategorized_count} />
       )}
@@ -65,29 +66,36 @@ export function HomePage() {
   )
 }
 
-function IncomeCard({ summary }: { summary: HomeSummary }) {
+/**
+ * Recordatorio del sueldo: solo si pasó el día de pago y no se registró el ingreso. Se puede
+ * cerrar y no vuelve ese mes; el sueldo también se registra desde Movimientos.
+ */
+function IncomeCard({ summary, spaceId }: { summary: HomeSummary; spaceId: string }) {
+  const [nudgeClosed, closeNudge] = useDismissed(`salary-nudge.${spaceId}`)
+  const [reminderClosed, closeReminder] = useDismissed(
+    `salary-reminder.${spaceId}.${summary.month}`,
+  )
+
   if (summary.salary === null || !summary.pay_date) {
-    return (
-      <ModuleCard
-        to="/ajustes"
-        icon="bell"
-        title="Agrega tu sueldo"
-        detail="Con tu día de pago te avisamos si no llegó. Solo tú lo ves."
-      />
-    )
-  }
-  if (summary.income_received) {
+    if (nudgeClosed) return null
     return (
       <Card className="flex-row items-center gap-3">
-        <Icon name="check" className="text-accent" />
-        <span className="font-bold">Tu sueldo de {monthLabel(summary.month)} ya llegó</span>
+        <Icon name="bell" className="shrink-0 text-muted" />
+        <Link to="/ajustes" className="flex min-w-0 flex-1 flex-col text-ink no-underline">
+          <span className="font-extrabold">Agrega tu sueldo</span>
+          <span className="text-sm text-muted">
+            Con tu día de pago te recordamos registrarlo. Solo tú lo ves.
+          </span>
+        </Link>
+        <DismissButton label="Cerrar aviso del sueldo" onClick={closeNudge} />
       </Card>
     )
   }
-  if (summary.awaiting_income) {
-    return (
-      <Card role="status" className="bg-warn-soft text-warn-ink">
-        <span className="font-extrabold">Esperando tu sueldo</span>
+  if (!summary.awaiting_income || reminderClosed) return null
+  return (
+    <Card role="status" className="flex-row items-start gap-3 bg-warn-soft text-warn-ink">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <span className="font-extrabold">Recordatorio: ¿llegó tu sueldo?</span>
         <span className="text-sm">Debía llegar el {dayLabel(summary.pay_date)}.</span>
         <Link
           to="/agregar"
@@ -96,16 +104,22 @@ function IncomeCard({ summary }: { summary: HomeSummary }) {
         >
           Llegó: registrarlo
         </Link>
-      </Card>
-    )
-  }
-  return (
-    <Card className="flex-row items-center gap-3">
-      <Icon name="bell" className="text-muted" />
-      <span className="text-sm">
-        Tu sueldo llega el <strong>{dayLabel(summary.pay_date)}</strong>
-      </span>
+      </div>
+      <DismissButton label="Cerrar recordatorio" onClick={closeReminder} />
     </Card>
+  )
+}
+
+function DismissButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-transparent text-xl text-current focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      ×
+    </button>
   )
 }
 
