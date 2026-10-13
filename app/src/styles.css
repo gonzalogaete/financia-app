@@ -52,6 +52,25 @@
   --color-env-violet-ink: #432cb0;
   --color-env-gray: #eceaf2;
   --color-env-gray-ink: #3d3852;
+  /* Paleta ampliada (resumen visual): más tonos para que cada sobre tenga el suyo */
+  --color-env-teal: #d5f3f1;
+  --color-env-teal-ink: #0f5c58;
+  --color-env-coral: #ffe2dd;
+  --color-env-coral-ink: #9a2a1c;
+  --color-env-sky: #dcf1fc;
+  --color-env-sky-ink: #0b5277;
+  --color-env-lime: #eaf6cf;
+  --color-env-lime-ink: #3f5c06;
+  --color-env-plum: #f6e1f7;
+  --color-env-plum-ink: #7a1f80;
+
+  /* Ingresos y gastos en los gráficos y montos */
+  --color-income: #1f9d63;
+  --color-income-ink: #17603c;
+  --color-income-soft: #daf3e6;
+  --color-expense: #e5553f;
+  --color-expense-ink: #9a2a1c;
+  --color-expense-soft: #ffe2dd;
 
   --radius-tile: 13px;
   --radius-card: 22px;
@@ -59,6 +78,22 @@
 }
 
 @layer base {
+  /* Rellenos de gráfico por tono de sobre (se usan en estilos en línea: SVG, dona, barras). */
+  :root {
+    --chart-orange: #f08a3c;
+    --chart-pink: #e2558a;
+    --chart-yellow: #e8b51c;
+    --chart-blue: #4a72e8;
+    --chart-green: #34b37a;
+    --chart-violet: #7b5cf0;
+    --chart-teal: #1fb3a8;
+    --chart-coral: #ef6a55;
+    --chart-sky: #3aa6e0;
+    --chart-lime: #8cc63f;
+    --chart-plum: #c158c9;
+    --chart-gray: #b9b4cc;
+  }
+
   html {
     background-color: var(--color-bg);
     color: var(--color-ink);

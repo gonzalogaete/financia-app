@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { PageError, PageLoading } from '@/components/layout/PageStatus'
 import { Amount } from '@/components/ui/Amount'
 import { Button } from '@/components/ui/Button'
+import { CategoryIcon } from '@/components/ui/CategoryIcon'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { MonthNav } from '@/components/ui/MonthNav'
@@ -22,6 +23,7 @@ import { PageTitle } from '@/features/help/components/PageTitle'
 import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/cn'
+import { envelopeTone, toneFill } from '@/lib/envelope-tone'
 import { formatMoney } from '@/lib/money'
 import { currentMonth } from '@/lib/month'
 
@@ -234,6 +236,7 @@ function GroupCard({
 
 function EnvelopeRow({ line, onSelect }: { line: BudgetLine; onSelect: () => void }) {
   const over = line.available < 0
+  const tone = envelopeTone(line.envelope_id)
   const uf =
     line.plan_currency === 'UF' && line.plan_amount != null && !line.is_override
       ? formatMoney(Math.round(Number(line.plan_amount) * UF_SCALE), 'CLF')
@@ -245,8 +248,9 @@ function EnvelopeRow({ line, onSelect }: { line: BudgetLine; onSelect: () => voi
       onClick={onSelect}
       className="flex min-w-0 flex-1 cursor-pointer flex-col gap-2 bg-transparent py-3 text-left text-ink focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <span className="flex items-baseline justify-between gap-3">
+      <span className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2">
+          <CategoryIcon label={line.name} tone={tone} size="sm" />
           <span className="truncate font-bold">{line.name}</span>
           {line.pays_once && line.budgeted > 0 && !isPaymentPending(line) && (
             <span className="shrink-0 rounded-full bg-accent-soft px-2 text-[11px] font-extrabold text-accent-strong">
@@ -261,7 +265,12 @@ function EnvelopeRow({ line, onSelect }: { line: BudgetLine; onSelect: () => voi
         </span>
         <Amount value={line.budgeted} className="shrink-0 font-extrabold" />
       </span>
-      <ProgressBar label={line.name} spent={line.spent} budget={line.budgeted} />
+      <ProgressBar
+        label={line.name}
+        spent={line.spent}
+        budget={line.budgeted}
+        fill={toneFill(tone)}
+      />
       <span className="flex justify-between gap-3 text-[13px] text-muted">
         <span className={cn(over && !line.is_contribution && 'font-bold text-over')}>
           {line.is_contribution

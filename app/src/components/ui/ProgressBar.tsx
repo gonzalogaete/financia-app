@@ -18,6 +18,8 @@ export interface ProgressBarProps {
   currency?: Currency
   /** `onAccent` para barras dentro de la tarjeta violeta. */
   tone?: 'onSurface' | 'onAccent'
+  /** Color de la barra mientras va bien (por ejemplo el del sobre); al pasarse manda el estado. */
+  fill?: string
   className?: string
 }
 
@@ -28,6 +30,7 @@ export function ProgressBar({
   expected = null,
   currency = 'CLP',
   tone = 'onSurface',
+  fill,
   className,
 }: ProgressBarProps) {
   const state = envelopeState(spent, budget, expected)
@@ -55,7 +58,10 @@ export function ProgressBar({
           'absolute inset-y-0 left-0 rounded-full transition-[width] duration-500',
           onAccent ? 'bg-surface' : FILL[state],
         )}
-        style={{ width: `${(ratio * 100).toFixed(1)}%` }}
+        style={{
+          width: `${(ratio * 100).toFixed(1)}%`,
+          ...(fill && !onAccent && state === 'ok' ? { background: fill } : {}),
+        }}
       />
       {expected !== null && (
         <div
