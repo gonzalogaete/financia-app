@@ -1,8 +1,54 @@
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 
-/** Explica "Apartar" y "Usar" con ejemplos (D-037). */
-export function ContributionHelp({ shared, onClose }: { shared: boolean; onClose: () => void }) {
+/**
+ * Cómo avanza una meta (D-037). Con cuenta ligada: Depositar y Retirar son transferencias. Sin
+ * cuenta: Apartar y Usar marcan dinero que sigue en tus cuentas.
+ */
+export function ContributionHelp({
+  shared,
+  accountName,
+  onClose,
+}: {
+  shared: boolean
+  /** Cuenta ligada a la meta, si tiene. */
+  accountName: string | null
+  onClose: () => void
+}) {
+  if (accountName) {
+    return (
+      <Dialog title="¿Cómo avanza esta meta?" onClose={onClose}>
+        <section className="flex flex-col gap-1.5">
+          <h3 className="m-0 text-base font-extrabold">Con el saldo de {accountName}</h3>
+          <p className="m-0 text-sm">
+            La meta está ligada a {accountName}: lo que llevas es su saldo. Para que avance, mueve
+            dinero hacia esa cuenta.
+          </p>
+        </section>
+        <section className="flex flex-col gap-1.5">
+          <h3 className="m-0 text-base font-extrabold">Depositar</h3>
+          <p className="m-0 text-sm">
+            Registra una transferencia: eliges de qué cuenta sale y llega a {accountName}. Queda en
+            Movimientos y ves cómo quedan las dos cuentas antes de confirmar.
+          </p>
+          <p className="m-0 text-sm text-muted">
+            Ejemplo: mandas $250.000 de tu cuenta corriente a {accountName}. Tu cuenta baja $250.000
+            y la meta sube $250.000.
+          </p>
+        </section>
+        <section className="flex flex-col gap-1.5">
+          <h3 className="m-0 text-base font-extrabold">Retirar</h3>
+          <p className="m-0 text-sm">
+            Lo contrario: el dinero sale de {accountName} y llega a la cuenta que elijas.
+          </p>
+        </section>
+        <Button className="self-start" onClick={onClose}>
+          Entendido
+        </Button>
+      </Dialog>
+    )
+  }
+
   return (
     <Dialog title="¿Qué son Apartar y Usar?" onClose={onClose}>
       <section className="flex flex-col gap-1.5">
@@ -27,10 +73,10 @@ export function ContributionHelp({ shared, onClose }: { shared: boolean; onClose
         <p className="m-0 text-sm text-muted">Ejemplo: pagas $250.000 de hotel con lo del viaje.</p>
       </section>
       <section className="flex flex-col gap-1.5">
-        <h3 className="m-0 text-base font-extrabold">¿Y si la meta tiene una cuenta?</h3>
+        <h3 className="m-0 text-base font-extrabold">¿Quieres mover el dinero de verdad?</h3>
         <p className="m-0 text-sm">
-          Si la meta está ligada a una cuenta (por ejemplo Fintual), avanza sola con su saldo: basta
-          con transferir a esa cuenta. Apartar solo sirve para lo que guardas fuera de ella.
+          Liga la meta a una cuenta de ahorro (por ejemplo Fintual) en "Editar meta". Entonces verás
+          Depositar y Retirar, que registran la transferencia desde tu cuenta.
         </p>
       </section>
       <Button className="self-start" onClick={onClose}>

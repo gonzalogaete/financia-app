@@ -455,3 +455,301 @@ describe('recordatorio del sueldo', () => {
     expect(screen.queryByText('Recordatorio: ¿llegó tu sueldo?')).not.toBeInTheDocument()
   })
 })
+
+describe('capa 5: aportes al hogar', () => {
+  const row = (overrides: Record<string, unknown>) => ({
+    user_id: 'u1',
+    display_name: 'Gonzalo Gaete',
+    share_bp: 6000,
+    is_custom: false,
+    required: 600000,
+    contributed: 250000,
+    is_me: true,
+    total_required: 1000000,
+    shares_ok: true,
+    ...overrides,
+  })
+
+  it('"Aportar" propone lo que falta y, sin cuentas, aporta "sin cuenta"', async () => {
+    resetFake({
+      session: fakeSession(),
+      spaces: [personalSpace(), household()],
+      householdMonth: [
+        row({}),
+        row({
+          user_id: 'u2',
+          display_name: 'Ayleen',
+          share_bp: 4000,
+          required: 400000,
+          contributed: 0,
+          is_me: false,
+        }),
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/aportes')
+
+    expect(await screen.findByText(/60%/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Aportar' }))
+    expect(screen.getByLabelText('Monto en pesos')).toHaveValue('350.000')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Aportar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'record_contribution',
+        expect.objectContaining({
+          p_amount: 350000,
+          p_from_account_id: undefined,
+          p_to_account_id: undefined,
+        }),
+      ),
+    )
+  })
+
+  it('el menú lateral muestra Aportes solo a quien tiene Hogar', async () => {
+    resetFake({ session: fakeSession() })
+    const first = renderApp('/')
+    const sidebar = await screen.findByRole('complementary')
+    expect(
+      within(sidebar).queryByRole('link', { name: 'Aportes al hogar' }),
+    ).not.toBeInTheDocument()
+    first.unmount()
+
+    resetFake({ session: fakeSession(), spaces: [personalSpace(), household()] })
+    renderApp('/')
+    const withHousehold = await screen.findByRole('complementary')
+    expect(
+      within(withHousehold).getByRole('link', { name: 'Aportes al hogar' }),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('sobres de pago único', () => {
+  const SOBRE = '22222222-2222-4222-8222-222222222222'
+  const netflix = {
+    envelope_id: SOBRE,
+    group_id: 'g1',
+    name: 'Netflix',
+    is_mandatory: false,
+    sort_order: 0,
+    plan_amount: 9990,
+    plan_currency: 'CLP',
+    plan_from: '2026-10',
+    planned: 9990,
+    budgeted: 9990,
+    is_override: false,
+    spent: 0,
+    available: 9990,
+    pays_once: true,
+    last_account_id: null,
+  }
+
+  it('"Pagar" registra hoy el gasto del sobre por lo que falta', async () => {
+    resetFake({ session: fakeSession(), budget: [netflix] })
+    const user = userEvent.setup()
+    renderApp(`/presupuesto/${SOBRE}`)
+
+    await user.click(await screen.findByRole('button', { name: /^Pagar/ }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByLabelText('Monto')).toHaveValue('9.990')
+    await user.click(within(dialog).getByRole('button', { name: 'Pagar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_transaction',
+        expect.objectContaining({
+          p_kind: 'expense',
+          p_amount: 9990,
+          p_envelope_id: SOBRE,
+          p_payee: 'Netflix',
+        }),
+      ),
+    )
+  })
+
+  it('pagado, el sobre ya no ofrece "Pagar"; el Home avisa los pendientes', async () => {
+    resetFake({ session: fakeSession(), budget: [{ ...netflix, spent: 9990, available: 0 }] })
+    const first = renderApp(`/presupuesto/${SOBRE}`)
+    expect(await screen.findByRole('heading', { name: 'Netflix' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Pagar/ })).not.toBeInTheDocument()
+    first.unmount()
+
+    resetFake({
+      session: fakeSession(),
+      home: { envelope_count: 3, pending_payments: 2, pending_amount: 459990 },
+    })
+    renderApp('/')
+    expect(await screen.findByText(/2 pagos pendientes por \$459\.990/)).toBeInTheDocument()
+  })
+})
+
+describe('fix del QA: sobres fijos, eliminar sobres y saldo al aportar', () => {
+  const line = (overrides: Record<string, unknown>) => ({
+    envelope_id: '33333333-3333-4333-8333-333333333333',
+    group_id: 'g1',
+    name: 'Arriendo',
+    is_mandatory: true,
+    sort_order: 0,
+    plan_amount: 300000,
+    plan_currency: 'CLP',
+    plan_from: '2026-10',
+    planned: 300000,
+    budgeted: 300000,
+    is_override: false,
+    spent: 0,
+    available: 300000,
+    pays_once: false,
+    last_account_id: null,
+    is_contribution: false,
+    movement_count: 0,
+    ...overrides,
+  })
+
+  it('el Presupuesto del Hogar muestra el total de los sobres fijos', async () => {
+    resetFake({
+      session: fakeSession(),
+      spaces: [personalSpace(), household()],
+      budget: [
+        line({}),
+        line({
+          envelope_id: '44444444-4444-4444-8444-444444444444',
+          name: 'Gastos comunes',
+          budgeted: 80000,
+        }),
+      ],
+    })
+    localStorage.setItem('financia.activeSpace.u1', 'h1')
+    renderApp('/presupuesto')
+    const card = await screen.findByRole('link', { name: /Gastos fijos del hogar/ })
+    expect(card).toHaveTextContent('$380.000')
+  })
+
+  it('eliminar un sobre con gastos pregunta qué hacer y puede pasarlos a otro sobre', async () => {
+    const other = '55555555-5555-4555-8555-555555555555'
+    resetFake({
+      session: fakeSession(),
+      budget: [
+        line({ name: 'Error', is_mandatory: false, movement_count: 2 }),
+        line({ envelope_id: other, name: 'Supermercado', is_mandatory: false }),
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/presupuesto/33333333-3333-4333-8333-333333333333')
+
+    await user.click(await screen.findByRole('button', { name: 'Eliminar sobre' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText(/Tiene 2 gastos/)).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Sobre de destino')).toHaveDisplayValue('Supermercado')
+    await user.click(within(dialog).getByRole('button', { name: 'Eliminar sobre' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith('delete_envelope', {
+        p_envelope_id: '33333333-3333-4333-8333-333333333333',
+        p_movements: 'move',
+        p_move_to: other,
+      }),
+    )
+  })
+
+  it('al aportar muestra cómo queda tu dinero y avisa si queda en negativo', async () => {
+    resetFake({
+      session: fakeSession(),
+      spaces: [personalSpace(), household()],
+      householdMonth: [
+        {
+          user_id: 'u1',
+          display_name: 'Gonzalo Gaete',
+          share_bp: 10000,
+          is_custom: false,
+          required: 228000,
+          contributed: 0,
+          is_me: true,
+          total_required: 228000,
+          shares_ok: true,
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/aportes')
+
+    await user.click(await screen.findByRole('button', { name: 'Aportar' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText('Al confirmar, así quedan')).toBeInTheDocument()
+    expect(within(dialog).getByText(/Quedaría en negativo/)).toBeInTheDocument()
+  })
+})
+
+describe('ayuda de cada módulo', () => {
+  it.each([
+    ['/', 'Inicio', 'Tu resumen del mes'],
+    ['/cuentas', 'Cuentas', 'Dónde está tu dinero'],
+    ['/presupuesto', 'Presupuesto', 'Sobres'],
+    ['/movimientos', 'Movimientos', 'Clasificar después'],
+    ['/ahorros', 'Ahorros', 'Metas'],
+    ['/aportes', 'Aportes al hogar', 'La parte de cada uno'],
+    ['/ajustes', 'Ajustes', 'Tu sueldo'],
+  ])('%s abre las instrucciones de %s', async (path, name, section) => {
+    resetFake({ session: fakeSession(), spaces: [personalSpace(), household()] })
+    const user = userEvent.setup()
+    renderApp(path)
+
+    await user.click(await screen.findByRole('button', { name: `¿Cómo funciona ${name}?` }))
+    const dialog = screen.getByRole('dialog', { name: `¿Cómo funciona ${name}?` })
+    expect(within(dialog).getByRole('heading', { name: section })).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Entendido' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('metas ligadas a una cuenta', () => {
+  it('"Depositar" registra la transferencia desde tu dinero hacia la cuenta de la meta', async () => {
+    const GOAL = '66666666-6666-4666-8666-666666666666'
+    resetFake({
+      session: fakeSession(),
+      goals: [
+        {
+          id: GOAL,
+          name: 'Pie depto',
+          currency: 'CLP',
+          target_amount: null,
+          target_date: null,
+          monthly_amount: null,
+          account_id: 'fintual',
+          account_name: 'Fintual',
+          saved: 0,
+          my_saved: 0,
+          target_clp: null,
+          progress: null,
+          months_left: null,
+          needed_monthly: null,
+          months_to_goal: null,
+          pace_monthly: null,
+          months_at_pace: null,
+          projected_at_date: null,
+          created_at: '2026-10-01T00:00:00Z',
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp(`/ahorros/${GOAL}`)
+
+    await user.click(await screen.findByRole('button', { name: 'Depositar' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByLabelText('Sale de')).toHaveDisplayValue('Sin cuenta')
+    await user.type(within(dialog).getByLabelText('Monto en pesos'), '250000')
+    // El primero es la opción del selector; el último, el botón que confirma.
+    await user.click(within(dialog).getAllByRole('button', { name: 'Depositar' }).at(-1)!)
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_transfer',
+        expect.objectContaining({
+          p_from_account_id: undefined,
+          p_to_account_id: 'fintual',
+          p_amount: 250000,
+          p_notes: 'Ahorro: Pie depto',
+        }),
+      ),
+    )
+  })
+})

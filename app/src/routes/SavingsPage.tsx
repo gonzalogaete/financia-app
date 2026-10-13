@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/Icon'
 import { useGoals } from '@/features/goals/api'
 import { GoalCard } from '@/features/goals/components/GoalCard'
 import { GoalDialog } from '@/features/goals/components/GoalDialog'
+import { PageTitle } from '@/features/help/components/PageTitle'
 import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
 
@@ -26,7 +27,7 @@ export function SavingsPage() {
   return (
     <>
       <header className="flex items-center justify-between gap-3">
-        <h1 className="m-0 font-display text-3xl font-bold tracking-tight">Ahorros</h1>
+        <PageTitle topic="savings">Ahorros</PageTitle>
         <Button onClick={() => setCreating(true)}>
           <Icon name="plus" size={18} />
           Nueva meta

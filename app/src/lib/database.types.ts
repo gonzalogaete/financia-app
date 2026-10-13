@@ -67,9 +67,13 @@ export type Database = {
           budgeted: number
           envelope_id: string
           group_id: string
+          is_contribution: boolean
           is_mandatory: boolean
           is_override: boolean
+          last_account_id: string
+          movement_count: number
           name: string
+          pays_once: boolean
           plan_amount: number
           plan_currency: string
           plan_from: string
@@ -83,6 +87,19 @@ export type Database = {
         Returns: undefined
       }
       complete_onboarding: { Args: never; Returns: undefined }
+      contributions: {
+        Args: { p_household_id: string; p_month?: string }
+        Returns: {
+          amount: number
+          date: string
+          from_account_name: string
+          id: string
+          is_mine: boolean
+          to_account_name: string
+          user_id: string
+          user_name: string
+        }[]
+      }
       create_account: {
         Args: {
           p_institution_id?: string
@@ -116,6 +133,7 @@ export type Database = {
           p_group_id: string
           p_is_mandatory?: boolean
           p_name: string
+          p_pays_once?: boolean
         }
         Returns: string
       }
@@ -179,7 +197,14 @@ export type Database = {
         Returns: string
       }
       delete_account: { Args: { p_account_id: string }; Returns: undefined }
-      delete_envelope: { Args: { p_envelope_id: string }; Returns: undefined }
+      delete_envelope: {
+        Args: {
+          p_envelope_id: string
+          p_move_to?: string
+          p_movements?: string
+        }
+        Returns: undefined
+      }
       delete_envelope_group: {
         Args: { p_group_id: string }
         Returns: undefined
@@ -266,6 +291,8 @@ export type Database = {
           month_income: number
           overspent_count: number
           pay_date: string
+          pending_amount: number
+          pending_payments: number
           prev_expense: number
           prev_income: number
           prev_month: string
@@ -277,6 +304,20 @@ export type Database = {
           uncategorized_count: number
           usd_date: string
           usd_value: number
+        }[]
+      }
+      household_month: {
+        Args: { p_month?: string; p_space_id: string }
+        Returns: {
+          contributed: number
+          display_name: string
+          is_custom: boolean
+          is_me: boolean
+          required: number
+          share_bp: number
+          shares_ok: boolean
+          total_required: number
+          user_id: string
         }[]
       }
       institutions: {
@@ -345,6 +386,17 @@ export type Database = {
           name: string
         }[]
       }
+      record_contribution: {
+        Args: {
+          p_amount: number
+          p_date?: string
+          p_from_account_id?: string
+          p_household_id: string
+          p_notes?: string
+          p_to_account_id?: string
+        }
+        Returns: string
+      }
       remove_member: {
         Args: { p_space_id: string; p_user_id: string }
         Returns: undefined
@@ -353,6 +405,7 @@ export type Database = {
         Args: { p_group_id: string; p_name: string }
         Returns: undefined
       }
+      reverse_contribution: { Args: { p_id: string }; Returns: undefined }
       revoke_invite: { Args: { p_invite_id: string }; Returns: undefined }
       seed_default_envelopes: {
         Args: { p_space_id: string }
@@ -369,6 +422,10 @@ export type Database = {
       }
       set_month_budget: {
         Args: { p_amount: number; p_envelope_id: string; p_month: string }
+        Returns: undefined
+      }
+      set_my_share: {
+        Args: { p_from_month?: string; p_share_bp: number; p_space_id: string }
         Returns: undefined
       }
       set_opening_balance: {
@@ -442,6 +499,7 @@ export type Database = {
           p_group_id: string
           p_is_mandatory?: boolean
           p_name: string
+          p_pays_once?: boolean
         }
         Returns: undefined
       }
@@ -557,6 +615,39 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contribution_outflows: {
+        Row: {
+          contribution_id: string
+          transaction_id: string
+          user_id: string
+        }
+        Insert: {
+          contribution_id: string
+          transaction_id: string
+          user_id?: string
+        }
+        Update: {
+          contribution_id?: string
+          transaction_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contribution_outflows_contribution_id_fkey"
+            columns: ["contribution_id"]
+            isOneToOne: true
+            referencedRelation: "household_contributions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contribution_outflows_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
             referencedColumns: ["id"]
           },
         ]
@@ -678,7 +769,10 @@ export type Database = {
           household_id: string
           id: string
           is_mandatory: boolean
+          kind: string
+          linked_household_id: string | null
           name: string
+          pays_once: boolean
           sort_order: number
           updated_at: string
         }
@@ -690,7 +784,10 @@ export type Database = {
           household_id: string
           id?: string
           is_mandatory?: boolean
+          kind?: string
+          linked_household_id?: string | null
           name: string
+          pays_once?: boolean
           sort_order?: number
           updated_at?: string
         }
@@ -702,7 +799,10 @@ export type Database = {
           household_id?: string
           id?: string
           is_mandatory?: boolean
+          kind?: string
+          linked_household_id?: string | null
           name?: string
+          pays_once?: boolean
           sort_order?: number
           updated_at?: string
         }
@@ -717,6 +817,13 @@ export type Database = {
           {
             foreignKeyName: "envelopes_household_id_fkey"
             columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "envelopes_linked_household_id_fkey"
+            columns: ["linked_household_id"]
             isOneToOne: false
             referencedRelation: "households"
             referencedColumns: ["id"]
@@ -858,6 +965,54 @@ export type Database = {
           },
         ]
       }
+      household_contributions: {
+        Row: {
+          amount: number
+          created_at: string
+          date: string
+          deleted_at: string | null
+          household_id: string
+          id: string
+          in_transaction_id: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          date: string
+          deleted_at?: string | null
+          household_id: string
+          id?: string
+          in_transaction_id: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          date?: string
+          deleted_at?: string | null
+          household_id?: string
+          id?: string
+          in_transaction_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_contributions_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "household_contributions_in_transaction_id_fkey"
+            columns: ["in_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       household_invites: {
         Row: {
           accepted_at: string | null
@@ -927,6 +1082,41 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "household_members_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      household_shares: {
+        Row: {
+          created_at: string
+          effective_from: string
+          household_id: string
+          share_bp: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          effective_from: string
+          household_id: string
+          share_bp?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          effective_from?: string
+          household_id?: string
+          share_bp?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_shares_household_id_fkey"
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
@@ -1143,8 +1333,25 @@ export type Database = {
         Args: { p_household_id: string; p_user_id: string }
         Returns: boolean
       }
+      ensure_contribution_envelope: {
+        Args: { p_household_id: string; p_personal_id: string }
+        Returns: string
+      }
       ensure_personal_space: { Args: { p_user_id: string }; Returns: string }
       goal_saved: { Args: { p_at: string; p_goal_id: string }; Returns: number }
+      household_requirement: {
+        Args: { p_household_id: string; p_month: string }
+        Returns: number
+      }
+      household_split: {
+        Args: { p_household_id: string; p_month: string }
+        Returns: {
+          is_custom: boolean
+          required: number
+          share_bp: number
+          user_id: string
+        }[]
+      }
       institutions_catalog: {
         Args: never
         Returns: {
@@ -1161,6 +1368,11 @@ export type Database = {
       is_household_owner: { Args: { p_household_id: string }; Returns: boolean }
       month_start: { Args: { p_month: string }; Returns: string }
       months_until: { Args: { p_date: string }; Returns: number }
+      my_personal_space: { Args: never; Returns: string }
+      my_required_contribution: {
+        Args: { p_household_id: string; p_month: string }
+        Returns: number
+      }
       payee_for: {
         Args: { p_name: string; p_space_id: string }
         Returns: string

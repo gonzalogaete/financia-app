@@ -8,6 +8,7 @@ import { useAccounts, type Account } from '@/features/accounts/api'
 import { AccountDialog } from '@/features/accounts/components/AccountDialog'
 import { AccountList } from '@/features/accounts/components/AccountList'
 import { PocketCard } from '@/features/accounts/components/PocketCard'
+import { PageTitle } from '@/features/help/components/PageTitle'
 import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
 
@@ -37,7 +38,7 @@ export function AccountsPage() {
   return (
     <>
       <header className="flex items-center justify-between gap-3">
-        <h1 className="m-0 font-display text-3xl font-bold tracking-tight">Cuentas</h1>
+        <PageTitle topic="accounts">Cuentas</PageTitle>
         <Button onClick={() => setEditing('new')}>
           <Icon name="plus" size={18} />
           Nueva cuenta

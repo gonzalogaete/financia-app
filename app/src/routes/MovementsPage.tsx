@@ -9,6 +9,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { SelectField } from '@/components/ui/SelectField'
 import { useAccounts } from '@/features/accounts/api'
 import { useBudget } from '@/features/budget/api'
+import { PageTitle } from '@/features/help/components/PageTitle'
 import { useMySalary } from '@/features/home/api'
 import { useActiveSpace } from '@/features/space/active-space'
 import { useTransactions, type Transaction } from '@/features/transactions/api'
@@ -61,7 +62,7 @@ export function MovementsPage({ search }: { search: MovementsSearch }) {
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="m-0 font-display text-3xl font-bold tracking-tight">Movimientos</h1>
+        <PageTitle topic="movements">Movimientos</PageTitle>
         <MonthNav month={month} onChange={setMonth} noFuture />
       </header>
 

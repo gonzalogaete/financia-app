@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { useSignOut } from '@/features/auth/api'
 import { AccountSection } from '@/features/auth/components/AccountSection'
+import { PageTitle } from '@/features/help/components/PageTitle'
 import { SalarySection } from '@/features/home/components/SalarySection'
 import { useMe } from '@/features/household/api'
 import { HouseholdSection } from '@/features/household/components/HouseholdSection'
@@ -20,7 +21,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <h1 className="m-0 font-display text-3xl font-bold tracking-tight">Ajustes</h1>
+      <PageTitle topic="settings">Ajustes</PageTitle>
 
       {me.isPending && <PageLoading />}
       {me.isError && (

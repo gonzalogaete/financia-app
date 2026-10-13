@@ -6,8 +6,10 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { MonthNav } from '@/components/ui/MonthNav'
 import { ProgressBar } from '@/components/ui/ProgressBar'
-import { useBudget, useEnvelopeGroups } from '@/features/budget/api'
+import { isPaymentPending, useBudget, useEnvelopeGroups } from '@/features/budget/api'
+import { DeleteEnvelopeDialog } from '@/features/budget/components/DeleteEnvelopeDialog'
 import { EnvelopeDialog } from '@/features/budget/components/EnvelopeDialog'
+import { PayDialog } from '@/features/budget/components/PayDialog'
 import { useActiveSpace } from '@/features/space/active-space'
 import { useEnvelopeHistory, useTransactions, type Transaction } from '@/features/transactions/api'
 import { TransactionDialog } from '@/features/transactions/components/TransactionDialog'
@@ -15,7 +17,7 @@ import { TransactionList } from '@/features/transactions/components/TransactionL
 import { errorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/money'
-import { monthLabel, type Month } from '@/lib/month'
+import { currentMonth, monthLabel, type Month } from '@/lib/month'
 
 const SHORT_MONTH = new Intl.DateTimeFormat('es-CL', { month: 'short', timeZone: 'UTC' })
 const shortMonth = (month: Month) => {
@@ -32,6 +34,8 @@ export function EnvelopePage({ envelopeId, month }: { envelopeId: string; month:
   const history = useEnvelopeHistory(space.id, envelopeId, month)
   const transactions = useTransactions(space.id, { month, envelopeId })
   const [editing, setEditing] = useState(false)
+  const [paying, setPaying] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [open, setOpen] = useState<Transaction | null>(null)
   const setMonth = (next: Month) =>
     void navigate({
@@ -96,9 +100,19 @@ export function EnvelopePage({ envelopeId, month }: { envelopeId: string; month:
           >
             Registrar gasto
           </Link>
+          {month === currentMonth() && isPaymentPending(line) && (
+            <Button variant="secondary" onClick={() => setPaying(true)}>
+              Pagar {formatMoney(line.available, 'CLP')}
+            </Button>
+          )}
           <Button variant="secondary" onClick={() => setEditing(true)}>
             Editar sobre
           </Button>
+          {!line.is_contribution && (
+            <Button variant="ghost" className="text-over" onClick={() => setDeleting(true)}>
+              Eliminar sobre
+            </Button>
+          )}
         </div>
       </Card>
 
@@ -165,8 +179,22 @@ export function EnvelopePage({ envelopeId, month }: { envelopeId: string; month:
           groups={groups.data}
           line={line}
           onClose={() => setEditing(false)}
+          onDelete={() => {
+            setEditing(false)
+            setDeleting(true)
+          }}
         />
       )}
+      {deleting && (
+        <DeleteEnvelopeDialog
+          spaceId={space.id}
+          line={line}
+          lines={budget.data}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => void navigate({ to: '/presupuesto' })}
+        />
+      )}
+      {paying && <PayDialog spaceId={space.id} line={line} onClose={() => setPaying(false)} />}
       {open && (
         <TransactionDialog spaceId={space.id} transaction={open} onClose={() => setOpen(null)} />
       )}

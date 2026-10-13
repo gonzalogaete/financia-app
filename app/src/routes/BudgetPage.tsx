@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PageError, PageLoading } from '@/components/layout/PageStatus'
 import { Amount } from '@/components/ui/Amount'
@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/Icon'
 import { MonthNav } from '@/components/ui/MonthNav'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import {
+  isPaymentPending,
   useBudget,
   useEnvelopeGroups,
   useSeedEnvelopes,
@@ -16,6 +17,8 @@ import {
 } from '@/features/budget/api'
 import { EnvelopeDialog } from '@/features/budget/components/EnvelopeDialog'
 import { GroupDialog } from '@/features/budget/components/GroupDialog'
+import { PayDialog } from '@/features/budget/components/PayDialog'
+import { PageTitle } from '@/features/help/components/PageTitle'
 import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/cn'
@@ -36,6 +39,7 @@ export function BudgetPage() {
   const budget = useBudget(space.id, month)
   const seed = useSeedEnvelopes(space.id)
   const [editing, setEditing] = useState<Editing | null>(null)
+  const [paying, setPaying] = useState<BudgetLine | null>(null)
   const shared = space.kind === 'shared'
   const navigate = useNavigate()
 
@@ -52,11 +56,14 @@ export function BudgetPage() {
   const lines = budget.data
   const budgeted = lines.reduce((total, line) => total + line.budgeted, 0)
   const spent = lines.reduce((total, line) => total + line.spent, 0)
+  // Lo que el Hogar necesita al mes (D-038): la suma de sus sobres fijos, la base de los aportes.
+  const fixed = lines.filter((line) => line.is_mandatory)
+  const fixedTotal = fixed.reduce((total, line) => total + line.budgeted, 0)
 
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="m-0 font-display text-3xl font-bold tracking-tight">Presupuesto</h1>
+        <PageTitle topic="budget">Presupuesto</PageTitle>
         <MonthNav month={month} onChange={setMonth} />
       </header>
 
@@ -68,6 +75,25 @@ export function BudgetPage() {
           Gastado {formatMoney(spent, 'CLP')} de {formatMoney(budgeted, 'CLP')} asignados
         </span>
       </Card>
+
+      {shared && fixed.length > 0 && (
+        <Link
+          to="/aportes"
+          className="flex items-center gap-3 rounded-card bg-surface p-4 text-ink no-underline focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="font-extrabold">Gastos fijos del hogar</span>
+            <span className="text-sm text-muted">
+              {fixed.length === 1 ? '1 sobre fijo' : `${fixed.length} sobres fijos`} · es lo que se
+              reparte en Aportes
+            </span>
+          </span>
+          <Amount value={fixedTotal} className="shrink-0 text-xl font-extrabold" />
+          <span aria-hidden="true" className="text-muted">
+            ›
+          </span>
+        </Link>
+      )}
 
       {groups.data.length === 0 ? (
         <Card className="items-start">
@@ -98,12 +124,16 @@ export function BudgetPage() {
             lines={lines.filter((line) => line.group_id === group.id)}
             onEditGroup={() => setEditing({ kind: 'group', group })}
             onAdd={() => setEditing({ kind: 'envelope', groupId: group.id })}
+            onPay={month === currentMonth() ? setPaying : undefined}
             onSelect={(line) =>
-              void navigate({
-                to: '/presupuesto/$envelopeId',
-                params: { envelopeId: line.envelope_id },
-                search: { mes: month },
-              })
+              // Lo que te toca aportar se ve y se aporta en Aportes.
+              line.is_contribution
+                ? void navigate({ to: '/aportes' })
+                : void navigate({
+                    to: '/presupuesto/$envelopeId',
+                    params: { envelopeId: line.envelope_id },
+                    search: { mes: month },
+                  })
             }
           />
         ))
@@ -127,6 +157,7 @@ export function BudgetPage() {
           onClose={() => setEditing(null)}
         />
       )}
+      {paying && <PayDialog spaceId={space.id} line={paying} onClose={() => setPaying(null)} />}
       {editing?.kind === 'group' && (
         <GroupDialog spaceId={space.id} group={editing.group} onClose={() => setEditing(null)} />
       )}
@@ -140,14 +171,18 @@ function GroupCard({
   onEditGroup,
   onAdd,
   onSelect,
+  onPay,
 }: {
   group: EnvelopeGroup
   lines: BudgetLine[]
   onEditGroup: () => void
   onAdd: () => void
   onSelect: (line: BudgetLine) => void
+  /** Solo en el mes actual: el pago se registra con fecha de hoy. */
+  onPay?: (line: BudgetLine) => void
 }) {
   const headingId = `group-${group.id}`
+  const total = lines.reduce((sum, line) => sum + line.budgeted, 0)
   return (
     <Card as="section" aria-labelledby={headingId}>
       <div className="flex items-center justify-between gap-2">
@@ -159,6 +194,11 @@ function GroupCard({
         >
           {group.name}
         </button>
+        {lines.length > 0 && (
+          <span className="ml-auto text-sm text-muted">
+            Total <Amount value={total} className="font-extrabold text-ink" />
+          </span>
+        )}
         <Button variant="ghost" onClick={onAdd} aria-label={`Agregar sobre a ${group.name}`}>
           <Icon name="plus" size={18} />
           Sobre
@@ -169,8 +209,21 @@ function GroupCard({
       ) : (
         <ul className="m-0 flex list-none flex-col p-0">
           {lines.map((line) => (
-            <li key={line.envelope_id} className="border-t border-line first:border-t-0">
+            <li
+              key={line.envelope_id}
+              className="flex items-center gap-3 border-t border-line first:border-t-0"
+            >
               <EnvelopeRow line={line} onSelect={() => onSelect(line)} />
+              {onPay && isPaymentPending(line) && (
+                <Button
+                  variant="secondary"
+                  className="shrink-0"
+                  aria-label={`Pagar ${line.name}`}
+                  onClick={() => onPay(line)}
+                >
+                  Pagar
+                </Button>
+              )}
             </li>
           ))}
         </ul>
@@ -190,11 +243,16 @@ function EnvelopeRow({ line, onSelect }: { line: BudgetLine; onSelect: () => voi
     <button
       type="button"
       onClick={onSelect}
-      className="flex w-full cursor-pointer flex-col gap-2 bg-transparent py-3 text-left text-ink focus-visible:outline-2 focus-visible:outline-accent"
+      className="flex min-w-0 flex-1 cursor-pointer flex-col gap-2 bg-transparent py-3 text-left text-ink focus-visible:outline-2 focus-visible:outline-accent"
     >
       <span className="flex items-baseline justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate font-bold">{line.name}</span>
+          {line.pays_once && line.budgeted > 0 && !isPaymentPending(line) && (
+            <span className="shrink-0 rounded-full bg-accent-soft px-2 text-[11px] font-extrabold text-accent-strong">
+              Pagado
+            </span>
+          )}
           {line.is_mandatory && (
             <span className="shrink-0 rounded-full bg-accent-soft px-2 text-[11px] font-extrabold text-accent-strong">
               Fijo
@@ -205,10 +263,14 @@ function EnvelopeRow({ line, onSelect }: { line: BudgetLine; onSelect: () => voi
       </span>
       <ProgressBar label={line.name} spent={line.spent} budget={line.budgeted} />
       <span className="flex justify-between gap-3 text-[13px] text-muted">
-        <span className={cn(over && 'font-bold text-over')}>
-          {over
-            ? `Te pasaste ${formatMoney(-line.available, 'CLP')}`
-            : `Quedan ${formatMoney(line.available, 'CLP')}`}
+        <span className={cn(over && !line.is_contribution && 'font-bold text-over')}>
+          {line.is_contribution
+            ? line.available > 0
+              ? `Te falta aportar ${formatMoney(line.available, 'CLP')}`
+              : 'Aportado este mes'
+            : over
+              ? `Te pasaste ${formatMoney(-line.available, 'CLP')}`
+              : `Quedan ${formatMoney(line.available, 'CLP')}`}
         </span>
         <span>{uf ? `${uf} al mes` : line.is_override ? 'Cambiado este mes' : ''}</span>
       </span>
