@@ -31,7 +31,84 @@ export type Database = {
           role: string
         }[]
       }
+      accounts: {
+        Args: { p_space_id: string }
+        Returns: {
+          balance: number
+          closed_at: string
+          created_at: string
+          id: string
+          institution_id: string
+          institution_name: string
+          name: string
+          on_budget: boolean
+          opening_balance: number
+          opening_date: string
+          sort_order: number
+          type: string
+        }[]
+      }
+      budget: {
+        Args: { p_month?: string; p_space_id: string }
+        Returns: {
+          available: number
+          budgeted: number
+          envelope_id: string
+          group_id: string
+          is_mandatory: boolean
+          is_override: boolean
+          name: string
+          plan_amount: number
+          plan_currency: string
+          plan_from: string
+          planned: number
+          sort_order: number
+          spent: number
+        }[]
+      }
+      close_account: {
+        Args: { p_account_id: string; p_closed: boolean }
+        Returns: undefined
+      }
       complete_onboarding: { Args: never; Returns: undefined }
+      create_account: {
+        Args: {
+          p_institution_id?: string
+          p_name: string
+          p_opening_balance?: number
+          p_opening_date?: string
+          p_space_id: string
+          p_type: string
+        }
+        Returns: {
+          balance: number
+          closed_at: string
+          created_at: string
+          id: string
+          institution_id: string
+          institution_name: string
+          name: string
+          on_budget: boolean
+          opening_balance: number
+          opening_date: string
+          sort_order: number
+          type: string
+        }[]
+      }
+      create_envelope: {
+        Args: {
+          p_amount?: number
+          p_currency?: string
+          p_group_id: string
+          p_is_mandatory?: boolean
+          p_name: string
+        }
+        Returns: string
+      }
+      create_envelope_group: {
+        Args: { p_name: string; p_space_id: string }
+        Returns: string
+      }
       create_household: {
         Args: { p_name: string }
         Returns: {
@@ -49,6 +126,52 @@ export type Database = {
           expires_at: string
           invite_id: string
           token: string
+        }[]
+      }
+      delete_account: { Args: { p_account_id: string }; Returns: undefined }
+      delete_envelope: { Args: { p_envelope_id: string }; Returns: undefined }
+      delete_envelope_group: {
+        Args: { p_group_id: string }
+        Returns: undefined
+      }
+      envelope_groups: {
+        Args: { p_space_id: string }
+        Returns: {
+          envelope_count: number
+          id: string
+          name: string
+          sort_order: number
+        }[]
+      }
+      home: {
+        Args: { p_month?: string; p_space_id: string }
+        Returns: {
+          account_count: number
+          available: number
+          awaiting_income: boolean
+          balance: number
+          budgeted: number
+          credit_debt: number
+          envelope_count: number
+          income_received: boolean
+          month: string
+          overspent_count: number
+          pay_date: string
+          salary: number
+          spent: number
+          tracking_balance: number
+          uf_date: string
+          uf_value: number
+          usd_date: string
+          usd_value: number
+        }[]
+      }
+      institutions: {
+        Args: never
+        Returns: {
+          id: string
+          kind: string
+          name: string
         }[]
       }
       invite_preview: {
@@ -83,6 +206,14 @@ export type Database = {
           personal_space_id: string
         }[]
       }
+      my_salary: {
+        Args: never
+        Returns: {
+          amount: number
+          effective_from: string
+          pay_day: number
+        }[]
+      }
       my_spaces: {
         Args: never
         Returns: {
@@ -98,7 +229,36 @@ export type Database = {
         Args: { p_space_id: string; p_user_id: string }
         Returns: undefined
       }
+      rename_envelope_group: {
+        Args: { p_group_id: string; p_name: string }
+        Returns: undefined
+      }
       revoke_invite: { Args: { p_invite_id: string }; Returns: undefined }
+      seed_default_envelopes: {
+        Args: { p_space_id: string }
+        Returns: undefined
+      }
+      set_envelope_plan: {
+        Args: {
+          p_amount: number
+          p_currency?: string
+          p_envelope_id: string
+          p_from_month?: string
+        }
+        Returns: undefined
+      }
+      set_month_budget: {
+        Args: { p_amount: number; p_envelope_id: string; p_month: string }
+        Returns: undefined
+      }
+      set_opening_balance: {
+        Args: { p_account_id: string; p_amount: number; p_date?: string }
+        Returns: undefined
+      }
+      set_salary: {
+        Args: { p_amount: number; p_from_month?: string; p_pay_day: number }
+        Returns: undefined
+      }
       space_members: {
         Args: { p_space_id: string }
         Returns: {
@@ -110,6 +270,24 @@ export type Database = {
       }
       transfer_ownership: {
         Args: { p_space_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      update_account: {
+        Args: {
+          p_account_id: string
+          p_institution_id?: string
+          p_name: string
+          p_type: string
+        }
+        Returns: undefined
+      }
+      update_envelope: {
+        Args: {
+          p_envelope_id: string
+          p_group_id: string
+          p_is_mandatory?: boolean
+          p_name: string
+        }
         Returns: undefined
       }
       update_household: {
@@ -145,6 +323,248 @@ export type Database = {
   }
   public: {
     Tables: {
+      accounts: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          deleted_at: string | null
+          household_id: string
+          id: string
+          institution_id: string | null
+          name: string
+          on_budget: boolean
+          sort_order: number
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          deleted_at?: string | null
+          household_id: string
+          id?: string
+          institution_id?: string | null
+          name: string
+          on_budget?: boolean
+          sort_order?: number
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          deleted_at?: string | null
+          household_id?: string
+          id?: string
+          institution_id?: string | null
+          name?: string
+          on_budget?: boolean
+          sort_order?: number
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "accounts_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      envelope_groups: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          household_id: string
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          household_id: string
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          household_id?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "envelope_groups_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      envelope_months: {
+        Row: {
+          budgeted: number
+          carryover: boolean
+          created_at: string
+          envelope_id: string
+          month: string
+          updated_at: string
+        }
+        Insert: {
+          budgeted: number
+          carryover?: boolean
+          created_at?: string
+          envelope_id: string
+          month: string
+          updated_at?: string
+        }
+        Update: {
+          budgeted?: number
+          carryover?: boolean
+          created_at?: string
+          envelope_id?: string
+          month?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "envelope_months_envelope_id_fkey"
+            columns: ["envelope_id"]
+            isOneToOne: false
+            referencedRelation: "envelopes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      envelope_plans: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          effective_from: string
+          envelope_id: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          effective_from: string
+          envelope_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          effective_from?: string
+          envelope_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "envelope_plans_envelope_id_fkey"
+            columns: ["envelope_id"]
+            isOneToOne: false
+            referencedRelation: "envelopes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      envelopes: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          group_id: string
+          hidden: boolean
+          household_id: string
+          id: string
+          is_mandatory: boolean
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          group_id: string
+          hidden?: boolean
+          household_id: string
+          id?: string
+          is_mandatory?: boolean
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          group_id?: string
+          hidden?: boolean
+          household_id?: string
+          id?: string
+          is_mandatory?: boolean
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "envelopes_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "envelope_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "envelopes_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exchange_rates: {
+        Row: {
+          currency: string
+          date: string
+          fetched_at: string
+          source: string
+          value_clp: number
+        }
+        Insert: {
+          currency: string
+          date: string
+          fetched_at?: string
+          source: string
+          value_clp: number
+        }
+        Update: {
+          currency?: string
+          date?: string
+          fetched_at?: string
+          source?: string
+          value_clp?: number
+        }
+        Relationships: []
+      }
       household_invites: {
         Row: {
           accepted_at: string | null
@@ -278,24 +698,125 @@ export type Database = {
         }
         Relationships: []
       }
+      transactions: {
+        Row: {
+          account_id: string
+          amount: number
+          created_at: string
+          created_by: string | null
+          date: string
+          deleted_at: string | null
+          envelope_id: string | null
+          id: string
+          kind: string
+          notes: string | null
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          date: string
+          deleted_at?: string | null
+          envelope_id?: string | null
+          id?: string
+          kind: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          date?: string
+          deleted_at?: string | null
+          envelope_id?: string | null
+          id?: string
+          kind?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_envelope_id_fkey"
+            columns: ["envelope_id"]
+            isOneToOne: false
+            referencedRelation: "envelopes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_salaries: {
+        Row: {
+          amount: number
+          created_at: string
+          effective_from: string
+          pay_day: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          effective_from: string
+          pay_day: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          effective_from?: string
+          pay_day?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       active_household_of: { Args: { p_user_id: string }; Returns: string }
+      current_month: { Args: never; Returns: string }
       current_user_has_password: { Args: never; Returns: boolean }
       deactivate_household_member: {
         Args: { p_household_id: string; p_user_id: string }
         Returns: boolean
       }
       ensure_personal_space: { Args: { p_user_id: string }; Returns: string }
+      institutions_catalog: {
+        Args: never
+        Returns: {
+          id: string
+          kind: string
+          name: string
+          sort: number
+        }[]
+      }
       is_household_member: {
         Args: { p_household_id: string }
         Returns: boolean
       }
       is_household_owner: { Args: { p_household_id: string }; Returns: boolean }
+      month_start: { Args: { p_month: string }; Returns: string }
+      rate_on: { Args: { p_currency: string; p_date: string }; Returns: number }
       shares_household_with: { Args: { p_user_id: string }; Returns: boolean }
+      to_clp: {
+        Args: { p_amount: number; p_currency: string; p_month: string }
+        Returns: number
+      }
+      today_cl: { Args: never; Returns: string }
     }
     Enums: {
       [_ in never]: never

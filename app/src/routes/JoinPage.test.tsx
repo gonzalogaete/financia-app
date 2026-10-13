@@ -83,7 +83,7 @@ describe('/unirse/:token', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Unirme' }))
 
-    expect(await screen.findByRole('heading', { name: 'Casa de Ayleen' })).toBeInTheDocument()
+    expect(await screen.findByText(/^Casa de Ayleen ·/)).toBeInTheDocument()
     expect(fakeRpc).toHaveBeenCalledWith('accept_invite', { p_token: 'abc123' })
     expect(router.state.location.pathname).toBe('/')
     const [switcher] = screen.getAllByRole('group', { name: 'Espacio' })

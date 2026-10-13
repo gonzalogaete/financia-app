@@ -1,0 +1,226 @@
+import { useState } from 'react'
+import { PageError, PageLoading } from '@/components/layout/PageStatus'
+import { Amount } from '@/components/ui/Amount'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Icon } from '@/components/ui/Icon'
+import { ProgressBar } from '@/components/ui/ProgressBar'
+import {
+  useBudget,
+  useEnvelopeGroups,
+  useSeedEnvelopes,
+  type BudgetLine,
+  type EnvelopeGroup,
+} from '@/features/budget/api'
+import { EnvelopeDialog } from '@/features/budget/components/EnvelopeDialog'
+import { GroupDialog } from '@/features/budget/components/GroupDialog'
+import { useActiveSpace } from '@/features/space/active-space'
+import { errorMessage } from '@/lib/api-error'
+import { cn } from '@/lib/cn'
+import { formatMoney } from '@/lib/money'
+import { addMonths, currentMonth, monthLabel } from '@/lib/month'
+
+type Editing =
+  | { kind: 'envelope'; line?: BudgetLine; groupId?: string }
+  | { kind: 'group'; group?: EnvelopeGroup }
+
+const UF_SCALE = 10_000
+
+/** Presupuesto del mes: sobres por grupo con lo asignado, lo gastado y lo disponible. */
+export function BudgetPage() {
+  const { space } = useActiveSpace()
+  const [month, setMonth] = useState(currentMonth)
+  const groups = useEnvelopeGroups(space.id)
+  const budget = useBudget(space.id, month)
+  const seed = useSeedEnvelopes(space.id)
+  const [editing, setEditing] = useState<Editing | null>(null)
+  const shared = space.kind === 'shared'
+
+  if (groups.isPending || budget.isPending) return <PageLoading />
+  if (groups.isError || budget.isError) {
+    return (
+      <PageError
+        message={errorMessage(groups.error ?? budget.error)}
+        onRetry={() => void Promise.all([groups.refetch(), budget.refetch()])}
+      />
+    )
+  }
+
+  const lines = budget.data
+  const budgeted = lines.reduce((total, line) => total + line.budgeted, 0)
+  const spent = lines.reduce((total, line) => total + line.spent, 0)
+
+  return (
+    <>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="m-0 font-display text-3xl font-bold tracking-tight">Presupuesto</h1>
+        <div className="flex items-center gap-1" role="group" aria-label="Mes">
+          <Button
+            variant="ghost"
+            aria-label="Mes anterior"
+            onClick={() => setMonth(addMonths(month, -1))}
+          >
+            ‹
+          </Button>
+          <span className="min-w-36 text-center text-sm font-extrabold first-letter:uppercase">
+            {monthLabel(month)}
+          </span>
+          <Button
+            variant="ghost"
+            aria-label="Mes siguiente"
+            onClick={() => setMonth(addMonths(month, 1))}
+          >
+            ›
+          </Button>
+        </div>
+      </header>
+
+      <Card tone="accent">
+        <span className="text-sm font-bold opacity-85">Disponible en sobres</span>
+        <Amount value={budgeted - spent} className="font-display text-4xl font-bold" />
+        <ProgressBar label="Gastado del mes" spent={spent} budget={budgeted} tone="onAccent" />
+        <span className="text-sm opacity-85">
+          Gastado {formatMoney(spent, 'CLP')} de {formatMoney(budgeted, 'CLP')} asignados
+        </span>
+      </Card>
+
+      {groups.data.length === 0 ? (
+        <Card className="items-start">
+          <p className="m-0 font-bold">Aún no tienes sobres</p>
+          <p className="m-0 text-sm text-muted">
+            Un sobre es lo que destinas cada mes a algo: supermercado, transporte, cuentas… Así ves
+            cuánto llevas y si te pasaste.
+          </p>
+          {seed.error && (
+            <p role="alert" className="m-0 text-sm text-over">
+              {errorMessage(seed.error)}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={seed.isPending} onClick={() => seed.mutate()}>
+              {seed.isPending ? 'Creando…' : 'Usar sobres sugeridos'}
+            </Button>
+            <Button variant="ghost" onClick={() => setEditing({ kind: 'group' })}>
+              Crear desde cero
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        groups.data.map((group) => (
+          <GroupCard
+            key={group.id}
+            group={group}
+            lines={lines.filter((line) => line.group_id === group.id)}
+            onEditGroup={() => setEditing({ kind: 'group', group })}
+            onAdd={() => setEditing({ kind: 'envelope', groupId: group.id })}
+            onSelect={(line) => setEditing({ kind: 'envelope', line })}
+          />
+        ))
+      )}
+
+      {groups.data.length > 0 && (
+        <Button variant="secondary" onClick={() => setEditing({ kind: 'group' })}>
+          <Icon name="plus" size={18} />
+          Nuevo grupo
+        </Button>
+      )}
+
+      {editing?.kind === 'envelope' && (
+        <EnvelopeDialog
+          spaceId={space.id}
+          shared={shared}
+          month={month}
+          groups={groups.data}
+          groupId={editing.groupId}
+          line={editing.line}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {editing?.kind === 'group' && (
+        <GroupDialog spaceId={space.id} group={editing.group} onClose={() => setEditing(null)} />
+      )}
+    </>
+  )
+}
+
+function GroupCard({
+  group,
+  lines,
+  onEditGroup,
+  onAdd,
+  onSelect,
+}: {
+  group: EnvelopeGroup
+  lines: BudgetLine[]
+  onEditGroup: () => void
+  onAdd: () => void
+  onSelect: (line: BudgetLine) => void
+}) {
+  const headingId = `group-${group.id}`
+  return (
+    <Card as="section" aria-labelledby={headingId}>
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          id={headingId}
+          onClick={onEditGroup}
+          className="cursor-pointer bg-transparent p-0 text-left text-base font-extrabold text-ink focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          {group.name}
+        </button>
+        <Button variant="ghost" onClick={onAdd} aria-label={`Agregar sobre a ${group.name}`}>
+          <Icon name="plus" size={18} />
+          Sobre
+        </Button>
+      </div>
+      {lines.length === 0 ? (
+        <p className="m-0 text-sm text-muted">Sin sobres todavía.</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col p-0">
+          {lines.map((line) => (
+            <li key={line.envelope_id} className="border-t border-line first:border-t-0">
+              <EnvelopeRow line={line} onSelect={() => onSelect(line)} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+function EnvelopeRow({ line, onSelect }: { line: BudgetLine; onSelect: () => void }) {
+  const over = line.available < 0
+  const uf =
+    line.plan_currency === 'UF' && line.plan_amount != null && !line.is_override
+      ? formatMoney(Math.round(Number(line.plan_amount) * UF_SCALE), 'CLF')
+      : null
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className="flex w-full cursor-pointer flex-col gap-2 bg-transparent py-3 text-left text-ink focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate font-bold">{line.name}</span>
+          {line.is_mandatory && (
+            <span className="shrink-0 rounded-full bg-accent-soft px-2 text-[11px] font-extrabold text-accent-strong">
+              Fijo
+            </span>
+          )}
+        </span>
+        <Amount value={line.budgeted} className="shrink-0 font-extrabold" />
+      </span>
+      <ProgressBar label={line.name} spent={line.spent} budget={line.budgeted} />
+      <span className="flex justify-between gap-3 text-[13px] text-muted">
+        <span className={cn(over && 'font-bold text-over')}>
+          {over
+            ? `Te pasaste ${formatMoney(-line.available, 'CLP')}`
+            : `Quedan ${formatMoney(line.available, 'CLP')}`}
+        </span>
+        <span>{uf ? `${uf} al mes` : line.is_override ? 'Cambiado este mes' : ''}</span>
+      </span>
+    </button>
+  )
+}

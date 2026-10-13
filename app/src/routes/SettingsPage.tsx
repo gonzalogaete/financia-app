@@ -5,12 +5,13 @@ import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { useSignOut } from '@/features/auth/api'
 import { AccountSection } from '@/features/auth/components/AccountSection'
+import { SalarySection } from '@/features/home/components/SalarySection'
 import { useMe } from '@/features/household/api'
 import { HouseholdSection } from '@/features/household/components/HouseholdSection'
 import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
 
-/** Ajustes: datos del usuario, el hogar (gestionarlo o crear uno) y cerrar sesión. */
+/** Ajustes: datos del usuario, su sueldo (privado), el hogar (gestionarlo o crear uno) y cerrar sesión. */
 export function SettingsPage() {
   const me = useMe()
   const signOut = useSignOut()
@@ -26,6 +27,7 @@ export function SettingsPage() {
         <PageError message={errorMessage(me.error)} onRetry={() => void me.refetch()} />
       )}
       {me.isSuccess && <AccountSection me={me.data} />}
+      <SalarySection />
 
       {/* En el celular, Cuentas no está en la barra inferior: se llega desde aquí. */}
       <Link
