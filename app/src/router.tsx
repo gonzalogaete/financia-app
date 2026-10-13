@@ -15,12 +15,17 @@ import { sessionQueryOptions } from './features/auth/api'
 import { consumeRedirect, safeRedirect } from './features/auth/redirect'
 import { meQueryOptions } from './features/household/api'
 import { mySpacesQueryOptions } from './features/space/api'
+import { currentMonth } from './lib/month'
 import { AccountsPage } from './routes/AccountsPage'
+import { AddPage, type AddSearch } from './routes/AddPage'
 import { BudgetPage } from './routes/BudgetPage'
+import { ClassifyPage } from './routes/ClassifyPage'
 import { ComingSoonPage } from './routes/ComingSoonPage'
+import { EnvelopePage } from './routes/EnvelopePage'
 import { HomePage } from './routes/HomePage'
 import { JoinPage } from './routes/JoinPage'
 import { LoginPage } from './routes/LoginPage'
+import { MovementsPage, type MovementsSearch } from './routes/MovementsPage'
 import { NewHouseholdPage } from './routes/NewHouseholdPage'
 import { NewPasswordPage } from './routes/NewPasswordPage'
 import { OnboardingPage } from './routes/OnboardingPage'
@@ -111,6 +116,68 @@ const budgetRoute = createRoute({
   path: '/presupuesto',
   component: BudgetPage,
 })
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/
+const UUID_RE = /^[0-9a-f-]{36}$/i
+const uuidParam = (value: unknown) =>
+  typeof value === 'string' && UUID_RE.test(value) ? value : undefined
+
+// /movimientos?mes=&cuenta=&sobre=: los filtros viven en la URL, así el "+" sabe desde dónde se
+// entró y el registro llega con ese sobre o cuenta.
+const movementsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/movimientos',
+  validateSearch: (search: Record<string, unknown>): MovementsSearch => ({
+    mes: typeof search.mes === 'string' && MONTH_RE.test(search.mes) ? search.mes : undefined,
+    cuenta: uuidParam(search.cuenta),
+    sobre: uuidParam(search.sobre),
+  }),
+  component: function MovementsRoute() {
+    return <MovementsPage search={movementsRoute.useSearch()} />
+  },
+})
+
+// /agregar: registro rápido. ?tipo=income&monto=…&de=… lo rellena (aviso del sueldo).
+const addRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/agregar',
+  validateSearch: (search: Record<string, unknown>): AddSearch => ({
+    tipo:
+      search.tipo === 'income' || search.tipo === 'expense' || search.tipo === 'transfer'
+        ? search.tipo
+        : undefined,
+    monto:
+      typeof search.monto === 'number' && Number.isSafeInteger(search.monto) && search.monto > 0
+        ? search.monto
+        : undefined,
+    de: typeof search.de === 'string' ? search.de.slice(0, 60) : undefined,
+    sobre: uuidParam(search.sobre),
+    cuenta: uuidParam(search.cuenta),
+  }),
+  component: function AddRoute() {
+    return <AddPage search={addRoute.useSearch()} />
+  },
+})
+
+const classifyRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/clasificar',
+  component: ClassifyPage,
+})
+
+// /presupuesto/:sobre?mes=AAAA-MM: detalle e histórico de un sobre.
+const envelopeRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/presupuesto/$envelopeId',
+  validateSearch: (search: Record<string, unknown>): { mes: string } => ({
+    mes: typeof search.mes === 'string' && MONTH_RE.test(search.mes) ? search.mes : currentMonth(),
+  }),
+  component: function EnvelopeRoute() {
+    const { envelopeId } = envelopeRoute.useParams()
+    const { mes } = envelopeRoute.useSearch()
+    return <EnvelopePage key={envelopeId} envelopeId={envelopeId} month={mes} />
+  },
+})
+
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/ajustes',
@@ -178,9 +245,11 @@ const routeTree = rootRoute.addChildren([
   authedRoute.addChildren([
     appRoute.addChildren([
       homeRoute,
-      appPage('/movimientos', 'Movimientos'),
-      appPage('/agregar', 'Agregar gasto'),
+      movementsRoute,
+      addRoute,
+      classifyRoute,
       budgetRoute,
+      envelopeRoute,
       appPage('/ahorros', 'Ahorros'),
       accountsRoute,
       settingsRoute,

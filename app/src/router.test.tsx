@@ -267,7 +267,7 @@ describe('navegación', () => {
     expect(names(bottom)).toEqual([
       'Inicio',
       'Movimientos',
-      'Agregar gasto',
+      'Registrar movimiento',
       'Presupuesto',
       'Ahorros',
     ])
@@ -283,12 +283,12 @@ describe('navegación', () => {
     await screen.findByRole('heading', { name: 'Hola, Gonzalo' })
     const bottom = screen.getAllByRole('navigation', { name: 'Navegación principal' })[1]!
 
-    await user.click(within(bottom).getByRole('link', { name: 'Movimientos' }))
-    expect(await screen.findByRole('heading', { name: 'Movimientos' })).toBeInTheDocument()
+    await user.click(within(bottom).getByRole('link', { name: 'Ahorros' }))
+    expect(await screen.findByRole('heading', { name: 'Ahorros' })).toBeInTheDocument()
     expect(screen.getByText('Próximamente')).toBeInTheDocument()
 
-    await user.click(within(bottom).getByRole('link', { name: 'Agregar gasto' }))
-    expect(await screen.findByRole('heading', { name: 'Agregar gasto' })).toBeInTheDocument()
+    await user.click(within(bottom).getByRole('link', { name: 'Registrar movimiento' }))
+    expect(await screen.findByRole('heading', { name: 'Registrar movimiento' })).toBeInTheDocument()
   })
 
   it('Ajustes muestra al usuario y "Cerrar sesión" vuelve a /login limpiando la caché', async () => {
@@ -329,6 +329,81 @@ describe('capa 2: primer ingreso y cuentas', () => {
       expect(fakeRpc).toHaveBeenCalledWith(
         'create_account',
         expect.objectContaining({ p_type: 'credit', p_opening_balance: -300000 }),
+      ),
+    )
+  })
+})
+
+describe('capa 3: movimientos', () => {
+  it('"Llegó" registra el sueldo con el monto ya puesto', async () => {
+    resetFake({
+      session: fakeSession(),
+      home: { salary: 1500000, pay_date: '2026-10-01', awaiting_income: true },
+    })
+    const user = userEvent.setup()
+    renderApp('/')
+
+    await user.click(await screen.findByRole('link', { name: 'Llegó: registrarlo' }))
+    expect(await screen.findByRole('heading', { name: 'Registrar ingreso' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Monto')).toHaveValue('1.500.000')
+    expect(screen.getByRole('button', { name: 'Ingreso' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('los gastos sin sobre avisan en el Home y llevan a clasificar', async () => {
+    resetFake({ session: fakeSession(), home: { uncategorized_count: 2 } })
+    const user = userEvent.setup()
+    const { router } = renderApp('/')
+
+    await user.click(await screen.findByRole('link', { name: /Tienes 2 gastos sin sobre/ }))
+    expect(await screen.findByRole('heading', { name: 'Clasificar gastos' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/clasificar')
+  })
+})
+
+describe('capa 3: registro rápido con contexto y sin cuenta', () => {
+  const SOBRE = '11111111-1111-4111-8111-111111111111'
+  const line = {
+    envelope_id: SOBRE,
+    group_id: 'g1',
+    name: 'Supermercado',
+    is_mandatory: false,
+    sort_order: 0,
+    plan_amount: null,
+    plan_currency: null,
+    plan_from: null,
+    planned: null,
+    budgeted: 0,
+    is_override: false,
+    spent: 0,
+    available: 0,
+  }
+
+  it('filtrando Movimientos por un sobre, el botón de escritorio registra en ese sobre', async () => {
+    resetFake({ session: fakeSession(), budget: [line] })
+    const user = userEvent.setup()
+    renderApp(`/movimientos?sobre=${SOBRE}`)
+
+    const sidebar = await screen.findByRole('complementary')
+    await user.click(within(sidebar).getByRole('link', { name: 'Registrar movimiento' }))
+    expect(await screen.findByRole('button', { name: 'Supermercado' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('sin cuentas, el gasto se registra "sin cuenta" en el espacio', async () => {
+    resetFake({ session: fakeSession() })
+    const user = userEvent.setup()
+    renderApp('/agregar')
+
+    expect(await screen.findByLabelText('Cuenta')).toHaveDisplayValue('Sin cuenta')
+    await user.type(screen.getByLabelText('Monto'), '4500')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_transaction',
+        expect.objectContaining({ p_space_id: 'p1', p_account_id: undefined, p_amount: 4500 }),
       ),
     )
   })

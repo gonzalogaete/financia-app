@@ -13,6 +13,11 @@ export function currentMonth(now: Date = new Date()): Month {
   return `${year}-${month}`
 }
 
+/** Hoy en Chile, 'AAAA-MM-DD'. */
+export function todayCl(now: Date = new Date()): string {
+  return now.toLocaleDateString('en-CA', { timeZone: 'America/Santiago' })
+}
+
 /** Suma (o resta) meses: addMonths('2026-12', 1) → '2027-01'. */
 export function addMonths(month: Month, delta: number): Month {
   const [year = 0, index = 1] = month.split('-').map(Number)

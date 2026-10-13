@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/Icon'
 import { useAccounts } from '@/features/accounts/api'
 import { AccountDialog } from '@/features/accounts/components/AccountDialog'
 import { AccountList } from '@/features/accounts/components/AccountList'
+import { PocketCard } from '@/features/accounts/components/PocketCard'
 import { useEnvelopeGroups, useSeedEnvelopes } from '@/features/budget/api'
 import { useCompleteOnboarding, useMySalary } from '@/features/home/api'
 import { SalaryForm } from '@/features/home/components/SalaryForm'
@@ -91,20 +92,23 @@ function SalaryStep({ name, onNext }: { name: string; onNext: () => void }) {
 function AccountsStep({ spaceId, onNext }: { spaceId: string; onNext: () => void }) {
   const accounts = useAccounts(spaceId)
   const [adding, setAdding] = useState(false)
+  const real = accounts.data?.filter((account) => !account.is_unassigned) ?? []
+  const pocket = accounts.data?.find((account) => account.is_unassigned)
 
   return (
     <Card className="gap-4">
       <h1 className="m-0 font-display text-2xl font-bold tracking-tight">Tus cuentas</h1>
       <p className="m-0 text-sm text-muted">
-        Agrega tus cuentas con lo que tienen hoy (en una tarjeta de crédito, lo que debes). Desde
-        ahí seguimos tu dinero mes a mes.
+        Agrega tus cuentas con lo que tienen hoy (en una tarjeta de crédito, lo que debes) y, si
+        tienes dinero fuera de cuentas, anótalo abajo. Desde ahí seguimos tu dinero mes a mes.
       </p>
       {accounts.isPending && <PageLoading />}
-      {accounts.isSuccess && accounts.data.length > 0 && <AccountList accounts={accounts.data} />}
+      {accounts.isSuccess && real.length > 0 && <AccountList accounts={real} />}
       <Button variant="secondary" onClick={() => setAdding(true)}>
         <Icon name="plus" size={18} />
         Agregar cuenta
       </Button>
+      {accounts.isSuccess && <PocketCard spaceId={spaceId} pocket={pocket} />}
       <div className="flex flex-wrap gap-2">
         <Button onClick={onNext}>Siguiente</Button>
       </div>

@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/Icon'
 import { useAccounts, type Account } from '@/features/accounts/api'
 import { AccountDialog } from '@/features/accounts/components/AccountDialog'
 import { AccountList } from '@/features/accounts/components/AccountList'
+import { PocketCard } from '@/features/accounts/components/PocketCard'
 import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
 
@@ -25,9 +26,11 @@ export function AccountsPage() {
     )
   }
 
-  const open = accounts.data.filter((account) => !account.closed_at)
-  const closed = accounts.data.filter((account) => account.closed_at)
-  const onBudget = open.filter((account) => account.on_budget)
+  const pocket = accounts.data.find((account) => account.is_unassigned)
+  const real = accounts.data.filter((account) => !account.is_unassigned)
+  const open = real.filter((account) => !account.closed_at)
+  const closed = real.filter((account) => account.closed_at)
+  const onBudget = [...open, ...(pocket ? [pocket] : [])].filter((account) => account.on_budget)
   const tracking = open.filter((account) => !account.on_budget)
   const debt = -sum(open.filter((account) => account.type === 'credit' && account.balance < 0))
 
@@ -70,6 +73,8 @@ export function AccountsPage() {
           <AccountList accounts={open} onSelect={setEditing} />
         </Card>
       )}
+
+      <PocketCard spaceId={space.id} pocket={pocket} />
 
       {closed.length > 0 && (
         <Card as="section" aria-labelledby="closed-title">
