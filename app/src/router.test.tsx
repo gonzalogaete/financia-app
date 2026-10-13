@@ -872,3 +872,35 @@ describe('menú del perfil (celular)', () => {
     expect(avatar).toHaveFocus()
   })
 })
+
+describe('modo oscuro y navegación del celular', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.theme
+    localStorage.removeItem('financia.theme')
+  })
+
+  it('el menú del perfil activa el modo oscuro y lo recuerda en el dispositivo', async () => {
+    resetFake({ session: fakeSession() })
+    const user = userEvent.setup()
+    renderApp('/')
+
+    await user.click(await screen.findByRole('button', { name: 'Menú del perfil' }))
+    const toggle = screen.getByRole('switch', { name: 'Modo oscuro' })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem('financia.theme')).toBe('dark')
+  })
+
+  it('la barra inferior marca la pestaña en la que estás', async () => {
+    resetFake({ session: fakeSession() })
+    renderApp('/presupuesto')
+    const bottom = (await screen.findAllByRole('navigation', { name: 'Navegación principal' })).at(
+      -1,
+    )!
+    const current = within(bottom).getByRole('link', { name: 'Presupuesto' })
+    expect(current).toHaveAttribute('aria-current', 'page')
+    expect(within(bottom).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current')
+  })
+})

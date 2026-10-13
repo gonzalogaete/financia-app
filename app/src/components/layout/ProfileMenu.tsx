@@ -6,6 +6,7 @@ import { useSignOut } from '@/features/auth/api'
 import { useMe } from '@/features/household/api'
 import { useActiveSpace } from '@/features/space/active-space'
 import { cn } from '@/lib/cn'
+import { ThemeToggle } from './ThemeToggle'
 
 type MenuPath = '/ajustes' | '/cuentas' | '/aportes'
 
@@ -97,6 +98,9 @@ export function ProfileMenu() {
               </li>
             ))}
             <li className="mt-1 border-t border-line pt-1">
+              <ThemeToggle />
+            </li>
+            <li className="border-t border-line pt-1">
               <button
                 type="button"
                 disabled={signOut.isPending}

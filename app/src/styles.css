@@ -105,3 +105,111 @@
     margin: 0;
   }
 }
+
+/*
+ * Modo oscuro: redefine los tokens. Sigue al sistema salvo que la persona elija claro u oscuro en
+ * el menú del perfil (data-theme en <html>, guardado en localStorage). Contraste AA en styles.test.ts.
+ */
+@layer base {
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      /*dark-start*/
+      --color-bg: #110e1c;
+      --color-surface: #1d1830;
+      --color-ink: #efecf8;
+      --color-muted: #aaa3c2;
+      --color-line: #2e2745;
+      --color-accent: #8f7bff;
+      --color-accent-strong: #b3a5ff;
+      --color-accent-soft: #2b2350;
+      --color-warn: #f0a030;
+      --color-warn-ink: #f4bb6a;
+      --color-warn-soft: #3a2a10;
+      --color-over: #ff7a6b;
+      --color-ok-ink: #6fd8a4;
+      --color-pace: #efecf8;
+      --color-pace-on-accent: #ffd66b;
+      --color-env-orange: #3b2416;
+      --color-env-orange-ink: #ffb27a;
+      --color-env-pink: #3d1a2a;
+      --color-env-pink-ink: #ff9cc0;
+      --color-env-yellow: #3a3010;
+      --color-env-yellow-ink: #f3d36a;
+      --color-env-blue: #18244a;
+      --color-env-blue-ink: #9db6ff;
+      --color-env-green: #12301f;
+      --color-env-green-ink: #7fdcaa;
+      --color-env-violet: #2b2350;
+      --color-env-violet-ink: #c4b8ff;
+      --color-env-gray: #2a2638;
+      --color-env-gray-ink: #cfcadd;
+      --color-env-teal: #0f3331;
+      --color-env-teal-ink: #6fe0d6;
+      --color-env-coral: #3d1c17;
+      --color-env-coral-ink: #ff9e8f;
+      --color-env-sky: #0f2c3d;
+      --color-env-sky-ink: #8fd0f3;
+      --color-env-lime: #26310e;
+      --color-env-lime-ink: #c3e57d;
+      --color-env-plum: #351a38;
+      --color-env-plum-ink: #eda6f2;
+      --color-income: #3cc485;
+      --color-income-ink: #7fdcaa;
+      --color-income-soft: #12301f;
+      --color-expense: #ff7a63;
+      --color-expense-ink: #ff9e8f;
+      --color-expense-soft: #3d1c17;
+      color-scheme: dark;
+      /*dark-end*/
+    }
+  }
+
+  :root[data-theme='dark'] {
+    --color-bg: #110e1c;
+    --color-surface: #1d1830;
+    --color-ink: #efecf8;
+    --color-muted: #aaa3c2;
+    --color-line: #2e2745;
+    --color-accent: #8f7bff;
+    --color-accent-strong: #b3a5ff;
+    --color-accent-soft: #2b2350;
+    --color-warn: #f0a030;
+    --color-warn-ink: #f4bb6a;
+    --color-warn-soft: #3a2a10;
+    --color-over: #ff7a6b;
+    --color-ok-ink: #6fd8a4;
+    --color-pace: #efecf8;
+    --color-pace-on-accent: #ffd66b;
+    --color-env-orange: #3b2416;
+    --color-env-orange-ink: #ffb27a;
+    --color-env-pink: #3d1a2a;
+    --color-env-pink-ink: #ff9cc0;
+    --color-env-yellow: #3a3010;
+    --color-env-yellow-ink: #f3d36a;
+    --color-env-blue: #18244a;
+    --color-env-blue-ink: #9db6ff;
+    --color-env-green: #12301f;
+    --color-env-green-ink: #7fdcaa;
+    --color-env-violet: #2b2350;
+    --color-env-violet-ink: #c4b8ff;
+    --color-env-gray: #2a2638;
+    --color-env-gray-ink: #cfcadd;
+    --color-env-teal: #0f3331;
+    --color-env-teal-ink: #6fe0d6;
+    --color-env-coral: #3d1c17;
+    --color-env-coral-ink: #ff9e8f;
+    --color-env-sky: #0f2c3d;
+    --color-env-sky-ink: #8fd0f3;
+    --color-env-lime: #26310e;
+    --color-env-lime-ink: #c3e57d;
+    --color-env-plum: #351a38;
+    --color-env-plum-ink: #eda6f2;
+    --color-income: #3cc485;
+    --color-income-ink: #7fdcaa;
+    --color-income-soft: #12301f;
+    --color-expense: #ff7a63;
+    --color-expense-ink: #ff9e8f;
+    --color-expense-soft: #3d1c17;
+    color-scheme: dark;
+  }
+}

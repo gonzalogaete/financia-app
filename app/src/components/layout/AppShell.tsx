@@ -5,6 +5,7 @@ import { useMe } from '@/features/household/api'
 import { firstName, membersLabel } from '@/features/household/labels'
 import { ActiveSpaceProvider } from '@/features/space/ActiveSpaceProvider'
 import { useActiveSpace } from '@/features/space/active-space'
+import { cn } from '@/lib/cn'
 import { Logo } from './Logo'
 import { ProfileMenu } from './ProfileMenu'
 import { SpaceSwitcher } from './SpaceSwitcher'
@@ -180,16 +181,28 @@ function BottomNav() {
   )
 }
 
+/** Pestaña de la barra inferior: la activa lleva una píldora de color tras el ícono (estilo M3). */
 function BottomItem({ item }: { item: NavItem }) {
   return (
     <Link
       to={item.to}
       activeOptions={{ exact: item.to === '/' }}
-      className="flex min-h-11 min-w-15 flex-col items-center gap-0.75 text-[11px] font-bold text-muted no-underline focus-visible:outline-2 focus-visible:outline-accent"
-      activeProps={{ className: 'font-extrabold text-accent' }}
+      className="flex min-h-11 min-w-15 flex-col items-center gap-1 text-[11px] font-bold text-muted no-underline focus-visible:outline-2 focus-visible:outline-accent"
+      activeProps={{ className: 'font-extrabold text-accent-strong' }}
     >
-      <Icon name={item.icon} size={24} />
-      {item.label}
+      {({ isActive }) => (
+        <>
+          <span
+            className={cn(
+              'flex h-8 w-14 items-center justify-center rounded-full transition-colors',
+              isActive && 'bg-accent-soft',
+            )}
+          >
+            <Icon name={item.icon} size={22} strokeWidth={isActive ? 2.4 : 2} />
+          </span>
+          {item.label}
+        </>
+      )}
     </Link>
   )
 }
