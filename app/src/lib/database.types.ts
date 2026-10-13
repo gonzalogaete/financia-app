@@ -82,6 +82,15 @@ export type Database = {
           spent: number
         }[]
       }
+      cash_flow: {
+        Args: { p_months?: number; p_space_id: string }
+        Returns: {
+          end_balance: number
+          expense: number
+          income: number
+          month: string
+        }[]
+      }
       close_account: {
         Args: { p_account_id: string; p_closed: boolean }
         Returns: undefined
@@ -195,6 +204,15 @@ export type Database = {
           p_to_account_id?: string
         }
         Returns: string
+      }
+      daily_balance: {
+        Args: { p_month?: string; p_space_id: string }
+        Returns: {
+          balance: number
+          day: string
+          expense: number
+          income: number
+        }[]
       }
       delete_account: { Args: { p_account_id: string }; Returns: undefined }
       delete_envelope: {

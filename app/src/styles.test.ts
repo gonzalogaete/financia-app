@@ -38,9 +38,24 @@ describe('design tokens — contraste AA (≥ 4,5:1 para texto)', () => {
     ['over', 'surface'],
     ['ok-ink', 'surface'],
     ['ok-ink', 'env-green'],
-    ...['orange', 'pink', 'yellow', 'blue', 'green', 'violet', 'gray'].map(
-      (c): [string, string] => [`env-${c}-ink`, `env-${c}`],
-    ),
+    ['income-ink', 'income-soft'],
+    ['income-ink', 'surface'],
+    ['expense-ink', 'expense-soft'],
+    ['expense-ink', 'surface'],
+    ...[
+      'orange',
+      'pink',
+      'yellow',
+      'blue',
+      'green',
+      'violet',
+      'gray',
+      'teal',
+      'coral',
+      'sky',
+      'lime',
+      'plum',
+    ].map((c): [string, string] => [`env-${c}-ink`, `env-${c}`]),
   ]
 
   it.each(textPairs)('%s sobre %s', (fg, bg) => {

@@ -10,6 +10,9 @@ import { useGoals } from '@/features/goals/api'
 import { GoalCard } from '@/features/goals/components/GoalCard'
 import { PageTitle } from '@/features/help/components/PageTitle'
 import { useHome, type HomeSummary } from '@/features/home/api'
+import { BalanceHero } from '@/features/home/components/BalanceHero'
+import { FlowCard } from '@/features/home/components/FlowCard'
+import { SpendingCard } from '@/features/home/components/SpendingCard'
 import { useMe } from '@/features/household/api'
 import { firstName } from '@/features/household/labels'
 import { useActiveSpace } from '@/features/space/active-space'
@@ -18,7 +21,7 @@ import { TransactionList } from '@/features/transactions/components/TransactionL
 import { errorMessage } from '@/lib/api-error'
 import { useDismissed } from '@/lib/dismissed'
 import { formatMoney } from '@/lib/money'
-import { currentMonth, dayLabel, monthLabel } from '@/lib/month'
+import { currentMonth, dayLabel, monthLabel, todayCl } from '@/lib/month'
 
 /**
  * Home: resume cada módulo del espacio activo y lleva a su detalle. Cada capa nueva agrega aquí
@@ -56,12 +59,13 @@ export function HomePage() {
       {summary && summary.uncategorized_count > 0 && (
         <UncategorizedCard count={summary.uncategorized_count} />
       )}
-      {summary && <BalanceCard summary={summary} />}
-      {summary && <LastMonthCard summary={summary} />}
+      {summary && <BalanceHero summary={summary} spaceId={space.id} />}
       {summary && <BudgetCard summary={summary} />}
-      <RecentCard spaceId={space.id} shared={!personal} />
+      {summary && <SpendingCard summary={summary} spaceId={space.id} />}
+      {summary && <FlowCard summary={summary} spaceId={space.id} />}
       <ContributionCard month={month} />
       <SavingsCard spaceId={space.id} shared={!personal} />
+      <RecentCard spaceId={space.id} shared={!personal} />
       {summary && <RatesLine summary={summary} />}
     </>
   )
@@ -136,27 +140,6 @@ function UncategorizedCard({ count }: { count: number }) {
     </Link>
   )
 }
-
-/** Cierre del mes anterior: lo que realmente quedó (ingresos menos gastos registrados). */
-function LastMonthCard({ summary }: { summary: HomeSummary }) {
-  if (summary.prev_income === 0 && summary.prev_expense === 0) return null
-  const leftover = summary.prev_income - summary.prev_expense
-  return (
-    <Card className="gap-1">
-      <span className="font-extrabold">
-        {leftover >= 0
-          ? `Te sobraron ${formatMoney(leftover, 'CLP')} de ${monthName(summary.prev_month)}`
-          : `En ${monthName(summary.prev_month)} gastaste ${formatMoney(-leftover, 'CLP')} más de lo que entró`}
-      </span>
-      <span className="text-[13px] text-muted">
-        Entraron {formatMoney(summary.prev_income, 'CLP')} y salieron{' '}
-        {formatMoney(summary.prev_expense, 'CLP')} en gastos.
-      </span>
-    </Card>
-  )
-}
-
-const monthName = (month: string) => monthLabel(month).replace(/ de \d{4}$/, '')
 
 function RecentCard({ spaceId, shared }: { spaceId: string; shared: boolean }) {
   const recent = useTransactions(spaceId, { limit: 5 })
@@ -263,32 +246,13 @@ function ContributionCard({ month }: { month: string }) {
   )
 }
 
-function BalanceCard({ summary }: { summary: HomeSummary }) {
-  return (
-    <Link
-      to="/cuentas"
-      className="flex flex-col gap-2 rounded-hero bg-accent p-5 text-surface no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-    >
-      <span className="flex items-center justify-between text-sm font-bold opacity-85">
-        Saldo en cuentas
-        <span aria-hidden="true">›</span>
-      </span>
-      <Amount value={summary.balance} className="font-display text-4xl font-bold" />
-      <span className="text-sm opacity-85">
-        {summary.account_count === 0
-          ? 'Agrega tus cuentas para ver tu saldo'
-          : [
-              `${summary.account_count} ${summary.account_count === 1 ? 'cuenta' : 'cuentas'}`,
-              summary.credit_debt > 0 &&
-                `deuda en crédito ${formatMoney(summary.credit_debt, 'CLP')}`,
-              summary.tracking_balance !== 0 &&
-                `seguimiento ${formatMoney(summary.tracking_balance, 'CLP')}`,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-      </span>
-    </Link>
-  )
+/** Fracción del mes que ya pasó (la marca de ritmo), o null si no es el mes actual. */
+function monthElapsed(month: string): number | null {
+  const today = todayCl()
+  if (!today.startsWith(month)) return null
+  const [year = 0, index = 1] = month.split('-').map(Number)
+  const days = new Date(Date.UTC(year, index, 0)).getUTCDate()
+  return Number(today.slice(8, 10)) / days
 }
 
 function BudgetCard({ summary }: { summary: HomeSummary }) {
@@ -317,7 +281,12 @@ function BudgetCard({ summary }: { summary: HomeSummary }) {
         <span className="text-sm text-muted">Disponible</span>
         <Amount value={summary.available} className="text-xl font-extrabold" />
       </span>
-      <ProgressBar label="Gastado del mes" spent={summary.spent} budget={summary.budgeted} />
+      <ProgressBar
+        label="Gastado del mes"
+        spent={summary.spent}
+        budget={summary.budgeted}
+        expected={monthElapsed(summary.month)}
+      />
       <span className="text-[13px] text-muted">
         {formatMoney(summary.spent, 'CLP')} gastado de {formatMoney(summary.budgeted, 'CLP')} ·{' '}
         {summary.overspent_count > 0
