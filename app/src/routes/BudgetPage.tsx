@@ -18,6 +18,7 @@ import {
 import { EnvelopeDialog } from '@/features/budget/components/EnvelopeDialog'
 import { GroupDialog } from '@/features/budget/components/GroupDialog'
 import { PayDialog } from '@/features/budget/components/PayDialog'
+import { PageTitle } from '@/features/help/components/PageTitle'
 import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/cn'
@@ -62,7 +63,7 @@ export function BudgetPage() {
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="m-0 font-display text-3xl font-bold tracking-tight">Presupuesto</h1>
+        <PageTitle topic="budget">Presupuesto</PageTitle>
         <MonthNav month={month} onChange={setMonth} />
       </header>
 

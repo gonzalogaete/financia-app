@@ -8,6 +8,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar'
 import { useHouseholdMonth } from '@/features/contributions/api'
 import { useGoals } from '@/features/goals/api'
 import { GoalCard } from '@/features/goals/components/GoalCard'
+import { PageTitle } from '@/features/help/components/PageTitle'
 import { useHome, type HomeSummary } from '@/features/home/api'
 import { useMe } from '@/features/household/api'
 import { firstName } from '@/features/household/labels'
@@ -48,9 +49,7 @@ export function HomePage() {
         <p className="m-0 text-[13px] font-semibold text-muted first-letter:uppercase">
           {personal ? 'Personal' : space.name} · {monthLabel(month)}
         </p>
-        <h1 className="m-0 font-display text-3xl font-bold tracking-tight">
-          Hola, {firstName(me.data.display_name, me.data.email)}
-        </h1>
+        <PageTitle topic="home">Hola, {firstName(me.data.display_name, me.data.email)}</PageTitle>
       </header>
 
       {summary && personal && <IncomeCard summary={summary} spaceId={space.id} />}

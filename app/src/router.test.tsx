@@ -678,3 +678,25 @@ describe('fix del QA: sobres fijos, eliminar sobres y saldo al aportar', () => {
     expect(within(dialog).getByText(/Quedaría en negativo/)).toBeInTheDocument()
   })
 })
+
+describe('ayuda de cada módulo', () => {
+  it.each([
+    ['/', 'Inicio', 'Tu resumen del mes'],
+    ['/cuentas', 'Cuentas', 'Dónde está tu dinero'],
+    ['/presupuesto', 'Presupuesto', 'Sobres'],
+    ['/movimientos', 'Movimientos', 'Clasificar después'],
+    ['/ahorros', 'Ahorros', 'Metas'],
+    ['/aportes', 'Aportes al hogar', 'La parte de cada uno'],
+    ['/ajustes', 'Ajustes', 'Tu sueldo'],
+  ])('%s abre las instrucciones de %s', async (path, name, section) => {
+    resetFake({ session: fakeSession(), spaces: [personalSpace(), household()] })
+    const user = userEvent.setup()
+    renderApp(path)
+
+    await user.click(await screen.findByRole('button', { name: `¿Cómo funciona ${name}?` }))
+    const dialog = screen.getByRole('dialog', { name: `¿Cómo funciona ${name}?` })
+    expect(within(dialog).getByRole('heading', { name: section })).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Entendido' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})

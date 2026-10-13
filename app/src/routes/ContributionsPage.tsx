@@ -13,6 +13,7 @@ import {
 } from '@/features/contributions/api'
 import { ContributeDialog } from '@/features/contributions/components/ContributeDialog'
 import { ShareDialog } from '@/features/contributions/components/ShareDialog'
+import { PageTitle } from '@/features/help/components/PageTitle'
 import { useMe } from '@/features/household/api'
 import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
@@ -33,7 +34,7 @@ export function ContributionsPage() {
   if (!household) {
     return (
       <>
-        <h1 className="m-0 font-display text-3xl font-bold tracking-tight">Aportes al hogar</h1>
+        <PageTitle topic="contributions">Aportes al hogar</PageTitle>
         <Card className="items-start">
           <p className="m-0 font-bold">Aún no perteneces a un hogar</p>
           <Link to="/ajustes" className="font-extrabold text-accent">
@@ -70,7 +71,7 @@ function HouseholdContributions({ householdId, name }: { householdId: string; na
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col">
-          <h1 className="m-0 font-display text-3xl font-bold tracking-tight">Aportes al hogar</h1>
+          <PageTitle topic="contributions">Aportes al hogar</PageTitle>
           <span className="text-sm text-muted">{name}</span>
         </div>
         <MonthNav month={month} onChange={setMonth} />
