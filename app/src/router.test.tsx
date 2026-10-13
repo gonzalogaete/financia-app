@@ -847,3 +847,28 @@ describe('resumen visual del Home', () => {
     ).toBeInTheDocument()
   })
 })
+
+describe('menú del perfil (celular)', () => {
+  it('el avatar despliega Perfil, Cuentas y Aportes; elegir uno navega y cierra el menú', async () => {
+    resetFake({ session: fakeSession(), spaces: [personalSpace(), household()] })
+    const user = userEvent.setup()
+    const { router } = renderApp('/')
+
+    const avatar = await screen.findByRole('button', { name: 'Menú del perfil' })
+    expect(avatar).toHaveAttribute('aria-expanded', 'false')
+    await user.click(avatar)
+    const menu = screen.getByRole('navigation', { name: 'Menú del perfil' })
+    expect(within(menu).getByRole('link', { name: 'Mi perfil y ajustes' })).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: 'Aportes al hogar' })).toBeInTheDocument()
+    expect(within(menu).getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+
+    await user.click(within(menu).getByRole('link', { name: 'Cuentas' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/cuentas'))
+    expect(screen.queryByRole('navigation', { name: 'Menú del perfil' })).not.toBeInTheDocument()
+
+    await user.click(avatar)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('navigation', { name: 'Menú del perfil' })).not.toBeInTheDocument()
+    expect(avatar).toHaveFocus()
+  })
+})

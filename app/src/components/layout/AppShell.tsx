@@ -6,6 +6,7 @@ import { firstName, membersLabel } from '@/features/household/labels'
 import { ActiveSpaceProvider } from '@/features/space/ActiveSpaceProvider'
 import { useActiveSpace } from '@/features/space/active-space'
 import { Logo } from './Logo'
+import { ProfileMenu } from './ProfileMenu'
 import { SpaceSwitcher } from './SpaceSwitcher'
 
 type AppPath =
@@ -55,7 +56,7 @@ function Shell() {
           {/* En el celular: selector de espacio y, a la derecha, el perfil. */}
           <div className="flex items-center gap-3 lg:hidden">
             <SpaceSwitcher className="flex-1" />
-            <ProfileButton />
+            <ProfileMenu />
           </div>
           <Outlet />
         </div>
@@ -93,24 +94,6 @@ function Sidebar() {
       </nav>
       <SpaceCard />
     </aside>
-  )
-}
-
-/** Botón de perfil (celular): el avatar abre Ajustes, donde están el perfil y cerrar sesión. */
-function ProfileButton() {
-  const me = useMe()
-  return (
-    <Link
-      to="/ajustes"
-      aria-label="Perfil y ajustes"
-      className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-    >
-      <Avatar
-        name={me.data?.display_name || me.data?.email || ''}
-        src={me.data?.avatar_url}
-        size={40}
-      />
-    </Link>
   )
 }
 
