@@ -50,3 +50,16 @@ export function dayLabel(date: string): string {
   const [year = 0, month = 1, day = 1] = date.split('-').map(Number)
   return DAY_FORMAT.format(new Date(Date.UTC(year, month - 1, day)))
 }
+
+const FULL_DATE_FORMAT = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+/** '2027-03-15' → '15 de marzo de 2027'. */
+export function fullDateLabel(date: string): string {
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number)
+  return FULL_DATE_FORMAT.format(new Date(Date.UTC(year, month - 1, day)))
+}

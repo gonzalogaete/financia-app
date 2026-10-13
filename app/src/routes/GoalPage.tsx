@@ -20,7 +20,7 @@ import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/money'
-import { dayLabel } from '@/lib/month'
+import { dayLabel, fullDateLabel } from '@/lib/month'
 
 /** Detalle de una meta: avance, proyección, cuánto lleva cada uno y los apartados. */
 export function GoalPage({ goalId }: { goalId: string }) {
@@ -68,6 +68,15 @@ export function GoalPage({ goalId }: { goalId: string }) {
           {target ? `Llevas de ${target}` : 'Llevas ahorrado'}
         </span>
         <Amount value={goal.saved} className="font-display text-4xl font-bold" />
+        {goal.target_date && (
+          <span className="text-sm opacity-85">
+            Fecha meta: {fullDateLabel(goal.target_date)}
+            {goal.months_left !== null &&
+              (goal.months_left === 0
+                ? ' · es este mes'
+                : ` · faltan ${goal.months_left === 1 ? '1 mes' : `${goal.months_left} meses`}`)}
+          </span>
+        )}
         {goal.target_clp !== null && (
           <ProgressBar
             label={goal.name}

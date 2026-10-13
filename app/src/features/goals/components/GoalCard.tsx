@@ -3,6 +3,7 @@ import { Amount } from '@/components/ui/Amount'
 import { Icon } from '@/components/ui/Icon'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import type { Goal } from '../api'
+import { fullDateLabel } from '@/lib/month'
 import { projectionLines, targetText } from '../projection'
 
 /** Tarjeta de una meta: lo que llevas, la barra hacia el objetivo y la proyección principal. */
@@ -21,8 +22,13 @@ export function GoalCard({ goal, shared }: { goal: Goal; shared: boolean }) {
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-extrabold">{goal.name}</span>
-          <span className="truncate text-[13px] text-muted">
-            {target ? `Objetivo ${target}` : 'Sin objetivo: lo más posible'}
+          <span className="text-[13px] text-muted">
+            {[
+              target ? `Objetivo ${target}` : 'Sin objetivo: lo más posible',
+              goal.target_date && `para el ${fullDateLabel(goal.target_date)}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
         </span>
         <Amount value={goal.saved} className="shrink-0 text-lg font-extrabold" />
