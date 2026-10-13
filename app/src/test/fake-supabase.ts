@@ -52,6 +52,9 @@ interface FakeState {
   householdMonth: Record<string, unknown>[]
   /** Metas de `api.goals`. */
   goals: Record<string, unknown>[]
+  /** Meses de `api.cash_flow` y días de `api.daily_balance` (gráficos del Home). */
+  cashFlow: Record<string, unknown>[]
+  dailyBalance: Record<string, unknown>[]
 }
 
 export interface FakeInvite {
@@ -145,6 +148,8 @@ const spaceDataFunctions: Record<string, () => unknown> = {
   envelope_history: () => [],
   goals: () => fake.goals,
   create_envelope_group: () => 'grp-new',
+  cash_flow: () => fake.cashFlow,
+  daily_balance: () => fake.dailyBalance,
   create_envelope: () => 'env-new',
   household_month: () => fake.householdMonth,
   contributions: () => [],
@@ -186,6 +191,8 @@ export const fake: FakeState = {
   budget: [],
   householdMonth: [],
   goals: [],
+  cashFlow: [],
+  dailyBalance: [],
 }
 
 const listeners = new Set<AuthListener>()
@@ -215,6 +222,8 @@ export function resetFake(overrides: Partial<FakeState> = {}) {
   fake.budget = []
   fake.householdMonth = []
   fake.goals = []
+  fake.cashFlow = []
+  fake.dailyBalance = []
   nextInvite = 1
   Object.assign(fake, overrides)
   listeners.clear()

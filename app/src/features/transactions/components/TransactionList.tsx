@@ -1,6 +1,8 @@
 import { Amount } from '@/components/ui/Amount'
+import { CategoryIcon } from '@/components/ui/CategoryIcon'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import { cn } from '@/lib/cn'
+import { envelopeTone } from '@/lib/envelope-tone'
 import { dayLabel } from '@/lib/month'
 import type { Transaction } from '../api'
 import { transactionTitle } from '../labels'
@@ -50,9 +52,7 @@ export function TransactionList({
               const uncategorized = transaction.kind === 'expense' && !transaction.envelope_id
               const content = (
                 <>
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-tile bg-accent-soft text-accent-strong">
-                    <Icon name={ICON[transaction.kind]} />
-                  </span>
+                  <TransactionTile transaction={transaction} />
                   <span className="flex min-w-0 flex-1 flex-col text-left">
                     <span className="truncate font-bold">{transactionTitle(transaction)}</span>
                     <span
@@ -68,7 +68,7 @@ export function TransactionList({
                     value={transaction.amount}
                     className={cn(
                       'shrink-0 font-extrabold',
-                      transaction.kind === 'income' && 'text-accent',
+                      transaction.kind === 'income' && 'text-income-ink',
                     )}
                   />
                 </>
@@ -93,5 +93,34 @@ export function TransactionList({
         </section>
       ))}
     </div>
+  )
+}
+
+/**
+ * Ficha del movimiento: un gasto lleva la inicial y el color de su sobre (ámbar si no tiene); un
+ * ingreso, verde; una transferencia, gris.
+ */
+function TransactionTile({ transaction }: { transaction: Transaction }) {
+  if (transaction.kind === 'expense' && transaction.envelope_id) {
+    return (
+      <CategoryIcon
+        label={transaction.envelope_name ?? ''}
+        tone={envelopeTone(transaction.envelope_id)}
+      />
+    )
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'flex size-10 shrink-0 items-center justify-center rounded-tile',
+        transaction.kind === 'income' && 'bg-income-soft text-income-ink',
+        transaction.kind === 'expense' && 'bg-warn-soft text-warn-ink',
+        (transaction.kind === 'transfer' || transaction.kind === 'opening') &&
+          'bg-env-gray text-env-gray-ink',
+      )}
+    >
+      <Icon name={ICON[transaction.kind]} />
+    </span>
   )
 }

@@ -46,6 +46,40 @@ export function useHome(spaceId: string, month: Month) {
   })
 }
 
+/** Un mes del flujo (`api.cash_flow`): lo que entró, lo que salió y el saldo al cierre. */
+export interface FlowMonthRow {
+  month: string
+  income: number
+  expense: number
+  end_balance: number
+}
+
+/** Un día del mes (`api.daily_balance`): lo que entró, lo que salió y el saldo al cierre del día. */
+export interface DayRow {
+  day: string
+  income: number
+  expense: number
+  balance: number
+}
+
+/** Ingresos y gastos de los últimos meses, para el gráfico de barras del Home. */
+export function useCashFlow(spaceId: string, months = 6) {
+  return useQuery({
+    queryKey: spaceQueryKey(spaceId, 'cash-flow', months),
+    queryFn: async (): Promise<FlowMonthRow[]> =>
+      unwrap(await api().rpc('cash_flow', { p_space_id: spaceId, p_months: months })),
+  })
+}
+
+/** Saldo día a día del mes, para el gráfico de área del Home. */
+export function useDailyBalance(spaceId: string, month: Month) {
+  return useQuery({
+    queryKey: spaceQueryKey(spaceId, 'daily-balance', month),
+    queryFn: async (): Promise<DayRow[]> =>
+      unwrap(await api().rpc('daily_balance', { p_space_id: spaceId, p_month: month })),
+  })
+}
+
 export interface Salary {
   amount: number
   pay_day: number

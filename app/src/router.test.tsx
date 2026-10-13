@@ -788,3 +788,62 @@ describe('registrar un gasto sin tener sobres', () => {
     )
   })
 })
+
+describe('resumen visual del Home', () => {
+  it('muestra el saldo del mes, el flujo de 6 meses y en qué se fue el gasto', async () => {
+    resetFake({
+      session: fakeSession(),
+      home: {
+        balance: 568000,
+        account_count: 2,
+        month_income: 1500000,
+        month_expense: 252000,
+        envelope_count: 2,
+        budgeted: 400000,
+        spent: 240000,
+        prev_income: 900000,
+        prev_expense: 880000,
+      },
+      dailyBalance: [
+        { day: '2026-10-01', income: 0, expense: 0, balance: 820000 },
+        { day: '2026-10-02', income: 0, expense: 252000, balance: 568000 },
+      ],
+      cashFlow: [
+        { month: '2026-09', income: 900000, expense: 880000, end_balance: 820000 },
+        { month: '2026-10', income: 1500000, expense: 252000, end_balance: 568000 },
+      ],
+      budget: [
+        {
+          envelope_id: '77777777-7777-4777-8777-777777777777',
+          group_id: 'g1',
+          name: 'Supermercado',
+          is_mandatory: false,
+          sort_order: 0,
+          plan_amount: 300000,
+          plan_currency: 'CLP',
+          plan_from: '2026-10',
+          planned: 300000,
+          budgeted: 300000,
+          is_override: false,
+          spent: 240000,
+          available: 60000,
+          pays_once: false,
+          last_account_id: null,
+          is_contribution: false,
+          movement_count: 3,
+        },
+      ],
+    })
+    renderApp('/')
+
+    expect(
+      await screen.findByRole('img', { name: /Saldo día a día este mes: hoy \$568\.000/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Cómo se movió tu dinero' })).toBeInTheDocument()
+    expect(screen.getByText('Te sobraron $20.000 en septiembre')).toBeInTheDocument()
+    // El gasto sin sobre es lo del mes que no está en ningún sobre: 252.000 − 240.000.
+    expect(
+      screen.getByRole('img', { name: /Supermercado \$240\.000.*Sin sobre \$12\.000/ }),
+    ).toBeInTheDocument()
+  })
+})

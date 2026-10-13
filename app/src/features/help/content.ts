@@ -23,6 +23,10 @@ export const HELP: Record<HelpTopic, HelpContent> = {
         body: 'Inicio junta todo en un vistazo: el dinero que tienes, cómo va tu presupuesto, tus ahorros, lo que falta aportar al hogar y tus últimos movimientos. Toca cualquier tarjeta para ver el detalle.',
       },
       {
+        title: 'Los gráficos',
+        body: 'La curva del saldo muestra cómo cambió tu dinero cada día del mes. La dona muestra en qué sobres se fue el gasto, cada uno con su color. Las barras comparan lo que entró (verde) con lo que salió (rojo) en los últimos 6 meses. En el presupuesto, la marca vertical indica cuánto del mes ya pasó: si la barra va más allá, vas gastando más rápido que el mes.',
+      },
+      {
         title: 'Personal y Hogar',
         body: 'Arriba eliges el espacio. Personal es solo tuyo: nadie más lo ve. Hogar se comparte con quienes viven contigo. Cada espacio tiene sus propias cuentas, sobres y metas.',
       },

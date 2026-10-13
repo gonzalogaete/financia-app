@@ -1,3 +1,4 @@
+import { cn } from '@/lib/cn'
 import { buildConicGradient, type DonutSegment, percentLabel } from '@/lib/donut'
 import { formatMoney } from '@/lib/money'
 
@@ -9,6 +10,8 @@ export interface DistributionDonutProps {
   centerValue: string
   size?: number
   showPercent?: boolean
+  /** Color del texto pequeño del centro: verde (lo libre) o neutro (un total). */
+  centerTone?: 'ok' | 'muted'
 }
 
 export function DistributionDonut({
@@ -17,6 +20,7 @@ export function DistributionDonut({
   centerValue,
   size = 138,
   showPercent = false,
+  centerTone = 'ok',
 }: DistributionDonutProps) {
   const total = segments.reduce((sum, s) => sum + s.amount, 0)
   const ring = Math.round(size * 0.16)
@@ -36,8 +40,22 @@ export function DistributionDonut({
           className="absolute flex flex-col items-center justify-center rounded-full bg-surface"
           style={{ inset: ring }}
         >
-          <span className="text-[11px] font-bold text-ok-ink">{centerLabel}</span>
-          <span className="font-display text-lg font-bold">{centerValue}</span>
+          <span
+            className={cn(
+              'text-[11px] font-bold',
+              centerTone === 'ok' ? 'text-ok-ink' : 'text-muted',
+            )}
+          >
+            {centerLabel}
+          </span>
+          <span
+            className={cn(
+              'font-display font-bold tabular-nums',
+              centerValue.length > 8 ? 'text-sm' : 'text-lg',
+            )}
+          >
+            {centerValue}
+          </span>
         </div>
       </div>
       <ul className="m-0 flex min-w-0 flex-1 list-none flex-col gap-1.5 p-0" aria-hidden="true">
