@@ -4,6 +4,7 @@ import { PageError, PageLoading } from '@/components/layout/PageStatus'
 import { Amount } from '@/components/ui/Amount'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { Icon } from '@/components/ui/Icon'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import {
   useDeleteContribution,
@@ -12,6 +13,7 @@ import {
   useGoals,
 } from '@/features/goals/api'
 import { ContributionDialog } from '@/features/goals/components/ContributionDialog'
+import { ContributionHelp } from '@/features/goals/components/ContributionHelp'
 import { GoalDialog } from '@/features/goals/components/GoalDialog'
 import { projectionLines, targetText } from '@/features/goals/projection'
 import { useActiveSpace } from '@/features/space/active-space'
@@ -27,7 +29,7 @@ export function GoalPage({ goalId }: { goalId: string }) {
   const members = useGoalMembers(space.id, goalId)
   const contributions = useGoalContributions(space.id, goalId)
   const removeContribution = useDeleteContribution()
-  const [dialog, setDialog] = useState<'edit' | 'add' | 'use' | null>(null)
+  const [dialog, setDialog] = useState<'edit' | 'add' | 'use' | 'help' | null>(null)
   const shared = space.kind === 'shared'
 
   if (goals.isPending) return <PageLoading />
@@ -84,6 +86,14 @@ export function GoalPage({ goalId }: { goalId: string }) {
           </Button>
           <Button variant="ghost" className="text-surface" onClick={() => setDialog('use')}>
             Usar
+          </Button>
+          <Button
+            variant="ghost"
+            className="ml-auto px-3 text-surface"
+            aria-label="¿Qué son Apartar y Usar?"
+            onClick={() => setDialog('help')}
+          >
+            <Icon name="info" size={22} />
           </Button>
         </div>
       </Card>
@@ -177,6 +187,7 @@ export function GoalPage({ goalId }: { goalId: string }) {
         </ul>
       </Card>
 
+      {dialog === 'help' && <ContributionHelp shared={shared} onClose={() => setDialog(null)} />}
       {dialog === 'edit' && (
         <GoalDialog spaceId={space.id} goal={goal} onClose={() => setDialog(null)} />
       )}
