@@ -115,7 +115,7 @@ export const HELP: Record<HelpTopic, HelpContent> = {
       },
       {
         title: 'Cómo avanza',
-        body: 'Si la ligas a una cuenta (por ejemplo Fintual), avanza sola con su saldo. Si no, avanza con lo que apartas. Dentro de la meta, el botón ⓘ explica Apartar y Usar.',
+        body: 'Si la ligas a una cuenta (por ejemplo Fintual), avanza con su saldo: Depositar y Retirar registran la transferencia desde o hacia tus cuentas, y queda en Movimientos. Si no tiene cuenta, avanza con lo que apartas: el dinero sigue en tu cuenta, marcado para la meta. Dentro de la meta, el botón ⓘ lo explica con ejemplos.',
       },
       {
         title: '¿Cuándo llego?',

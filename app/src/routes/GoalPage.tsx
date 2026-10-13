@@ -14,6 +14,7 @@ import {
 } from '@/features/goals/api'
 import { ContributionDialog } from '@/features/goals/components/ContributionDialog'
 import { ContributionHelp } from '@/features/goals/components/ContributionHelp'
+import { DepositDialog } from '@/features/goals/components/DepositDialog'
 import { GoalDialog } from '@/features/goals/components/GoalDialog'
 import { projectionLines, targetText } from '@/features/goals/projection'
 import { useActiveSpace } from '@/features/space/active-space'
@@ -49,6 +50,8 @@ export function GoalPage({ goalId }: { goalId: string }) {
   }
 
   const target = targetText(goal)
+  // Con cuenta ligada, el dinero se mueve de verdad (transferencias); sin ella, se aparta.
+  const linked = Boolean(goal.account_id)
   const inAccount = goal.saved - (members.data ?? []).reduce((sum, m) => sum + m.saved, 0)
 
   return (
@@ -91,15 +94,15 @@ export function GoalPage({ goalId }: { goalId: string }) {
             className="bg-surface text-accent-strong"
             onClick={() => setDialog('add')}
           >
-            Apartar
+            {linked ? 'Depositar' : 'Apartar'}
           </Button>
           <Button variant="ghost" className="text-surface" onClick={() => setDialog('use')}>
-            Usar
+            {linked ? 'Retirar' : 'Usar'}
           </Button>
           <Button
             variant="ghost"
             className="ml-auto px-3 text-surface"
-            aria-label="¿Qué son Apartar y Usar?"
+            aria-label={linked ? '¿Cómo avanza esta meta?' : '¿Qué son Apartar y Usar?'}
             onClick={() => setDialog('help')}
           >
             <Icon name="info" size={22} />
@@ -196,11 +199,25 @@ export function GoalPage({ goalId }: { goalId: string }) {
         </ul>
       </Card>
 
-      {dialog === 'help' && <ContributionHelp shared={shared} onClose={() => setDialog(null)} />}
+      {dialog === 'help' && (
+        <ContributionHelp
+          shared={shared}
+          accountName={goal.account_name}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog === 'edit' && (
         <GoalDialog spaceId={space.id} goal={goal} onClose={() => setDialog(null)} />
       )}
-      {(dialog === 'add' || dialog === 'use') && (
+      {(dialog === 'add' || dialog === 'use') && goal.account_id && (
+        <DepositDialog
+          goal={{ ...goal, account_id: goal.account_id }}
+          spaceId={space.id}
+          mode={dialog === 'add' ? 'in' : 'out'}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {(dialog === 'add' || dialog === 'use') && !goal.account_id && (
         <ContributionDialog
           goal={goal}
           spaceId={space.id}

@@ -88,7 +88,9 @@ export function ContributionDialog({
           />
         </label>
         <SelectField
-          label={mode === 'add' ? 'Queda en (opcional)' : 'Sale de (opcional)'}
+          label={
+            mode === 'add' ? '¿En qué cuenta está ese dinero? (opcional)' : 'Sale de (opcional)'
+          }
           value={accountId}
           onChange={(event) => setAccountId(event.target.value)}
         >
@@ -99,6 +101,12 @@ export function ContributionDialog({
             </option>
           ))}
         </SelectField>
+        {mode === 'add' && (
+          <p className="m-0 text-[13px] text-muted">
+            El dinero no se mueve: queda marcado como apartado en esa cuenta. Para moverlo a una
+            cuenta de ahorro, liga la meta a esa cuenta en "Editar meta".
+          </p>
+        )}
         <TextField
           label="Fecha"
           type="date"

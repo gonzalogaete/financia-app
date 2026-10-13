@@ -50,6 +50,8 @@ interface FakeState {
   budget: Record<string, unknown>[]
   /** Filas de `api.household_month`. */
   householdMonth: Record<string, unknown>[]
+  /** Metas de `api.goals`. */
+  goals: Record<string, unknown>[]
 }
 
 export interface FakeInvite {
@@ -141,7 +143,7 @@ const spaceDataFunctions: Record<string, () => unknown> = {
   transactions: () => [],
   payees: () => [],
   envelope_history: () => [],
-  goals: () => [],
+  goals: () => fake.goals,
   household_month: () => fake.householdMonth,
   contributions: () => [],
   create_account: () => [
@@ -181,6 +183,7 @@ export const fake: FakeState = {
   home: {},
   budget: [],
   householdMonth: [],
+  goals: [],
 }
 
 const listeners = new Set<AuthListener>()
@@ -209,6 +212,7 @@ export function resetFake(overrides: Partial<FakeState> = {}) {
   fake.home = {}
   fake.budget = []
   fake.householdMonth = []
+  fake.goals = []
   nextInvite = 1
   Object.assign(fake, overrides)
   listeners.clear()

@@ -700,3 +700,56 @@ describe('ayuda de cada módulo', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
+
+describe('metas ligadas a una cuenta', () => {
+  it('"Depositar" registra la transferencia desde tu dinero hacia la cuenta de la meta', async () => {
+    const GOAL = '66666666-6666-4666-8666-666666666666'
+    resetFake({
+      session: fakeSession(),
+      goals: [
+        {
+          id: GOAL,
+          name: 'Pie depto',
+          currency: 'CLP',
+          target_amount: null,
+          target_date: null,
+          monthly_amount: null,
+          account_id: 'fintual',
+          account_name: 'Fintual',
+          saved: 0,
+          my_saved: 0,
+          target_clp: null,
+          progress: null,
+          months_left: null,
+          needed_monthly: null,
+          months_to_goal: null,
+          pace_monthly: null,
+          months_at_pace: null,
+          projected_at_date: null,
+          created_at: '2026-10-01T00:00:00Z',
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp(`/ahorros/${GOAL}`)
+
+    await user.click(await screen.findByRole('button', { name: 'Depositar' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByLabelText('Sale de')).toHaveDisplayValue('Sin cuenta')
+    await user.type(within(dialog).getByLabelText('Monto en pesos'), '250000')
+    // El primero es la opción del selector; el último, el botón que confirma.
+    await user.click(within(dialog).getAllByRole('button', { name: 'Depositar' }).at(-1)!)
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_transfer',
+        expect.objectContaining({
+          p_from_account_id: undefined,
+          p_to_account_id: 'fintual',
+          p_amount: 250000,
+          p_notes: 'Ahorro: Pie depto',
+        }),
+      ),
+    )
+  })
+})
