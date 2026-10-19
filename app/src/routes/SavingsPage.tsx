@@ -28,7 +28,7 @@ export function SavingsPage() {
     <>
       <header className="flex items-center justify-between gap-3">
         <PageTitle topic="savings">Ahorros</PageTitle>
-        <Button onClick={() => setCreating(true)}>
+        <Button className="shrink-0 whitespace-nowrap" onClick={() => setCreating(true)}>
           <Icon name="plus" size={18} />
           Nueva meta
         </Button>

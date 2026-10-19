@@ -74,7 +74,9 @@ export function EnvelopePage({ envelopeId, month }: { envelopeId: string; month:
         ‹ Presupuesto
       </Link>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="m-0 font-display text-3xl font-bold tracking-tight">{line.name}</h1>
+        <h1 className="m-0 min-w-0 font-display text-3xl font-bold tracking-tight break-words">
+          {line.name}
+        </h1>
         <MonthNav month={month} onChange={setMonth} />
       </header>
 

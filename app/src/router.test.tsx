@@ -742,12 +742,12 @@ describe('metas ligadas a una cuenta', () => {
 
     await waitFor(() =>
       expect(fakeRpc).toHaveBeenCalledWith(
-        'create_transfer',
+        'goal_transfer',
         expect.objectContaining({
-          p_from_account_id: undefined,
-          p_to_account_id: 'fintual',
+          p_goal_id: GOAL,
           p_amount: 250000,
-          p_notes: 'Ahorro: Pie depto',
+          p_other_account_id: undefined,
+          p_withdraw: false,
         }),
       ),
     )
@@ -902,5 +902,68 @@ describe('modo oscuro y navegación del celular', () => {
     const current = within(bottom).getByRole('link', { name: 'Presupuesto' })
     expect(current).toHaveAttribute('aria-current', 'page')
     expect(within(bottom).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current')
+  })
+})
+
+describe('Finan-037: repartir una cuenta entre metas', () => {
+  it('reparte el saldo: la meta del resto recibe lo que falta y no deja asignar de más', async () => {
+    resetFake({
+      session: fakeSession(),
+      accounts: [
+        {
+          id: 'fintual',
+          name: 'Fintual',
+          type: 'tracking',
+          institution_id: null,
+          institution_name: null,
+          on_budget: false,
+          closed_at: null,
+          sort_order: 0,
+          balance: 1000000,
+          opening_balance: 1000000,
+          opening_date: '2026-10-01',
+          created_at: '2026-10-01T00:00:00Z',
+          is_unassigned: false,
+          reserved: 0,
+        },
+      ],
+      allocations: [
+        {
+          account_id: 'fintual',
+          goal_id: 'depto',
+          goal_name: 'Depto',
+          takes_remainder: true,
+          allocated: 0,
+        },
+        {
+          account_id: 'fintual',
+          goal_id: 'viaje',
+          goal_name: 'Viaje',
+          takes_remainder: false,
+          allocated: 0,
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/cuentas')
+
+    expect(await screen.findByText(/2 metas · todo repartido/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Repartir Fintual' }))
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Asignado a Viaje'), '1200000')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Asignaste $200.000 más')
+    expect(within(dialog).getByRole('button', { name: 'Guardar reparto' })).toBeDisabled()
+
+    await user.clear(within(dialog).getByLabelText('Asignado a Viaje'))
+    await user.type(within(dialog).getByLabelText('Asignado a Viaje'), '300000')
+    expect(within(dialog).getByText('$700.000')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar reparto' }))
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith('allocate_account', {
+        p_account_id: 'fintual',
+        p_allocations: { viaje: 300000 },
+        p_remainder_goal_id: 'depto',
+      }),
+    )
   })
 })

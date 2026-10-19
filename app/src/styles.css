@@ -103,6 +103,8 @@
 
   body {
     margin: 0;
+    /* Nombres largos sin espacios (un sobre "Supermercadoyfarmacia…") cortan antes de desbordar. */
+    overflow-wrap: break-word;
   }
 }
 
