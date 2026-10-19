@@ -18,7 +18,14 @@ import { useUfValue } from '@/features/home/api'
 import { errorMessage } from '@/lib/api-error'
 import { formatMoney } from '@/lib/money'
 import { todayCl } from '@/lib/month'
-import { useCreateGoal, useDeleteGoal, useUpdateGoal, type Goal, type GoalCurrency } from '../api'
+import {
+  useCreateGoal,
+  useDeleteGoal,
+  useGoalAllocations,
+  useUpdateGoal,
+  type Goal,
+  type GoalCurrency,
+} from '../api'
 
 /** Montos en UF: la API usa número con decimales; el campo, unidad mínima (4 decimales). */
 const UF_SCALE = 10_000
@@ -40,6 +47,7 @@ export function GoalDialog({
 }) {
   const navigate = useNavigate()
   const accounts = useAccounts(spaceId)
+  const allocations = useGoalAllocations(spaceId)
   const institutions = useInstitutions()
   const ufValue = useUfValue(spaceId)
   const createAccount = useCreateAccount(spaceId)
@@ -198,6 +206,20 @@ export function GoalDialog({
           ))}
           <option value={NEW_ACCOUNT}>+ Crear una cuenta de ahorro</option>
         </SelectField>
+
+        {(() => {
+          // Finan-037: la cuenta ya financia otras metas → el saldo se reparte, no se duplica.
+          const others = (allocations.data ?? []).filter(
+            (x) => x.account_id === accountId && x.goal_id !== goal?.id,
+          )
+          if (others.length === 0 || accountId === goal?.account_id) return null
+          return (
+            <p className="m-0 rounded-tile bg-accent-soft p-3 text-[13px] text-accent-strong">
+              Esta cuenta ya financia {others.map((x) => `«${x.goal_name}»`).join(', ')}. La meta
+              parte en $0: después reparte el saldo de la cuenta desde la meta o desde Cuentas.
+            </p>
+          )
+        })()}
 
         {creatingAccount ? (
           <fieldset className="m-0 flex flex-col gap-3 rounded-tile border border-line p-3">

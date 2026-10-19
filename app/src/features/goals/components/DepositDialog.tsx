@@ -7,10 +7,9 @@ import { SelectField } from '@/components/ui/SelectField'
 import { TextField } from '@/components/ui/TextField'
 import { useAccounts } from '@/features/accounts/api'
 import { BalancePreview } from '@/features/accounts/components/BalancePreview'
-import { useCreateTransfer } from '@/features/transactions/api'
 import { errorMessage } from '@/lib/api-error'
 import { todayCl } from '@/lib/month'
-import type { Goal } from '../api'
+import { useGoalAllocations, useGoalTransfer, type Goal } from '../api'
 
 const NONE = 'sin-cuenta'
 
@@ -30,7 +29,8 @@ export function DepositDialog({
   onClose: () => void
 }) {
   const accounts = useAccounts(spaceId)
-  const transfer = useCreateTransfer(spaceId)
+  const transfer = useGoalTransfer()
+  const allocations = useGoalAllocations(spaceId)
   const [mode, setMode] = useState(initialMode)
   const [amount, setAmount] = useState<number | null>(null)
   const [otherId, setOtherId] = useState('')
@@ -49,6 +49,9 @@ export function DepositDialog({
   const otherName = otherAccount && !otherAccount.is_unassigned ? otherAccount.name : 'Sin cuenta'
   const linkedName = goal.account_name ?? linked?.name ?? 'la cuenta de la meta'
   const deposit = mode === 'in'
+  const siblings = allocations.data?.filter((x) => x.account_id === goal.account_id) ?? []
+  const sharedAccount = siblings.length > 1
+  const isRemainder = siblings.find((x) => x.goal_id === goal.id)?.takes_remainder ?? true
 
   return (
     <Dialog title={goal.name} onClose={onClose}>
@@ -58,14 +61,13 @@ export function DepositDialog({
         onSubmit={(event) => {
           event.preventDefault()
           if (!amount || amount <= 0) return setProblem('Ingresa un monto mayor que cero')
-          const otherValue = other === NONE ? null : other
           transfer.mutate(
             {
-              fromAccountId: deposit ? otherValue : goal.account_id,
-              toAccountId: deposit ? goal.account_id : otherValue,
+              goalId: goal.id,
               amount,
+              otherAccountId: other === NONE ? null : other,
               date,
-              notes: `${deposit ? 'Ahorro' : 'Retiro'}: ${goal.name}`,
+              withdraw: !deposit,
             },
             { onSuccess: onClose },
           )
@@ -127,7 +129,10 @@ export function DepositDialog({
           </div>
         ) : null}
         <p className="m-0 text-[13px] text-muted">
-          Queda en Movimientos como transferencia y la meta avanza con el saldo de {linkedName}.
+          Queda en Movimientos como transferencia.{' '}
+          {sharedAccount && !isRemainder
+            ? `${linkedName} financia varias metas: este ${deposit ? 'depósito' : 'retiro'} queda asignado a ${goal.name}.`
+            : `La meta avanza con el saldo de ${linkedName}.`}
         </p>
         {(problem ?? transfer.error) && (
           <p role="alert" className="m-0 rounded-tile bg-warn-soft p-3 text-sm text-warn-ink">

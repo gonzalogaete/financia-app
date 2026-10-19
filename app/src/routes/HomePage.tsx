@@ -136,7 +136,9 @@ function UncategorizedCard({ count }: { count: number }) {
     >
       <Icon name="bell" />
       {count === 1 ? 'Tienes 1 gasto sin sobre' : `Tienes ${count} gastos sin sobre`}
-      <span className="ml-auto text-sm font-extrabold">Clasificar ›</span>
+      <span className="ml-auto shrink-0 text-sm font-extrabold whitespace-nowrap">
+        Clasificar ›
+      </span>
     </Link>
   )
 }

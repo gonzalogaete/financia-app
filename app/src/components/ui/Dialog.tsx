@@ -76,7 +76,10 @@ export function Dialog({ title, onClose, children, className }: DialogProps) {
           className,
         )}
       >
-        <h2 id={titleId} className="m-0 font-display text-xl font-bold tracking-tight">
+        <h2
+          id={titleId}
+          className="m-0 min-w-0 font-display text-xl font-bold tracking-tight break-words"
+        >
           {title}
         </h2>
         {children}

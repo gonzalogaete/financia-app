@@ -26,3 +26,6 @@ Thumbs.db
 
 # Caché local del CLI de Supabase (lo crea `npm run db:types`)
 **/supabase/.temp/
+
+# Sesión de QA visual local (usuario temporal de dev): nunca se commitea
+app/public/__qa/

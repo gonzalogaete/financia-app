@@ -218,6 +218,51 @@ export function useSetMonthBudget(spaceId: string) {
   })
 }
 
+/** Orden de un grupo: sus sobres de arriba abajo (Finan-036). */
+export interface GroupOrder {
+  groupId: string
+  envelopeIds: string[]
+}
+
+/**
+ * Reordena sobres (también entre grupos). Actualiza el presupuesto en pantalla al tiro, para que
+ * el sobre no "salte" al soltarlo, y guarda; si falla, vuelve a lo que diga la base.
+ */
+export function useReorderEnvelopes(spaceId: string, month: string) {
+  const queryClient = useQueryClient()
+  const refresh = useRefreshSpace(spaceId)
+  return useMutation({
+    mutationFn: async (orders: GroupOrder[]) => {
+      // Primero los grupos que reciben sobres; así nunca queda un sobre fuera de su grupo.
+      for (const order of orders) {
+        ensureOk(
+          await api().rpc('reorder_envelopes', {
+            p_group_id: order.groupId,
+            p_envelope_ids: order.envelopeIds,
+          }),
+        )
+      }
+    },
+    onMutate: (orders) => {
+      const position = new Map<string, { groupId: string; index: number }>()
+      for (const order of orders) {
+        order.envelopeIds.forEach((id, index) =>
+          position.set(id, { groupId: order.groupId, index }),
+        )
+      }
+      queryClient.setQueryData<BudgetLine[]>(budgetKey(spaceId, month), (lines) =>
+        lines
+          ?.map((line) => {
+            const next = position.get(line.envelope_id)
+            return next ? { ...line, group_id: next.groupId, sort_order: next.index } : line
+          })
+          .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)),
+      )
+    },
+    onSettled: refresh,
+  })
+}
+
 export function useSeedEnvelopes(spaceId: string) {
   const refresh = useRefreshSpace(spaceId)
   return useMutation({

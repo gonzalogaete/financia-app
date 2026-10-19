@@ -11,6 +11,22 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { formatMoney } from '@/lib/money'
 import { DEFAULT_FRONT_LOADED, envelopeState, expectedFraction, type PaceProfile } from '@/lib/pace'
 
+const LONG_SEGMENTS = [
+  {
+    label: 'Supermercado, farmacia y cosas de la casa del mes',
+    amount: 4815000,
+    color: 'var(--chart-violet)',
+  },
+  { label: 'Comidafueradelivery', amount: 2130450, color: 'var(--chart-orange)' },
+  {
+    label: 'Transporte (bencina, TAG y estacionamientos)',
+    amount: 1980220,
+    color: 'var(--chart-teal)',
+  },
+  { label: 'Otros sobres', amount: 1420000, color: 'var(--color-muted)' },
+  { label: 'Sin sobre', amount: 2000000, color: 'var(--chart-gray)' },
+]
+
 /** Catálogo de componentes (solo en desarrollo). Datos de ejemplo de la maqueta v1. */
 
 const DAY = 7
@@ -137,6 +153,18 @@ export function DevUiPage() {
           <Amount value={3250000} className="text-[13px] font-bold text-muted" />
         </div>
         <DistributionDonut segments={SEGMENTS} centerLabel="Libre" centerValue="18%" />
+      </Card>
+
+      {/* Caso borde (Finan-035): nombres largos y montos grandes en el celular. */}
+      <Card as="section" aria-label="Dona con nombres largos">
+        <DistributionDonut
+          segments={LONG_SEGMENTS}
+          centerLabel="Gastado"
+          centerValue={formatMoney(12345670, 'CLP')}
+          centerTone="muted"
+          showPercent
+          size={150}
+        />
       </Card>
 
       <Card as="section" className="gap-0 py-1.5" aria-label="Sobres del día a día">

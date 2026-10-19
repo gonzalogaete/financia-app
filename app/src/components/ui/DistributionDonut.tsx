@@ -58,13 +58,29 @@ export function DistributionDonut({
           </span>
         </div>
       </div>
-      <ul className="m-0 flex min-w-0 flex-1 list-none flex-col gap-1.5 p-0" aria-hidden="true">
+      {/* Si no cabe al lado (celular angosto), la leyenda baja bajo la dona; los nombres largos
+          ocupan hasta 2 líneas y los montos nunca se encogen. */}
+      <ul
+        className="m-0 flex min-w-[12rem] flex-1 basis-48 list-none flex-col gap-1.5 p-0"
+        aria-hidden="true"
+      >
         {segments.map((s) => (
-          <li key={s.label} className="flex items-center gap-2 text-xs">
-            <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: s.color }} />
-            <span className="flex-1 font-semibold text-muted">{s.label}</span>
-            {showPercent && <span className="text-muted">{percentLabel(s.amount, total)}</span>}
-            <span className="font-extrabold tabular-nums">{formatMoney(s.amount, 'CLP')}</span>
+          <li key={s.label} className="flex items-start gap-2 text-xs">
+            <span
+              className="mt-0.5 size-2.5 shrink-0 rounded-[3px]"
+              style={{ background: s.color }}
+            />
+            <span className="line-clamp-2 min-w-0 flex-1 font-semibold break-words text-muted">
+              {s.label}
+            </span>
+            {showPercent && (
+              <span className="shrink-0 text-muted tabular-nums">
+                {percentLabel(s.amount, total)}
+              </span>
+            )}
+            <span className="shrink-0 font-extrabold tabular-nums">
+              {formatMoney(s.amount, 'CLP')}
+            </span>
           </li>
         ))}
       </ul>

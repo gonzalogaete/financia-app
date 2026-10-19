@@ -60,6 +60,14 @@ export type Database = {
         }
         Returns: string
       }
+      allocate_account: {
+        Args: {
+          p_account_id: string
+          p_allocations: Json
+          p_remainder_goal_id?: string
+        }
+        Returns: undefined
+      }
       budget: {
         Args: { p_month?: string; p_space_id: string }
         Returns: {
@@ -248,6 +256,16 @@ export type Database = {
           spent: number
         }[]
       }
+      goal_allocations: {
+        Args: { p_space_id: string }
+        Returns: {
+          account_id: string
+          allocated: number
+          goal_id: string
+          goal_name: string
+          takes_remainder: boolean
+        }[]
+      }
       goal_contributions: {
         Args: { p_goal_id: string }
         Returns: {
@@ -268,6 +286,16 @@ export type Database = {
           saved: number
           user_id: string
         }[]
+      }
+      goal_transfer: {
+        Args: {
+          p_amount: number
+          p_date?: string
+          p_goal_id: string
+          p_other_account_id?: string
+          p_withdraw?: boolean
+        }
+        Returns: string
       }
       goals: {
         Args: { p_space_id: string }
@@ -421,6 +449,10 @@ export type Database = {
       }
       rename_envelope_group: {
         Args: { p_group_id: string; p_name: string }
+        Returns: undefined
+      }
+      reorder_envelopes: {
+        Args: { p_envelope_ids: string[]; p_group_id: string }
         Returns: undefined
       }
       reverse_contribution: { Args: { p_id: string }; Returns: undefined }
@@ -934,6 +966,7 @@ export type Database = {
           id: string
           monthly_amount: number | null
           name: string
+          takes_remainder: boolean
           target_amount: number | null
           target_date: string | null
           updated_at: string
@@ -948,6 +981,7 @@ export type Database = {
           id?: string
           monthly_amount?: number | null
           name: string
+          takes_remainder?: boolean
           target_amount?: number | null
           target_date?: string | null
           updated_at?: string
@@ -962,6 +996,7 @@ export type Database = {
           id?: string
           monthly_amount?: number | null
           name?: string
+          takes_remainder?: boolean
           target_amount?: number | null
           target_date?: string | null
           updated_at?: string
@@ -1343,6 +1378,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_balance: { Args: { p_account_id: string }; Returns: number }
       account_space: { Args: { p_account_id: string }; Returns: string }
       active_household_of: { Args: { p_user_id: string }; Returns: string }
       current_month: { Args: never; Returns: string }

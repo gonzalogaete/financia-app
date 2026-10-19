@@ -167,3 +167,89 @@ export function useDeleteContribution() {
     onSuccess: refresh,
   })
 }
+
+/** Una meta ligada a una cuenta y lo asignado en esa cuenta (Finan-037). */
+export interface GoalAllocation {
+  account_id: string
+  goal_id: string
+  goal_name: string
+  /** Recibe lo que nadie asignó de la cuenta. */
+  takes_remainder: boolean
+  allocated: number
+}
+
+/** Cómo queda repartida una cuenta entre sus metas. */
+export interface AccountSplit {
+  goals: GoalAllocation[]
+  /** Lo que recibe la meta "del resto" (si hay una). */
+  remainder: number
+  /** Lo que no es de ninguna meta (0 si alguna recibe el resto). */
+  unassigned: number
+}
+
+/** Reparte el saldo de una cuenta: asignado a cada meta, el resto y lo sin asignar. */
+export function splitAccount(balance: number, goals: GoalAllocation[]): AccountSplit {
+  const fixed = goals
+    .filter((goal) => !goal.takes_remainder)
+    .reduce((sum, goal) => sum + goal.allocated, 0)
+  const rest = Math.max(balance - fixed, 0)
+  const hasRemainder = goals.some((goal) => goal.takes_remainder)
+  return {
+    goals,
+    remainder: hasRemainder ? rest : 0,
+    unassigned: hasRemainder ? 0 : balance - fixed,
+  }
+}
+
+export function useGoalAllocations(spaceId: string) {
+  return useQuery({
+    queryKey: spaceQueryKey(spaceId, 'goal-allocations'),
+    queryFn: async (): Promise<GoalAllocation[]> =>
+      unwrap(await api().rpc('goal_allocations', { p_space_id: spaceId })),
+  })
+}
+
+/** Fija el reparto de una cuenta: montos de las metas y cuál recibe el resto (o ninguna). */
+export function useAllocateAccount() {
+  const refresh = useRefreshAll()
+  return useMutation({
+    mutationFn: async (input: {
+      accountId: string
+      allocations: Record<string, number>
+      remainderGoalId: string | null
+    }) =>
+      ensureOk(
+        await api().rpc('allocate_account', {
+          p_account_id: input.accountId,
+          p_allocations: input.allocations,
+          p_remainder_goal_id: input.remainderGoalId ?? undefined,
+        }),
+      ),
+    onSuccess: refresh,
+  })
+}
+
+/** Depositar en la cuenta de una meta o retirar (D-041): transferencia + asignación a la meta. */
+export function useGoalTransfer() {
+  const refresh = useRefreshAll()
+  return useMutation({
+    mutationFn: async (input: {
+      goalId: string
+      amount: number
+      /** null = dinero sin cuenta del espacio. */
+      otherAccountId: string | null
+      date: string
+      withdraw: boolean
+    }) =>
+      unwrap(
+        await api().rpc('goal_transfer', {
+          p_goal_id: input.goalId,
+          p_amount: input.amount,
+          p_other_account_id: input.otherAccountId ?? undefined,
+          p_date: input.date,
+          p_withdraw: input.withdraw,
+        }),
+      ),
+    onSuccess: refresh,
+  })
+}
