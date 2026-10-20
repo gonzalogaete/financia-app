@@ -109,12 +109,13 @@
 }
 
 /*
- * Modo oscuro: redefine los tokens. Sigue al sistema salvo que la persona elija claro u oscuro en
- * el menú del perfil (data-theme en <html>, guardado en localStorage). Contraste AA en styles.test.ts.
+ * Modo oscuro: redefine los tokens. La app parte en claro; la persona elige oscuro o "como el
+ * teléfono" en el menú del perfil (data-theme en <html>, guardado en localStorage). Contraste AA en
+ * styles.test.ts.
  */
 @layer base {
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) {
+    :root[data-theme='system'] {
       /*dark-start*/
       --color-bg: #110e1c;
       --color-surface: #1d1830;

@@ -140,6 +140,8 @@ const emptyHome = () => ({
   usd_date: null,
   installments_month: 0,
   installments_next: 0,
+  credit_limit: null,
+  credit_available: null,
 })
 
 const spaceDataFunctions: Record<string, () => unknown> = {

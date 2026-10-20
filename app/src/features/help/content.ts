@@ -49,7 +49,7 @@ export const HELP: Record<HelpTopic, HelpContent> = {
       },
       {
         title: 'Tres tipos',
-        body: 'Débito: dinero tuyo. Crédito: muestra lo que debes; un gasto con tarjeta cuenta en tu presupuesto el día de la compra, y pagar la tarjeta es una transferencia desde tu cuenta. Solo seguimiento: inversiones o ahorro que quieres ver, pero que no entran al presupuesto.',
+        body: 'Débito: dinero tuyo. Crédito: va aparte de tu dinero y muestra lo que debes y el cupo que te queda; un gasto con tarjeta cuenta en tu presupuesto el día de la compra. Pagar la tarjeta ("Pagar" en Cuentas) es una transferencia: sale de tu dinero y baja la deuda, sin contar como gasto otra vez. Solo seguimiento: inversiones o ahorro que quieres ver, pero que no entran al presupuesto.',
         example:
           'Ejemplo: Fintual va como "solo seguimiento" y puedes ligarla a una meta en Ahorros.',
       },
