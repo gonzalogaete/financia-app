@@ -7,6 +7,8 @@ import { Icon } from '@/components/ui/Icon'
 import { useAccounts, type Account } from '@/features/accounts/api'
 import { AccountDialog } from '@/features/accounts/components/AccountDialog'
 import { AccountList } from '@/features/accounts/components/AccountList'
+import { CreditCards } from '@/features/accounts/components/CreditCards'
+import { PayCardDialog } from '@/features/accounts/components/PayCardDialog'
 import { PocketCard } from '@/features/accounts/components/PocketCard'
 import { splitAccount, useGoalAllocations } from '@/features/goals/api'
 import { AllocationDialog } from '@/features/goals/components/AllocationDialog'
@@ -21,7 +23,7 @@ import { currentMonth } from '@/lib/month'
 
 const sum = (accounts: Account[]) => accounts.reduce((total, account) => total + account.balance, 0)
 
-/** Cuentas del espacio activo: saldos, deuda de crédito y cuentas archivadas. */
+/** Cuentas del espacio activo: tu dinero, las tarjetas de crédito aparte y cuentas archivadas. */
 export function AccountsPage() {
   const { space } = useActiveSpace()
   const accounts = useAccounts(space.id)
@@ -29,6 +31,7 @@ export function AccountsPage() {
   const allocations = useGoalAllocations(space.id)
   const [splitting, setSplitting] = useState<Account | null>(null)
   const installments = useInstallments(space.id, currentMonth())
+  const [paying, setPaying] = useState<Account | null>(null)
 
   if (accounts.isPending) return <PageLoading />
   if (accounts.isError) {
@@ -41,9 +44,12 @@ export function AccountsPage() {
   const real = accounts.data.filter((account) => !account.is_unassigned)
   const open = real.filter((account) => !account.closed_at)
   const closed = real.filter((account) => account.closed_at)
-  const onBudget = [...open, ...(pocket ? [pocket] : [])].filter((account) => account.on_budget)
+  // Finan-042: el saldo es tu dinero; las tarjetas van aparte, con su deuda y su cupo.
+  const cards = open.filter((account) => account.type === 'credit')
+  const money = open.filter((account) => account.type !== 'credit')
+  const onBudget = [...money, ...(pocket ? [pocket] : [])].filter((account) => account.on_budget)
   const tracking = open.filter((account) => !account.on_budget)
-  const debt = -sum(open.filter((account) => account.type === 'credit' && account.balance < 0))
+  const debt = cards.reduce((total, card) => total + Math.max(-card.balance, 0), 0)
 
   return (
     <>
@@ -61,7 +67,7 @@ export function AccountsPage() {
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm opacity-85">
           {debt > 0 && (
             <span>
-              Deuda en crédito: <Amount value={debt} className="font-bold" />
+              Deuda en tarjetas: <Amount value={debt} className="font-bold" />
             </span>
           )}
           {tracking.length > 0 && (
@@ -80,9 +86,21 @@ export function AccountsPage() {
           </p>
         </Card>
       ) : (
-        <Card as="section" aria-label="Cuentas abiertas">
-          <AccountList accounts={open} onSelect={setEditing} />
-        </Card>
+        money.length > 0 && (
+          <Card as="section" aria-label="Cuentas abiertas">
+            <AccountList accounts={money} onSelect={setEditing} />
+          </Card>
+        )
+      )}
+
+      {cards.length > 0 && <CreditCards cards={cards} onSelect={setEditing} onPay={setPaying} />}
+      {paying && (
+        <PayCardDialog
+          spaceId={space.id}
+          card={paying}
+          sources={onBudget}
+          onClose={() => setPaying(null)}
+        />
       )}
 
       <PocketCard spaceId={space.id} pocket={pocket} />

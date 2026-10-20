@@ -44,6 +44,7 @@ export function AccountDialog({ spaceId, account, onClose }: AccountDialogProps)
     account ? (account.type === 'credit' ? -opening : opening) : null,
   )
   const [statementDay, setStatementDay] = useState(account?.statement_day?.toString() ?? '')
+  const [creditLimit, setCreditLimit] = useState<number | null>(account?.credit_limit ?? null)
   const [nameError, setNameError] = useState<string>()
 
   const credit = type === 'credit'
@@ -63,6 +64,7 @@ export function AccountDialog({ spaceId, account, onClose }: AccountDialogProps)
       institutionId: institutionId || null,
       openingBalance: credit ? -Math.abs(value) : value,
       statementDay: credit && statementDay ? Number(statementDay) : null,
+      creditLimit: credit && creditLimit ? creditLimit : null,
     }
     const options = { onSuccess: onClose }
     if (account) update.mutate({ id: account.id, ...input }, options)
@@ -129,6 +131,21 @@ export function AccountDialog({ spaceId, account, onClose }: AccountDialogProps)
             placeholder="0"
           />
         </label>
+        {credit && (
+          <label className="flex flex-col gap-1.5 text-sm font-bold">
+            Cupo total (opcional)
+            <MoneyInput
+              value={creditLimit}
+              onChange={setCreditLimit}
+              currency="CLP"
+              allowNegative={false}
+              placeholder="0"
+            />
+            <span className="text-[13px] font-normal text-muted">
+              Con el cupo ves cuánto te queda disponible en la tarjeta.
+            </span>
+          </label>
+        )}
         {credit && (
           <SelectField
             label="Día de facturación"

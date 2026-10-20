@@ -37,6 +37,7 @@ export type Database = {
           balance: number
           closed_at: string
           created_at: string
+          credit_limit: number
           id: string
           institution_id: string
           institution_name: string
@@ -120,6 +121,7 @@ export type Database = {
       }
       create_account: {
         Args: {
+          p_credit_limit?: number
           p_institution_id?: string
           p_name: string
           p_opening_balance?: number
@@ -132,6 +134,7 @@ export type Database = {
           balance: number
           closed_at: string
           created_at: string
+          credit_limit: number
           id: string
           institution_id: string
           institution_name: string
@@ -334,7 +337,9 @@ export type Database = {
           awaiting_income: boolean
           balance: number
           budgeted: number
+          credit_available: number
           credit_debt: number
+          credit_limit: number
           envelope_count: number
           income_received: boolean
           installments_month: number
@@ -572,6 +577,7 @@ export type Database = {
       update_account: {
         Args: {
           p_account_id: string
+          p_credit_limit?: number
           p_institution_id?: string
           p_name: string
           p_statement_day?: number
@@ -653,6 +659,7 @@ export type Database = {
           closed_at: string | null
           created_at: string
           created_by: string | null
+          credit_limit: number | null
           currency: string
           deleted_at: string | null
           household_id: string
@@ -670,6 +677,7 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           created_by?: string | null
+          credit_limit?: number | null
           currency?: string
           deleted_at?: string | null
           household_id: string
@@ -687,6 +695,7 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           created_by?: string | null
+          credit_limit?: number | null
           currency?: string
           deleted_at?: string | null
           household_id?: string

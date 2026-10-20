@@ -60,7 +60,9 @@ export function BalanceHero({ summary, spaceId }: { summary: HomeSummary; spaceI
           : [
               `${summary.account_count} ${summary.account_count === 1 ? 'cuenta' : 'cuentas'}`,
               summary.credit_debt > 0 &&
-                `deuda en crédito ${formatMoney(summary.credit_debt, 'CLP')}`,
+                `deuda en tarjetas ${formatMoney(summary.credit_debt, 'CLP')}`,
+              summary.credit_available != null &&
+                `cupo disponible ${formatMoney(summary.credit_available, 'CLP')}`,
               summary.tracking_balance !== 0 &&
                 `seguimiento ${formatMoney(summary.tracking_balance, 'CLP')}`,
             ]
