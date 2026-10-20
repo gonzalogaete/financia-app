@@ -77,7 +77,7 @@ export const HELP: Record<HelpTopic, HelpContent> = {
       },
       {
         title: '¿Me pasé?',
-        body: 'Toca un sobre para ver sus gastos y cómo te fue los últimos 6 meses. Desde ahí también lo editas o lo eliminas; si tiene gastos, eliges qué hacer con ellos. Para ordenarlos, mantén apretado un sobre y arrástralo, incluso a otro grupo.',
+        body: 'Toca un sobre para ver sus gastos y cómo te fue los últimos 6 meses. Desde ahí también lo editas o lo eliminas; si tiene gastos, eliges qué hacer con ellos. Para ordenarlos, mantén apretado un sobre y arrástralo, incluso a otro grupo; para mover un grupo entero, mantén apretado su nombre.',
       },
       {
         title: 'Pagos de una vez al mes',
