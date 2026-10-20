@@ -451,6 +451,10 @@ export type Database = {
         Args: { p_group_id: string; p_name: string }
         Returns: undefined
       }
+      reorder_envelope_groups: {
+        Args: { p_group_ids: string[]; p_space_id: string }
+        Returns: undefined
+      }
       reorder_envelopes: {
         Args: { p_envelope_ids: string[]; p_group_id: string }
         Returns: undefined

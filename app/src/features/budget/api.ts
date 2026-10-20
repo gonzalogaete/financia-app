@@ -263,6 +263,29 @@ export function useReorderEnvelopes(spaceId: string, month: string) {
   })
 }
 
+/** Reordena los grupos del espacio; como los sobres, se ve al tiro y después se guarda. */
+export function useReorderGroups(spaceId: string) {
+  const queryClient = useQueryClient()
+  const refresh = useRefreshSpace(spaceId)
+  return useMutation({
+    mutationFn: async (groupIds: string[]) =>
+      ensureOk(
+        await api().rpc('reorder_envelope_groups', {
+          p_space_id: spaceId,
+          p_group_ids: groupIds,
+        }),
+      ),
+    onMutate: (groupIds) => {
+      queryClient.setQueryData<EnvelopeGroup[]>(groupsKey(spaceId), (groups) =>
+        groups
+          ?.map((group) => ({ ...group, sort_order: groupIds.indexOf(group.id) }))
+          .sort((a, b) => a.sort_order - b.sort_order),
+      )
+    },
+    onSettled: refresh,
+  })
+}
+
 export function useSeedEnvelopes(spaceId: string) {
   const refresh = useRefreshSpace(spaceId)
   return useMutation({

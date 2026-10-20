@@ -24,6 +24,7 @@ import {
 import { EnvelopeDialog } from '@/features/budget/components/EnvelopeDialog'
 import { GroupDialog } from '@/features/budget/components/GroupDialog'
 import { wasJustDragged } from '@/features/budget/drag-guard'
+import { useGroupHandle } from '@/features/budget/group-handle'
 import { PayDialog } from '@/features/budget/components/PayDialog'
 import { PageTitle } from '@/features/help/components/PageTitle'
 import { useActiveSpace } from '@/features/space/active-space'
@@ -129,10 +130,12 @@ export function BudgetPage() {
           <EnvelopeBoard spaceId={space.id} month={month} groups={groups.data} lines={lines}>
             {(group, groupLines) => (
               <GroupCard
-                key={group.id}
                 group={group}
                 lines={groupLines}
-                onEditGroup={() => setEditing({ kind: 'group', group })}
+                onEditGroup={() => {
+                  if (wasJustDragged()) return
+                  setEditing({ kind: 'group', group })
+                }}
                 onAdd={() => setEditing({ kind: 'envelope', groupId: group.id })}
                 onPay={month === currentMonth() ? setPaying : undefined}
                 onSelect={(line) => {
@@ -150,7 +153,7 @@ export function BudgetPage() {
             )}
           </EnvelopeBoard>
           <p className="m-0 text-center text-[13px] text-muted">
-            Mantén apretado un sobre para moverlo o cambiarlo de grupo.
+            Mantén apretado un sobre o el nombre de un grupo para moverlo.
           </p>
         </>
       )}
@@ -199,11 +202,13 @@ function GroupCard({
 }) {
   const headingId = `group-${group.id}`
   const total = lines.reduce((sum, line) => sum + line.budgeted, 0)
+  const { className: handleClass, ...handle } = useGroupHandle()
   return (
     <Card as="section" aria-labelledby={headingId}>
       <div className="flex items-center justify-between gap-2">
-        {/* El nombre del grupo usa todo el ancho (hasta 2 líneas); el total va debajo. */}
-        <div className="flex min-w-0 flex-1 flex-col">
+        {/* El nombre del grupo usa todo el ancho (hasta 2 líneas); el total va debajo.
+            Mantenerlo apretado mueve el grupo. */}
+        <div {...handle} className={cn('flex min-w-0 flex-1 flex-col', handleClass)}>
           <button
             type="button"
             id={headingId}
