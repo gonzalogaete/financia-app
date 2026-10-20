@@ -37,6 +37,7 @@ export type Database = {
           balance: number
           closed_at: string
           created_at: string
+          credit_limit: number
           id: string
           institution_id: string
           institution_name: string
@@ -47,6 +48,7 @@ export type Database = {
           opening_date: string
           reserved: number
           sort_order: number
+          statement_day: number
           type: string
         }[]
       }
@@ -119,17 +121,20 @@ export type Database = {
       }
       create_account: {
         Args: {
+          p_credit_limit?: number
           p_institution_id?: string
           p_name: string
           p_opening_balance?: number
           p_opening_date?: string
           p_space_id: string
+          p_statement_day?: number
           p_type: string
         }
         Returns: {
           balance: number
           closed_at: string
           created_at: string
+          credit_limit: number
           id: string
           institution_id: string
           institution_name: string
@@ -140,6 +145,7 @@ export type Database = {
           opening_date: string
           reserved: number
           sort_order: number
+          statement_day: number
           type: string
         }[]
       }
@@ -195,6 +201,8 @@ export type Database = {
           p_amount: number
           p_date?: string
           p_envelope_id?: string
+          p_installments?: number
+          p_installments_from?: string
           p_kind: string
           p_notes?: string
           p_payee?: string
@@ -329,9 +337,13 @@ export type Database = {
           awaiting_income: boolean
           balance: number
           budgeted: number
+          credit_available: number
           credit_debt: number
+          credit_limit: number
           envelope_count: number
           income_received: boolean
+          installments_month: number
+          installments_next: number
           month: string
           month_expense: number
           month_income: number
@@ -364,6 +376,28 @@ export type Database = {
           shares_ok: boolean
           total_required: number
           user_id: string
+        }[]
+      }
+      installments: {
+        Args: { p_month?: string; p_space_id: string }
+        Returns: {
+          account_id: string
+          account_name: string
+          billed: number
+          date: string
+          envelope_id: string
+          envelope_name: string
+          id: string
+          installment_no: number
+          installments: number
+          installments_from: string
+          last_month: string
+          month_amount: number
+          next_amount: number
+          notes: string
+          payee_name: string
+          remaining: number
+          total: number
         }[]
       }
       institutions: {
@@ -527,6 +561,8 @@ export type Database = {
           envelope_id: string
           envelope_name: string
           id: string
+          installments: number
+          installments_from: string
           kind: string
           notes: string
           payee_name: string
@@ -541,8 +577,10 @@ export type Database = {
       update_account: {
         Args: {
           p_account_id: string
+          p_credit_limit?: number
           p_institution_id?: string
           p_name: string
+          p_statement_day?: number
           p_type: string
         }
         Returns: undefined
@@ -599,6 +637,8 @@ export type Database = {
           p_date: string
           p_envelope_id?: string
           p_id: string
+          p_installments?: number
+          p_installments_from?: string
           p_notes?: string
           p_payee?: string
         }
@@ -619,6 +659,7 @@ export type Database = {
           closed_at: string | null
           created_at: string
           created_by: string | null
+          credit_limit: number | null
           currency: string
           deleted_at: string | null
           household_id: string
@@ -628,6 +669,7 @@ export type Database = {
           name: string
           on_budget: boolean
           sort_order: number
+          statement_day: number | null
           type: string
           updated_at: string
         }
@@ -635,6 +677,7 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           created_by?: string | null
+          credit_limit?: number | null
           currency?: string
           deleted_at?: string | null
           household_id: string
@@ -644,6 +687,7 @@ export type Database = {
           name: string
           on_budget?: boolean
           sort_order?: number
+          statement_day?: number | null
           type: string
           updated_at?: string
         }
@@ -651,6 +695,7 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           created_by?: string | null
+          credit_limit?: number | null
           currency?: string
           deleted_at?: string | null
           household_id?: string
@@ -660,6 +705,7 @@ export type Database = {
           name?: string
           on_budget?: boolean
           sort_order?: number
+          statement_day?: number | null
           type?: string
           updated_at?: string
         }
@@ -1283,6 +1329,8 @@ export type Database = {
           deleted_at: string | null
           envelope_id: string | null
           id: string
+          installments: number | null
+          installments_from: string | null
           kind: string
           notes: string | null
           payee_id: string | null
@@ -1298,6 +1346,8 @@ export type Database = {
           deleted_at?: string | null
           envelope_id?: string | null
           id?: string
+          installments?: number | null
+          installments_from?: string | null
           kind: string
           notes?: string | null
           payee_id?: string | null
@@ -1313,6 +1363,8 @@ export type Database = {
           deleted_at?: string | null
           envelope_id?: string | null
           id?: string
+          installments?: number | null
+          installments_from?: string | null
           kind?: string
           notes?: string | null
           payee_id?: string | null
@@ -1379,7 +1431,17 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      monthly_spending: {
+        Row: {
+          account_id: string | null
+          amount: number | null
+          envelope_id: string | null
+          installment_no: number | null
+          month: string | null
+          transaction_id: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       account_balance: { Args: { p_account_id: string }; Returns: number }
@@ -1396,6 +1458,10 @@ export type Database = {
         Returns: string
       }
       ensure_personal_space: { Args: { p_user_id: string }; Returns: string }
+      first_installment_month: {
+        Args: { p_date: string; p_statement_day: number }
+        Returns: string
+      }
       goal_saved: { Args: { p_at: string; p_goal_id: string }; Returns: number }
       household_requirement: {
         Args: { p_household_id: string; p_month: string }
@@ -1409,6 +1475,10 @@ export type Database = {
           share_bp: number
           user_id: string
         }[]
+      }
+      installment_amount: {
+        Args: { p_k: number; p_n: number; p_total: number }
+        Returns: number
       }
       institutions_catalog: {
         Args: never
@@ -1424,6 +1494,11 @@ export type Database = {
         Returns: boolean
       }
       is_household_owner: { Args: { p_household_id: string }; Returns: boolean }
+      month_add: {
+        Args: { p_month: string; p_months: number }
+        Returns: string
+      }
+      month_index: { Args: { p_month: string }; Returns: number }
       month_start: { Args: { p_month: string }; Returns: string }
       months_until: { Args: { p_date: string }; Returns: number }
       my_personal_space: { Args: never; Returns: string }

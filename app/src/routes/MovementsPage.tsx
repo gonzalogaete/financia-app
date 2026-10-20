@@ -12,7 +12,8 @@ import { useBudget } from '@/features/budget/api'
 import { PageTitle } from '@/features/help/components/PageTitle'
 import { useMySalary } from '@/features/home/api'
 import { useActiveSpace } from '@/features/space/active-space'
-import { useTransactions, type Transaction } from '@/features/transactions/api'
+import { useInstallments, useTransactions, type Transaction } from '@/features/transactions/api'
+import { InstallmentList } from '@/features/transactions/components/InstallmentList'
 import { TransactionDialog } from '@/features/transactions/components/TransactionDialog'
 import { TransactionList } from '@/features/transactions/components/TransactionList'
 import { errorMessage } from '@/lib/api-error'
@@ -60,10 +61,25 @@ export function MovementsPage({ search }: { search: MovementsSearch }) {
     envelopeId: envelopeId || undefined,
   })
 
+  const installments = useInstallments(space.id, month)
+
   const all = transactions.data ?? []
   const rows = kind === 'all' ? all : all.filter((t) => t.kind === kind)
+  // Cuotas que se facturan este mes (Finan-038), con los mismos filtros de cuenta y sobre.
+  const cuotas = (installments.data ?? []).filter(
+    (item) =>
+      item.installment_no != null &&
+      (!accountId || item.account_id === accountId) &&
+      (!envelopeId || item.envelope_id === envelopeId),
+  )
+  const showCuotas = cuotas.length > 0 && (kind === 'all' || kind === 'expense')
   const income = all.filter((t) => t.kind === 'income').reduce((sum, t) => sum + t.amount, 0)
-  const expense = all.filter((t) => t.kind === 'expense').reduce((sum, t) => sum - t.amount, 0)
+  // "Salió" cuenta como el presupuesto: una compra en cuotas pesa solo con la cuota del mes.
+  const expense =
+    all
+      .filter((t) => t.kind === 'expense' && !t.installments)
+      .reduce((sum, t) => sum - t.amount, 0) +
+    cuotas.reduce((sum, item) => sum + item.month_amount, 0)
   const pendingCount = uncategorized.data?.length ?? 0
 
   return (
@@ -159,6 +175,15 @@ export function MovementsPage({ search }: { search: MovementsSearch }) {
         </SelectField>
       </div>
 
+      {showCuotas && (
+        <Card as="section" aria-labelledby="cuotas-title">
+          <h2 id="cuotas-title" className="m-0 text-sm font-extrabold text-muted">
+            Cuotas de este mes
+          </h2>
+          <InstallmentList items={cuotas} />
+        </Card>
+      )}
+
       {transactions.isPending && <PageLoading />}
       {transactions.isError && (
         <PageError
@@ -168,15 +193,17 @@ export function MovementsPage({ search }: { search: MovementsSearch }) {
       )}
       {transactions.isSuccess &&
         (rows.length === 0 ? (
-          <Card className="items-start">
-            <p className="m-0 font-bold">Sin movimientos en este mes</p>
-            <p className="m-0 text-sm text-muted">
-              Si te faltó registrar algo de un mes anterior, puedes hacerlo con su fecha.
-            </p>
-            <Link to="/agregar" search={addSearch} className="font-extrabold text-accent">
-              Registrar un movimiento
-            </Link>
-          </Card>
+          showCuotas ? null : (
+            <Card className="items-start">
+              <p className="m-0 font-bold">Sin movimientos en este mes</p>
+              <p className="m-0 text-sm text-muted">
+                Si te faltó registrar algo de un mes anterior, puedes hacerlo con su fecha.
+              </p>
+              <Link to="/agregar" search={addSearch} className="font-extrabold text-accent">
+                Registrar un movimiento
+              </Link>
+            </Card>
+          )
         ) : (
           <Card>
             <TransactionList

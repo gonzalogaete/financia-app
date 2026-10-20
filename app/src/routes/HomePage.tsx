@@ -11,6 +11,7 @@ import { GoalCard } from '@/features/goals/components/GoalCard'
 import { PageTitle } from '@/features/help/components/PageTitle'
 import { useHome, type HomeSummary } from '@/features/home/api'
 import { BalanceHero } from '@/features/home/components/BalanceHero'
+import { CreditsCard } from '@/features/cards/components/CreditsCard'
 import { FlowCard } from '@/features/home/components/FlowCard'
 import { SpendingCard } from '@/features/home/components/SpendingCard'
 import { useMe } from '@/features/household/api'
@@ -61,6 +62,7 @@ export function HomePage() {
       )}
       {summary && <BalanceHero summary={summary} spaceId={space.id} />}
       {summary && <BudgetCard summary={summary} />}
+      <CreditsCard spaceId={space.id} />
       {summary && <SpendingCard summary={summary} spaceId={space.id} />}
       {summary && <FlowCard summary={summary} spaceId={space.id} />}
       <ContributionCard month={month} />
@@ -301,6 +303,12 @@ function BudgetCard({ summary }: { summary: HomeSummary }) {
             ? '1 pago pendiente'
             : `${summary.pending_payments} pagos pendientes`}{' '}
           por {formatMoney(summary.pending_amount, 'CLP')}
+        </span>
+      )}
+      {(summary.installments_month > 0 || summary.installments_next > 0) && (
+        <span className="text-[13px] text-muted">
+          Cuotas este mes {formatMoney(summary.installments_month, 'CLP')} · el próximo{' '}
+          {formatMoney(summary.installments_next, 'CLP')}
         </span>
       )}
     </Link>

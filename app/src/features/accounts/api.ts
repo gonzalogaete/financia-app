@@ -23,6 +23,10 @@ export interface Account {
   is_unassigned: boolean
   /** Cuánto de su saldo apartaste para metas (solo lo tuyo). */
   reserved: number
+  /** Tarjeta de crédito: día de facturación (con él se propone el mes de la primera cuota). */
+  statement_day: number | null
+  /** Tarjeta de crédito: cupo total; lo disponible es cupo − deuda. */
+  credit_limit: number | null
 }
 
 export interface Institution {
@@ -37,6 +41,9 @@ export interface AccountInput {
   institutionId: string | null
   /** Saldo de hoy en CLP; en crédito, la deuda va en negativo. */
   openingBalance: number
+  /** Solo en crédito. */
+  statementDay?: number | null
+  creditLimit?: number | null
 }
 
 const toAccount = (row: Omit<Account, 'type'> & { type: string }): Account => ({
@@ -85,6 +92,8 @@ export function useCreateAccount(spaceId: string) {
           p_type: input.type,
           p_institution_id: input.institutionId ?? undefined,
           p_opening_balance: input.openingBalance,
+          p_statement_day: input.statementDay ?? undefined,
+          p_credit_limit: input.creditLimit ?? undefined,
         }),
       )
       if (!row) throw new ApiError('No pudimos crear la cuenta. Inténtalo de nuevo.')
@@ -104,6 +113,8 @@ export function useUpdateAccount(spaceId: string) {
           p_name: input.name,
           p_type: input.type,
           p_institution_id: input.institutionId ?? undefined,
+          p_statement_day: input.statementDay ?? undefined,
+          p_credit_limit: input.creditLimit ?? undefined,
         }),
       )
       ensureOk(

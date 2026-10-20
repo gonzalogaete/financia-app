@@ -3,6 +3,7 @@ import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createAppRouter } from '@/router'
+import { currentMonth } from '@/lib/month'
 import {
   fake,
   fakeRpc,
@@ -879,18 +880,22 @@ describe('modo oscuro y navegación del celular', () => {
     localStorage.removeItem('financia.theme')
   })
 
-  it('el menú del perfil activa el modo oscuro y lo recuerda en el dispositivo', async () => {
+  it('parte en claro aunque el teléfono esté en oscuro; el tema lo elige la persona y se recuerda', async () => {
     resetFake({ session: fakeSession() })
     const user = userEvent.setup()
     renderApp('/')
 
     await user.click(await screen.findByRole('button', { name: 'Menú del perfil' }))
-    const toggle = screen.getByRole('switch', { name: 'Modo oscuro' })
-    expect(toggle).toHaveAttribute('aria-checked', 'false')
-    await user.click(toggle)
-    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    const theme = screen.getByRole('group', { name: 'Tema' })
+    expect(within(theme).getByRole('button', { name: 'Claro' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await user.click(within(theme).getByRole('button', { name: 'Oscuro' }))
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem('financia.theme')).toBe('dark')
+    await user.click(within(theme).getByRole('button', { name: 'Teléfono' }))
+    expect(localStorage.getItem('financia.theme')).toBe('system')
   })
 
   it('la barra inferior marca la pestaña en la que estás', async () => {
@@ -902,6 +907,127 @@ describe('modo oscuro y navegación del celular', () => {
     const current = within(bottom).getByRole('link', { name: 'Presupuesto' })
     expect(current).toHaveAttribute('aria-current', 'page')
     expect(within(bottom).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current')
+  })
+})
+
+describe('Finan-038: compras en cuotas', () => {
+  const account = (id: string, name: string, type: string, statementDay: number | null) => ({
+    id,
+    name,
+    type,
+    institution_id: null,
+    institution_name: null,
+    on_budget: true,
+    closed_at: null,
+    sort_order: 0,
+    balance: 0,
+    opening_balance: null,
+    opening_date: null,
+    created_at: '2026-10-01T00:00:00Z',
+    is_unassigned: false,
+    reserved: 0,
+    statement_day: statementDay,
+  })
+
+  it('solo con tarjeta de crédito ofrece cuotas, y con interés guarda la deuda total', async () => {
+    resetFake({
+      session: fakeSession(),
+      accounts: [
+        account('rut', 'Cuenta RUT', 'debit', null),
+        account('visa', 'Visa', 'credit', 31),
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/agregar')
+
+    await user.type(await screen.findByLabelText('Monto'), '600000')
+    expect(screen.queryByLabelText('¿En cuotas?')).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Cuenta'), 'visa')
+    await user.click(screen.getByLabelText('¿En cuotas?'))
+    await user.selectOptions(screen.getByLabelText('Cuotas'), '6')
+    expect(screen.getByLabelText('Valor de la cuota')).toHaveDisplayValue('100.000')
+    await user.clear(screen.getByLabelText('Valor de la cuota'))
+    await user.type(screen.getByLabelText('Valor de la cuota'), '110000')
+    expect(screen.getByText(/incluye \$60\.000 de interés/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_transaction',
+        expect.objectContaining({
+          p_account_id: 'visa',
+          p_amount: 660000,
+          p_installments: 6,
+          // Día de facturación 31: lo comprado hoy entra en la facturación de este mes.
+          p_installments_from: currentMonth(),
+        }),
+      ),
+    )
+  })
+})
+
+describe('Finan-042: tarjetas de crédito aparte', () => {
+  it('la deuda no resta del saldo, se ve el cupo disponible y pagar sale de tu dinero', async () => {
+    const base = {
+      institution_id: null,
+      institution_name: null,
+      on_budget: true,
+      closed_at: null,
+      sort_order: 0,
+      opening_balance: null,
+      opening_date: null,
+      created_at: '2026-10-01T00:00:00Z',
+      is_unassigned: false,
+      reserved: 0,
+      statement_day: null,
+    }
+    resetFake({
+      session: fakeSession(),
+      accounts: [
+        {
+          ...base,
+          id: 'rut',
+          name: 'Cuenta RUT',
+          type: 'debit',
+          balance: 800000,
+          credit_limit: null,
+        },
+        {
+          ...base,
+          id: 'visa',
+          name: 'Visa',
+          type: 'credit',
+          balance: -300000,
+          credit_limit: 1000000,
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    const accountsPage = renderApp('/cuentas')
+    expect(await screen.findByText('$800.000', { selector: '.text-4xl' })).toBeInTheDocument()
+    accountsPage.unmount()
+
+    // Finan-043: el sobre de la tarjeta está en Presupuesto y abre la tarjeta.
+    renderApp('/presupuesto')
+    expect(await screen.findByText('Quedan $700.000')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: /Visa/ }))
+    expect(await screen.findByRole('heading', { name: 'Visa', level: 1 })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Pagar' }))
+    const dialog = screen.getByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Toda la deuda $300.000' }))
+    expect(within(dialog).getByText(/Cuenta RUT queda en/)).toHaveTextContent('$500.000')
+    await user.click(within(dialog).getByRole('button', { name: 'Pagar' }))
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_transfer',
+        expect.objectContaining({
+          p_from_account_id: 'rut',
+          p_to_account_id: 'visa',
+          p_amount: 300000,
+          p_notes: 'Pago Visa',
+        }),
+      ),
+    )
   })
 })
 

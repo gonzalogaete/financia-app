@@ -16,6 +16,7 @@ const ICON: Record<Transaction['kind'], IconName> = {
 
 function detail(transaction: Transaction, showAuthor: boolean): string {
   const parts = [
+    transaction.installments ? `${transaction.installments} cuotas` : null,
     transaction.kind === 'expense' ? (transaction.envelope_name ?? 'Sin sobre') : null,
     transaction.account_name,
     showAuthor && transaction.created_by_name

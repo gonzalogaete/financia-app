@@ -9,7 +9,8 @@
       // Tema elegido en este dispositivo (lib/theme.ts), antes del primer pintado: sin parpadeo.
       try {
         var theme = localStorage.getItem('financia.theme')
-        if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme
+        if (theme === 'dark' || theme === 'light' || theme === 'system')
+          document.documentElement.dataset.theme = theme
       } catch (e) {}
     </script>
   </head>

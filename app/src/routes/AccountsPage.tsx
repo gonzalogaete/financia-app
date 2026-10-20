@@ -18,7 +18,10 @@ import { formatMoney } from '@/lib/money'
 
 const sum = (accounts: Account[]) => accounts.reduce((total, account) => total + account.balance, 0)
 
-/** Cuentas del espacio activo: saldos, deuda de crédito y cuentas archivadas. */
+/**
+ * Cuentas del espacio activo: tu dinero y cuentas archivadas. Las tarjetas salen en la lista con lo
+ * que debes; su cupo, cuotas y "Pagar" están en su sobre de tarjeta (Presupuesto, Finan-043).
+ */
 export function AccountsPage() {
   const { space } = useActiveSpace()
   const accounts = useAccounts(space.id)
@@ -37,9 +40,12 @@ export function AccountsPage() {
   const real = accounts.data.filter((account) => !account.is_unassigned)
   const open = real.filter((account) => !account.closed_at)
   const closed = real.filter((account) => account.closed_at)
-  const onBudget = [...open, ...(pocket ? [pocket] : [])].filter((account) => account.on_budget)
+  // Finan-042: el saldo es tu dinero; las tarjetas van aparte, con su deuda y su cupo.
+  const cards = open.filter((account) => account.type === 'credit')
+  const money = open.filter((account) => account.type !== 'credit')
+  const onBudget = [...money, ...(pocket ? [pocket] : [])].filter((account) => account.on_budget)
   const tracking = open.filter((account) => !account.on_budget)
-  const debt = -sum(open.filter((account) => account.type === 'credit' && account.balance < 0))
+  const debt = cards.reduce((total, card) => total + Math.max(-card.balance, 0), 0)
 
   return (
     <>
@@ -57,7 +63,7 @@ export function AccountsPage() {
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm opacity-85">
           {debt > 0 && (
             <span>
-              Deuda en crédito: <Amount value={debt} className="font-bold" />
+              Deuda en tarjetas: <Amount value={debt} className="font-bold" />
             </span>
           )}
           {tracking.length > 0 && (
@@ -77,7 +83,7 @@ export function AccountsPage() {
         </Card>
       ) : (
         <Card as="section" aria-label="Cuentas abiertas">
-          <AccountList accounts={open} onSelect={setEditing} />
+          <AccountList accounts={[...money, ...cards]} onSelect={setEditing} />
         </Card>
       )}
 

@@ -18,6 +18,8 @@ import {
   useUpdateTransaction,
   type Transaction,
 } from '../api'
+import { noPlan, resolvePlan, type InstallmentPlan } from '../installment-plan'
+import { InstallmentFields } from './InstallmentFields'
 
 export type FormKind = 'expense' | 'income' | 'transfer'
 
@@ -82,6 +84,15 @@ export function TransactionForm({
   const [problem, setProblem] = useState<string>()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [creatingEnvelope, setCreatingEnvelope] = useState(false)
+  const [plan, setPlan] = useState<InstallmentPlan>(() =>
+    transaction?.installments
+      ? {
+          on: true,
+          count: transaction.installments,
+          from: transaction.installments_from,
+        }
+      : noPlan(),
+  )
   const seed = useSeedEnvelopes(spaceId)
 
   const all = accounts.data ?? []
@@ -92,6 +103,10 @@ export function TransactionForm({
   const asOption = (id: string) => (id && id === pocketId ? NONE : id)
   const fromAccount = asOption(accountId) || open[0]?.id || NONE
   const toAccountValue = (value: string) => (value === NONE ? null : value)
+  // Finan-038: una compra con tarjeta de crédito puede ir en cuotas.
+  const card =
+    kind === 'expense' ? open.find((a) => a.id === fromAccount && a.type === 'credit') : undefined
+  const inInstallments = Boolean(card && plan.on)
   const pending = create.isPending || update.isPending || transfer.isPending
   const error = create.error ?? update.error ?? transfer.error ?? remove.error
 
@@ -115,14 +130,21 @@ export function TransactionForm({
       )
       return
     }
+    const installments = inInstallments
+      ? resolvePlan(plan, amount, date, card?.statement_day ?? null)
+      : null
+    if (installments && installments.total <= 0) return setProblem('Ingresa el valor de la cuota')
     const input = {
       kind,
       accountId: toAccountValue(fromAccount),
-      amount,
+      // En cuotas se guarda la deuda total (con interés, cuotas × valor de la cuota).
+      amount: installments?.total ?? amount,
       date,
       envelopeId: kind === 'expense' ? envelopeId : null,
       payee,
       notes,
+      installments: installments?.count ?? null,
+      installmentsFrom: installments?.from ?? null,
     }
     if (transaction) update.mutate({ id: transaction.id, ...input }, options)
     else create.mutate(input, options)
@@ -270,6 +292,19 @@ export function TransactionForm({
             ))}
           {fromAccount !== NONE && <option value={NONE}>Sin cuenta</option>}
         </SelectField>
+      )}
+
+      {card && (
+        <InstallmentFields
+          plan={plan}
+          onChange={(next) => {
+            setPlan(next)
+            setProblem(undefined)
+          }}
+          amount={amount}
+          date={date}
+          statementDay={card.statement_day}
+        />
       )}
 
       <TextField
