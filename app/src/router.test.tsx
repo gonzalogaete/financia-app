@@ -1003,11 +1003,16 @@ describe('Finan-042: tarjetas de crédito aparte', () => {
       ],
     })
     const user = userEvent.setup()
-    renderApp('/cuentas')
-
+    const accountsPage = renderApp('/cuentas')
     expect(await screen.findByText('$800.000', { selector: '.text-4xl' })).toBeInTheDocument()
-    expect(screen.getByText('Disponible $700.000 de $1.000.000')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Pagar Visa' }))
+    accountsPage.unmount()
+
+    // Finan-043: el sobre de la tarjeta está en Presupuesto y abre la tarjeta.
+    renderApp('/presupuesto')
+    expect(await screen.findByText('Quedan $700.000')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: /Visa/ }))
+    expect(await screen.findByRole('heading', { name: 'Visa', level: 1 })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Pagar' }))
     const dialog = screen.getByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Toda la deuda $300.000' }))
     expect(within(dialog).getByText(/Cuenta RUT queda en/)).toHaveTextContent('$500.000')

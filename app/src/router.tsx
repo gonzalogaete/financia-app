@@ -19,6 +19,7 @@ import { currentMonth } from './lib/month'
 import { AccountsPage } from './routes/AccountsPage'
 import { AddPage, type AddSearch } from './routes/AddPage'
 import { BudgetPage } from './routes/BudgetPage'
+import { CardPage } from './routes/CardPage'
 import { ClassifyPage } from './routes/ClassifyPage'
 import { ContributionsPage } from './routes/ContributionsPage'
 import { EnvelopePage } from './routes/EnvelopePage'
@@ -173,6 +174,16 @@ const envelopeRoute = createRoute({
   },
 })
 
+// /tarjetas/:cuenta: el "sobre de tarjeta" (Finan-043): cupo, cuotas, movimientos y Pagar.
+const cardRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/tarjetas/$accountId',
+  component: function CardRoute() {
+    const { accountId } = cardRoute.useParams()
+    return <CardPage key={accountId} accountId={accountId} />
+  },
+})
+
 const savingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/ahorros',
@@ -266,6 +277,7 @@ const routeTree = rootRoute.addChildren([
       classifyRoute,
       budgetRoute,
       envelopeRoute,
+      cardRoute,
       savingsRoute,
       contributionsRoute,
       goalRoute,

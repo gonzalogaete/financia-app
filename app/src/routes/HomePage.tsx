@@ -11,6 +11,7 @@ import { GoalCard } from '@/features/goals/components/GoalCard'
 import { PageTitle } from '@/features/help/components/PageTitle'
 import { useHome, type HomeSummary } from '@/features/home/api'
 import { BalanceHero } from '@/features/home/components/BalanceHero'
+import { CreditsCard } from '@/features/cards/components/CreditsCard'
 import { FlowCard } from '@/features/home/components/FlowCard'
 import { SpendingCard } from '@/features/home/components/SpendingCard'
 import { useMe } from '@/features/household/api'
@@ -61,6 +62,7 @@ export function HomePage() {
       )}
       {summary && <BalanceHero summary={summary} spaceId={space.id} />}
       {summary && <BudgetCard summary={summary} />}
+      <CreditsCard spaceId={space.id} />
       {summary && <SpendingCard summary={summary} spaceId={space.id} />}
       {summary && <FlowCard summary={summary} spaceId={space.id} />}
       <ContributionCard month={month} />

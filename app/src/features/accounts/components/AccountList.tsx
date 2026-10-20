@@ -33,10 +33,20 @@ export function AccountList({
                   .join(' · ')}
               </span>
             </span>
-            <Amount
-              value={account.balance}
-              className={cn('shrink-0 font-extrabold', account.balance < 0 && 'text-over')}
-            />
+            {account.type === 'credit' ? (
+              // Una tarjeta muestra lo que debes, no un saldo negativo (Finan-042).
+              <span className="flex shrink-0 flex-col items-end">
+                <Amount value={Math.max(-account.balance, 0)} className="font-extrabold" />
+                <span className="text-[11px] text-muted">
+                  {account.balance > 0 ? 'a favor' : 'debes'}
+                </span>
+              </span>
+            ) : (
+              <Amount
+                value={account.balance}
+                className={cn('shrink-0 font-extrabold', account.balance < 0 && 'text-over')}
+              />
+            )}
           </>
         )
         return (
