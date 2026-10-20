@@ -63,3 +63,11 @@ export function fullDateLabel(date: string): string {
   const [year = 0, month = 1, day = 1] = date.split('-').map(Number)
   return FULL_DATE_FORMAT.format(new Date(Date.UTC(year, month - 1, day)))
 }
+
+const SHORT_MONTH_FORMAT = new Intl.DateTimeFormat('es-CL', { month: 'short', timeZone: 'UTC' })
+
+/** '2026-10' → 'oct'. */
+export function shortMonthLabel(month: Month): string {
+  const [year = 0, index = 1] = month.split('-').map(Number)
+  return SHORT_MONTH_FORMAT.format(new Date(Date.UTC(year, index - 1, 1))).replace('.', '')
+}

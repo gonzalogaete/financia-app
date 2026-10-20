@@ -24,7 +24,7 @@ export const HELP: Record<HelpTopic, HelpContent> = {
       },
       {
         title: 'Los gráficos',
-        body: 'La curva del saldo muestra cómo cambió tu dinero cada día del mes. La dona muestra en qué sobres se fue el gasto, cada uno con su color. Las barras comparan lo que entró (verde) con lo que salió (rojo) en los últimos 6 meses. En el presupuesto, la marca vertical indica cuánto del mes ya pasó: si la barra va más allá, vas gastando más rápido que el mes.',
+        body: 'La curva del saldo muestra cómo cambió tu dinero cada día del mes. La dona muestra en qué sobres se fue el gasto, cada uno con su color. Las barras comparan lo que entró (verde) con lo que salió (rojo) en los últimos 6 meses. En Créditos, las barras muestran cuánto se factura en cuotas cada uno de los próximos meses. En el presupuesto, la marca vertical indica cuánto del mes ya pasó: si la barra va más allá, vas gastando más rápido que el mes.',
       },
       {
         title: 'Personal y Hogar',
@@ -49,13 +49,13 @@ export const HELP: Record<HelpTopic, HelpContent> = {
       },
       {
         title: 'Tres tipos',
-        body: 'Débito: dinero tuyo. Crédito: va aparte de tu dinero y muestra lo que debes y el cupo que te queda; un gasto con tarjeta cuenta en tu presupuesto el día de la compra. Pagar la tarjeta ("Pagar" en Cuentas) es una transferencia: sale de tu dinero y baja la deuda, sin contar como gasto otra vez. Solo seguimiento: inversiones o ahorro que quieres ver, pero que no entran al presupuesto.',
+        body: 'Débito: dinero tuyo. Crédito: va aparte de tu dinero y muestra lo que debes y el cupo que te queda; un gasto con tarjeta cuenta en tu presupuesto el día de la compra. Pagar la tarjeta ("Pagar" en su sobre de Presupuesto) es una transferencia: sale de tu dinero y baja la deuda, sin contar como gasto otra vez. Solo seguimiento: inversiones o ahorro que quieres ver, pero que no entran al presupuesto.',
         example:
           'Ejemplo: Fintual va como "solo seguimiento" y puedes ligarla a una meta en Ahorros.',
       },
       {
         title: 'Compras en cuotas',
-        body: 'Al registrar un gasto con tarjeta de crédito marca "¿En cuotas?". La tarjeta debe el total desde el día de la compra, pero tu presupuesto cuenta solo la cuota de cada mes, en el mes en que se factura. En Cuentas ves por tarjeta la deuda total, en qué cuota va cada compra y cuándo termina. Pon el día de facturación de la tarjeta para que la app proponga bien el mes de la primera cuota.',
+        body: 'Al registrar un gasto con tarjeta de crédito marca "¿En cuotas?". La tarjeta debe el total desde el día de la compra, pero tu presupuesto cuenta solo la cuota de cada mes, en el mes en que se factura. En el sobre de la tarjeta (Presupuesto) ves la deuda, en qué cuota va cada compra y cuándo termina. Pon el día de facturación de la tarjeta para que la app proponga bien el mes de la primera cuota.',
         example:
           'Ejemplo: un notebook de $600.000 en 6 cuotas: la tarjeta debe $600.000 y Tecnología lleva $100.000 por mes durante 6 meses.',
       },
@@ -88,6 +88,12 @@ export const HELP: Record<HelpTopic, HelpContent> = {
       {
         title: 'Pagos de una vez al mes',
         body: 'Para suscripciones, arriendo o cuentas, marca el sobre como "Se paga una vez al mes". Aparecerá "Pagar" para registrarlo en un toque y, ya pagado, dirá "Pagado".',
+      },
+      {
+        title: 'Sobres de tarjeta',
+        body: 'Cada tarjeta de crédito tiene su propio sobre en "Tarjetas", con el cupo como tope: cada compra usa cupo y cada pago lo libera. No suma al presupuesto del mes, porque tus compras ya cuentan en su sobre. Tócalo para ver sus cuotas, sus movimientos y pagarla.',
+        example:
+          'Ejemplo: cupo $4.000.000 y un notebook de $600.000 en cuotas: usas $600.000 y te quedan $3.400.000; al pagar $100.000 vuelven a quedar $3.500.000.',
       },
       {
         title: 'Gastos fijos del hogar',

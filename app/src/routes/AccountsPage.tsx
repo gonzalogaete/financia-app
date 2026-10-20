@@ -7,31 +7,27 @@ import { Icon } from '@/components/ui/Icon'
 import { useAccounts, type Account } from '@/features/accounts/api'
 import { AccountDialog } from '@/features/accounts/components/AccountDialog'
 import { AccountList } from '@/features/accounts/components/AccountList'
-import { CreditCards } from '@/features/accounts/components/CreditCards'
-import { PayCardDialog } from '@/features/accounts/components/PayCardDialog'
 import { PocketCard } from '@/features/accounts/components/PocketCard'
 import { splitAccount, useGoalAllocations } from '@/features/goals/api'
 import { AllocationDialog } from '@/features/goals/components/AllocationDialog'
 import { PageTitle } from '@/features/help/components/PageTitle'
 import { useActiveSpace } from '@/features/space/active-space'
-import { useInstallments } from '@/features/transactions/api'
-import { InstallmentPlans } from '@/features/transactions/components/InstallmentList'
 import { errorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/money'
-import { currentMonth } from '@/lib/month'
 
 const sum = (accounts: Account[]) => accounts.reduce((total, account) => total + account.balance, 0)
 
-/** Cuentas del espacio activo: tu dinero, las tarjetas de crédito aparte y cuentas archivadas. */
+/**
+ * Cuentas del espacio activo: tu dinero y cuentas archivadas. Las tarjetas salen en la lista con lo
+ * que debes; su cupo, cuotas y "Pagar" están en su sobre de tarjeta (Presupuesto, Finan-043).
+ */
 export function AccountsPage() {
   const { space } = useActiveSpace()
   const accounts = useAccounts(space.id)
   const [editing, setEditing] = useState<Account | 'new' | null>(null)
   const allocations = useGoalAllocations(space.id)
   const [splitting, setSplitting] = useState<Account | null>(null)
-  const installments = useInstallments(space.id, currentMonth())
-  const [paying, setPaying] = useState<Account | null>(null)
 
   if (accounts.isPending) return <PageLoading />
   if (accounts.isError) {
@@ -86,52 +82,12 @@ export function AccountsPage() {
           </p>
         </Card>
       ) : (
-        money.length > 0 && (
-          <Card as="section" aria-label="Cuentas abiertas">
-            <AccountList accounts={money} onSelect={setEditing} />
-          </Card>
-        )
-      )}
-
-      {cards.length > 0 && <CreditCards cards={cards} onSelect={setEditing} onPay={setPaying} />}
-      {paying && (
-        <PayCardDialog
-          spaceId={space.id}
-          card={paying}
-          sources={onBudget}
-          onClose={() => setPaying(null)}
-        />
+        <Card as="section" aria-label="Cuentas abiertas">
+          <AccountList accounts={[...money, ...cards]} onSelect={setEditing} />
+        </Card>
       )}
 
       <PocketCard spaceId={space.id} pocket={pocket} />
-
-      {/* Finan-038: por tarjeta, la deuda total y las compras en cuotas que siguen. */}
-      {open.map((account) => {
-        const plans = installments.data?.filter((item) => item.account_id === account.id) ?? []
-        if (account.type !== 'credit' || plans.length === 0) return null
-        const thisMonth = plans.reduce((total, item) => total + item.month_amount, 0)
-        const nextMonth = plans.reduce((total, item) => total + item.next_amount, 0)
-        return (
-          <Card key={account.id} as="section" aria-labelledby={`cuotas-${account.id}`}>
-            <div className="flex items-start justify-between gap-3">
-              <h2 id={`cuotas-${account.id}`} className="m-0 min-w-0 text-base font-extrabold">
-                Cuotas en {account.name}
-              </h2>
-              <span className="flex shrink-0 flex-col items-end">
-                <Amount value={Math.max(-account.balance, 0)} className="font-extrabold" />
-                <span className="text-[11px] text-muted">deuda total</span>
-              </span>
-            </div>
-            <p className="m-0 text-[13px] text-muted">
-              Este mes facturas {formatMoney(thisMonth, 'CLP')} en cuotas; el próximo,{' '}
-              {formatMoney(nextMonth, 'CLP')}.
-              {account.statement_day == null &&
-                ' Agrega el día de facturación de la tarjeta para proponer bien la primera cuota.'}
-            </p>
-            <InstallmentPlans items={plans} />
-          </Card>
-        )
-      })}
 
       {/* Finan-037: cuentas que financian metas y cómo está repartido su saldo. */}
       {open.some((account) => allocations.data?.some((x) => x.account_id === account.id)) && (

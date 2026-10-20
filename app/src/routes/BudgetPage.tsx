@@ -21,11 +21,14 @@ import {
   SortableEnvelope,
   SortableGroup,
 } from '@/features/budget/components/EnvelopeBoard'
+import { useAccounts, type Account } from '@/features/accounts/api'
+import { AccountDialog } from '@/features/accounts/components/AccountDialog'
 import { EnvelopeDialog } from '@/features/budget/components/EnvelopeDialog'
 import { GroupDialog } from '@/features/budget/components/GroupDialog'
 import { wasJustDragged } from '@/features/budget/drag-guard'
 import { useGroupHandle } from '@/features/budget/group-handle'
 import { PayDialog } from '@/features/budget/components/PayDialog'
+import { CardEnvelopes } from '@/features/cards/components/CardEnvelopes'
 import { PageTitle } from '@/features/help/components/PageTitle'
 import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
@@ -49,6 +52,10 @@ export function BudgetPage() {
   const seed = useSeedEnvelopes(space.id)
   const [editing, setEditing] = useState<Editing | null>(null)
   const [paying, setPaying] = useState<BudgetLine | null>(null)
+  // Finan-043: un sobre por tarjeta de crédito, con el cupo como tope (no suma al mes).
+  const accounts = useAccounts(space.id)
+  const cards = (accounts.data ?? []).filter((a) => a.type === 'credit' && !a.closed_at)
+  const [limitFor, setLimitFor] = useState<Account | null>(null)
   const shared = space.kind === 'shared'
   const navigate = useNavigate()
 
@@ -156,6 +163,11 @@ export function BudgetPage() {
             Mantén apretado un sobre o el nombre de un grupo para moverlo.
           </p>
         </>
+      )}
+
+      <CardEnvelopes cards={cards} onAddLimit={setLimitFor} />
+      {limitFor && (
+        <AccountDialog spaceId={space.id} account={limitFor} onClose={() => setLimitFor(null)} />
       )}
 
       {groups.data.length > 0 && (
