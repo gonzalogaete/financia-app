@@ -54,6 +54,12 @@ export const HELP: Record<HelpTopic, HelpContent> = {
           'Ejemplo: Fintual va como "solo seguimiento" y puedes ligarla a una meta en Ahorros.',
       },
       {
+        title: 'Compras en cuotas',
+        body: 'Al registrar un gasto con tarjeta de crédito marca "¿En cuotas?". La tarjeta debe el total desde el día de la compra, pero tu presupuesto cuenta solo la cuota de cada mes, en el mes en que se factura. En Cuentas ves por tarjeta la deuda total, en qué cuota va cada compra y cuándo termina. Pon el día de facturación de la tarjeta para que la app proponga bien el mes de la primera cuota.',
+        example:
+          'Ejemplo: un notebook de $600.000 en 6 cuotas: la tarjeta debe $600.000 y Tecnología lleva $100.000 por mes durante 6 meses.',
+      },
+      {
         title: 'Dinero sin cuenta',
         body: 'No todo tiene que estar en un banco. Si registras algo "sin cuenta", queda en el dinero sin cuenta del espacio.',
       },
@@ -95,6 +101,10 @@ export const HELP: Record<HelpTopic, HelpContent> = {
       {
         title: 'Tres tipos',
         body: 'Gasto: sale dinero y va a un sobre. Ingreso: entra dinero, como tu sueldo. Transferencia: mueves dinero entre tus cuentas (pagar la tarjeta, mandar a Fintual); no es gasto ni ingreso.',
+      },
+      {
+        title: 'Cuotas',
+        body: 'Una compra en cuotas aparece una vez, el día que la hiciste y por el total. Cada mes con cuota, "Cuotas de este mes" muestra la que se factura, y "Salió" cuenta solo esa cuota, igual que tu presupuesto.',
       },
       {
         title: 'Clasificar después',

@@ -303,6 +303,12 @@ function BudgetCard({ summary }: { summary: HomeSummary }) {
           por {formatMoney(summary.pending_amount, 'CLP')}
         </span>
       )}
+      {(summary.installments_month > 0 || summary.installments_next > 0) && (
+        <span className="text-[13px] text-muted">
+          Cuotas este mes {formatMoney(summary.installments_month, 'CLP')} · el próximo{' '}
+          {formatMoney(summary.installments_next, 'CLP')}
+        </span>
+      )}
     </Link>
   )
 }

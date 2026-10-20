@@ -11,7 +11,13 @@ import { DeleteEnvelopeDialog } from '@/features/budget/components/DeleteEnvelop
 import { EnvelopeDialog } from '@/features/budget/components/EnvelopeDialog'
 import { PayDialog } from '@/features/budget/components/PayDialog'
 import { useActiveSpace } from '@/features/space/active-space'
-import { useEnvelopeHistory, useTransactions, type Transaction } from '@/features/transactions/api'
+import {
+  useEnvelopeHistory,
+  useInstallments,
+  useTransactions,
+  type Transaction,
+} from '@/features/transactions/api'
+import { InstallmentList } from '@/features/transactions/components/InstallmentList'
 import { TransactionDialog } from '@/features/transactions/components/TransactionDialog'
 import { TransactionList } from '@/features/transactions/components/TransactionList'
 import { errorMessage } from '@/lib/api-error'
@@ -33,6 +39,11 @@ export function EnvelopePage({ envelopeId, month }: { envelopeId: string; month:
   const groups = useEnvelopeGroups(space.id)
   const history = useEnvelopeHistory(space.id, envelopeId, month)
   const transactions = useTransactions(space.id, { month, envelopeId })
+  const installments = useInstallments(space.id, month)
+  // Cuotas de este sobre que se facturan en el mes (Finan-038): son parte de lo gastado.
+  const cuotas = (installments.data ?? []).filter(
+    (item) => item.envelope_id === envelopeId && item.installment_no != null,
+  )
   const [editing, setEditing] = useState(false)
   const [paying, setPaying] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -161,8 +172,14 @@ export function EnvelopePage({ envelopeId, month }: { envelopeId: string; month:
           Movimientos de {monthLabel(month)}
         </h2>
         {transactions.isPending && <PageLoading />}
-        {transactions.data?.length === 0 && (
+        {transactions.data?.length === 0 && cuotas.length === 0 && (
           <p className="m-0 text-sm text-muted">Sin gastos en este sobre este mes.</p>
+        )}
+        {cuotas.length > 0 && (
+          <div className="flex flex-col">
+            <h3 className="m-0 text-[13px] font-extrabold text-muted">Cuotas del mes</h3>
+            <InstallmentList items={cuotas} />
+          </div>
         )}
         {transactions.data && transactions.data.length > 0 && (
           <TransactionList
