@@ -3,6 +3,7 @@ import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createAppRouter } from '@/router'
+import { currentMonth } from '@/lib/month'
 import {
   fake,
   fakeRpc,
@@ -902,6 +903,62 @@ describe('modo oscuro y navegación del celular', () => {
     const current = within(bottom).getByRole('link', { name: 'Presupuesto' })
     expect(current).toHaveAttribute('aria-current', 'page')
     expect(within(bottom).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current')
+  })
+})
+
+describe('Finan-038: compras en cuotas', () => {
+  const account = (id: string, name: string, type: string, statementDay: number | null) => ({
+    id,
+    name,
+    type,
+    institution_id: null,
+    institution_name: null,
+    on_budget: true,
+    closed_at: null,
+    sort_order: 0,
+    balance: 0,
+    opening_balance: null,
+    opening_date: null,
+    created_at: '2026-10-01T00:00:00Z',
+    is_unassigned: false,
+    reserved: 0,
+    statement_day: statementDay,
+  })
+
+  it('solo con tarjeta de crédito ofrece cuotas, y con interés guarda la deuda total', async () => {
+    resetFake({
+      session: fakeSession(),
+      accounts: [
+        account('rut', 'Cuenta RUT', 'debit', null),
+        account('visa', 'Visa', 'credit', 31),
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/agregar')
+
+    await user.type(await screen.findByLabelText('Monto'), '600000')
+    expect(screen.queryByLabelText('¿En cuotas?')).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Cuenta'), 'visa')
+    await user.click(screen.getByLabelText('¿En cuotas?'))
+    await user.selectOptions(screen.getByLabelText('Cuotas'), '6')
+    expect(screen.getByLabelText('Valor de la cuota')).toHaveDisplayValue('100.000')
+    await user.clear(screen.getByLabelText('Valor de la cuota'))
+    await user.type(screen.getByLabelText('Valor de la cuota'), '110000')
+    expect(screen.getByText(/incluye \$60\.000 de interés/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() =>
+      expect(fakeRpc).toHaveBeenCalledWith(
+        'create_transaction',
+        expect.objectContaining({
+          p_account_id: 'visa',
+          p_amount: 660000,
+          p_installments: 6,
+          // Día de facturación 31: lo comprado hoy entra en la facturación de este mes.
+          p_installments_from: currentMonth(),
+        }),
+      ),
+    )
   })
 })
 

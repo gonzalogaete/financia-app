@@ -43,6 +43,7 @@ export function AccountDialog({ spaceId, account, onClose }: AccountDialogProps)
   const [amount, setAmount] = useState<number | null>(
     account ? (account.type === 'credit' ? -opening : opening) : null,
   )
+  const [statementDay, setStatementDay] = useState(account?.statement_day?.toString() ?? '')
   const [nameError, setNameError] = useState<string>()
 
   const credit = type === 'credit'
@@ -61,6 +62,7 @@ export function AccountDialog({ spaceId, account, onClose }: AccountDialogProps)
       type,
       institutionId: institutionId || null,
       openingBalance: credit ? -Math.abs(value) : value,
+      statementDay: credit && statementDay ? Number(statementDay) : null,
     }
     const options = { onSuccess: onClose }
     if (account) update.mutate({ id: account.id, ...input }, options)
@@ -127,6 +129,21 @@ export function AccountDialog({ spaceId, account, onClose }: AccountDialogProps)
             placeholder="0"
           />
         </label>
+        {credit && (
+          <SelectField
+            label="Día de facturación"
+            hint="Lo que compras hasta ese día entra en la facturación del mes. Con él la app propone en qué mes cae la primera cuota."
+            value={statementDay}
+            onChange={(event) => setStatementDay(event.target.value)}
+          >
+            <option value="">No lo sé todavía</option>
+            {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => (
+              <option key={day} value={day}>
+                Día {day}
+              </option>
+            ))}
+          </SelectField>
+        )}
 
         {error && (
           <p role="alert" className="m-0 rounded-tile bg-warn-soft p-3 text-sm text-warn-ink">

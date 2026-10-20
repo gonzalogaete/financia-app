@@ -34,6 +34,9 @@ export interface HomeSummary {
   uf_date: string | null
   usd_value: number | null
   usd_date: string | null
+  /** Cuotas de tarjeta que se facturan este mes (ya incluidas en lo gastado) y el próximo. */
+  installments_month: number
+  installments_next: number
 }
 
 export function useHome(spaceId: string, month: Month) {

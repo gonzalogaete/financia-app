@@ -138,6 +138,8 @@ const emptyHome = () => ({
   uf_date: null,
   usd_value: null,
   usd_date: null,
+  installments_month: 0,
+  installments_next: 0,
 })
 
 const spaceDataFunctions: Record<string, () => unknown> = {
@@ -148,6 +150,7 @@ const spaceDataFunctions: Record<string, () => unknown> = {
   budget: () => fake.budget,
   my_salary: () => [],
   transactions: () => [],
+  installments: () => [],
   payees: () => [],
   envelope_history: () => [],
   goals: () => fake.goals,

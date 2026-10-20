@@ -23,6 +23,10 @@ export interface Transaction {
   created_by: string | null
   created_by_name: string | null
   created_at: string
+  /** Compra en cuotas (Finan-038): cuántas; el monto es el total. */
+  installments: number | null
+  /** Mes en que se factura la primera cuota. */
+  installments_from: string | null
 }
 
 export interface TransactionFilters {
@@ -103,6 +107,43 @@ export interface MovementInput {
   envelopeId: string | null
   payee: string
   notes: string
+  /** Solo un gasto con tarjeta de crédito; null = de una vez. */
+  installments?: number | null
+  installmentsFrom?: string | null
+}
+
+/** Una compra en cuotas vista desde un mes (`api.installments`). */
+export interface Installment {
+  id: string
+  date: string
+  account_id: string
+  account_name: string
+  envelope_id: string | null
+  envelope_name: string | null
+  payee_name: string | null
+  notes: string | null
+  /** Deuda total de la compra. */
+  total: number
+  installments: number
+  installments_from: string
+  last_month: string
+  /** Cuota que se factura en el mes (null si ese mes no tiene). */
+  installment_no: number | null
+  month_amount: number
+  /** Facturado hasta el mes, incluido. */
+  billed: number
+  /** Lo que falta facturar después del mes. */
+  remaining: number
+  next_amount: number
+}
+
+/** Compras en cuotas vigentes en `month`: ya compradas y con alguna cuota ese mes o después. */
+export function useInstallments(spaceId: string, month: string) {
+  return useQuery({
+    queryKey: spaceQueryKey(spaceId, 'installments', month),
+    queryFn: async (): Promise<Installment[]> =>
+      unwrap(await api().rpc('installments', { p_space_id: spaceId, p_month: month })),
+  })
 }
 
 export function useCreateTransaction(spaceId: string) {
@@ -119,6 +160,8 @@ export function useCreateTransaction(spaceId: string) {
           p_envelope_id: input.envelopeId ?? undefined,
           p_payee: input.payee || undefined,
           p_notes: input.notes || undefined,
+          p_installments: input.installments ?? undefined,
+          p_installments_from: input.installmentsFrom ?? undefined,
         }),
       ),
     onSuccess: refresh,
@@ -138,6 +181,8 @@ export function useUpdateTransaction(spaceId: string) {
           p_envelope_id: input.envelopeId ?? undefined,
           p_payee: input.payee || undefined,
           p_notes: input.notes || undefined,
+          p_installments: input.installments ?? undefined,
+          p_installments_from: input.installmentsFrom ?? undefined,
         }),
       ),
     onSuccess: refresh,
