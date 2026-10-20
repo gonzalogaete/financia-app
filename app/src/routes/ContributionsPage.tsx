@@ -115,8 +115,8 @@ function HouseholdContributions({ householdId, name }: { householdId: string; na
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {rows.map((row) => (
             <li key={row.user_id} className="flex flex-col gap-1.5">
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="font-bold">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="min-w-0 font-bold break-words">
                   {row.is_me ? 'Tú' : first(row.display_name)} · {percent(row.share_bp)}
                   <span className="ml-1.5 text-[12px] font-semibold text-muted">
                     {row.is_custom ? 'fijo' : 'propuesto'}

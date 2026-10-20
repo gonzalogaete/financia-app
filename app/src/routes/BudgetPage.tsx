@@ -16,8 +16,15 @@ import {
   type BudgetLine,
   type EnvelopeGroup,
 } from '@/features/budget/api'
+import {
+  EnvelopeBoard,
+  SortableEnvelope,
+  SortableGroup,
+} from '@/features/budget/components/EnvelopeBoard'
 import { EnvelopeDialog } from '@/features/budget/components/EnvelopeDialog'
 import { GroupDialog } from '@/features/budget/components/GroupDialog'
+import { wasJustDragged } from '@/features/budget/drag-guard'
+import { useGroupHandle } from '@/features/budget/group-handle'
 import { PayDialog } from '@/features/budget/components/PayDialog'
 import { PageTitle } from '@/features/help/components/PageTitle'
 import { useActiveSpace } from '@/features/space/active-space'
@@ -119,26 +126,36 @@ export function BudgetPage() {
           </div>
         </Card>
       ) : (
-        groups.data.map((group) => (
-          <GroupCard
-            key={group.id}
-            group={group}
-            lines={lines.filter((line) => line.group_id === group.id)}
-            onEditGroup={() => setEditing({ kind: 'group', group })}
-            onAdd={() => setEditing({ kind: 'envelope', groupId: group.id })}
-            onPay={month === currentMonth() ? setPaying : undefined}
-            onSelect={(line) =>
-              // Lo que te toca aportar se ve y se aporta en Aportes.
-              line.is_contribution
-                ? void navigate({ to: '/aportes' })
-                : void navigate({
+        <>
+          <EnvelopeBoard spaceId={space.id} month={month} groups={groups.data} lines={lines}>
+            {(group, groupLines) => (
+              <GroupCard
+                group={group}
+                lines={groupLines}
+                onEditGroup={() => {
+                  if (wasJustDragged()) return
+                  setEditing({ kind: 'group', group })
+                }}
+                onAdd={() => setEditing({ kind: 'envelope', groupId: group.id })}
+                onPay={month === currentMonth() ? setPaying : undefined}
+                onSelect={(line) => {
+                  // Soltar un sobre no lo abre.
+                  if (wasJustDragged()) return
+                  // Lo que te toca aportar se ve y se aporta en Aportes.
+                  if (line.is_contribution) return void navigate({ to: '/aportes' })
+                  void navigate({
                     to: '/presupuesto/$envelopeId',
                     params: { envelopeId: line.envelope_id },
                     search: { mes: month },
                   })
-            }
-          />
-        ))
+                }}
+              />
+            )}
+          </EnvelopeBoard>
+          <p className="m-0 text-center text-[13px] text-muted">
+            Mantén apretado un sobre o el nombre de un grupo para moverlo.
+          </p>
+        </>
       )}
 
       {groups.data.length > 0 && (
@@ -185,51 +202,55 @@ function GroupCard({
 }) {
   const headingId = `group-${group.id}`
   const total = lines.reduce((sum, line) => sum + line.budgeted, 0)
+  const { className: handleClass, ...handle } = useGroupHandle()
   return (
     <Card as="section" aria-labelledby={headingId}>
       <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          id={headingId}
-          onClick={onEditGroup}
-          className="cursor-pointer bg-transparent p-0 text-left text-base font-extrabold text-ink focus-visible:outline-2 focus-visible:outline-accent"
+        {/* El nombre del grupo usa todo el ancho (hasta 2 líneas); el total va debajo.
+            Mantenerlo apretado mueve el grupo. */}
+        <div {...handle} className={cn('flex min-w-0 flex-1 flex-col', handleClass)}>
+          <button
+            type="button"
+            id={headingId}
+            onClick={onEditGroup}
+            className="line-clamp-2 cursor-pointer bg-transparent p-0 text-left text-base font-extrabold break-words text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            {group.name}
+          </button>
+          {lines.length > 0 && (
+            <span className="text-[13px] text-muted">
+              Total <Amount value={total} className="font-extrabold text-ink" />
+            </span>
+          )}
+        </div>
+        <Button
+          className="shrink-0"
+          variant="ghost"
+          onClick={onAdd}
+          aria-label={`Agregar sobre a ${group.name}`}
         >
-          {group.name}
-        </button>
-        {lines.length > 0 && (
-          <span className="ml-auto text-sm text-muted">
-            Total <Amount value={total} className="font-extrabold text-ink" />
-          </span>
-        )}
-        <Button variant="ghost" onClick={onAdd} aria-label={`Agregar sobre a ${group.name}`}>
           <Icon name="plus" size={18} />
           Sobre
         </Button>
       </div>
-      {lines.length === 0 ? (
-        <p className="m-0 text-sm text-muted">Sin sobres todavía.</p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col p-0">
-          {lines.map((line) => (
-            <li
-              key={line.envelope_id}
-              className="flex items-center gap-3 border-t border-line first:border-t-0"
-            >
-              <EnvelopeRow line={line} onSelect={() => onSelect(line)} />
-              {onPay && isPaymentPending(line) && (
-                <Button
-                  variant="secondary"
-                  className="shrink-0"
-                  aria-label={`Pagar ${line.name}`}
-                  onClick={() => onPay(line)}
-                >
-                  Pagar
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      {lines.length === 0 && <p className="m-0 text-sm text-muted">Sin sobres todavía.</p>}
+      <SortableGroup groupId={group.id} ids={lines.map((line) => line.envelope_id)}>
+        {lines.map((line) => (
+          <SortableEnvelope key={line.envelope_id} id={line.envelope_id}>
+            <EnvelopeRow line={line} onSelect={() => onSelect(line)} />
+            {onPay && isPaymentPending(line) && (
+              <Button
+                variant="secondary"
+                className="shrink-0"
+                aria-label={`Pagar ${line.name}`}
+                onClick={() => onPay(line)}
+              >
+                Pagar
+              </Button>
+            )}
+          </SortableEnvelope>
+        ))}
+      </SortableGroup>
     </Card>
   )
 }
@@ -271,7 +292,7 @@ function EnvelopeRow({ line, onSelect }: { line: BudgetLine; onSelect: () => voi
         budget={line.budgeted}
         fill={toneFill(tone)}
       />
-      <span className="flex justify-between gap-3 text-[13px] text-muted">
+      <span className="flex flex-wrap justify-between gap-x-3 text-[13px] text-muted">
         <span className={cn(over && !line.is_contribution && 'font-bold text-over')}>
           {line.is_contribution
             ? line.available > 0

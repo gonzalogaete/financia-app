@@ -54,6 +54,10 @@ interface FakeState {
   goals: Record<string, unknown>[]
   /** Meses de `api.cash_flow` y días de `api.daily_balance` (gráficos del Home). */
   cashFlow: Record<string, unknown>[]
+  /** Reparto de cuentas entre metas (`api.goal_allocations`). */
+  allocations: Record<string, unknown>[]
+  /** Cuentas de `api.accounts`. */
+  accounts: Record<string, unknown>[]
   dailyBalance: Record<string, unknown>[]
 }
 
@@ -138,7 +142,7 @@ const emptyHome = () => ({
 
 const spaceDataFunctions: Record<string, () => unknown> = {
   home: () => [{ ...emptyHome(), ...fake.home }],
-  accounts: () => [],
+  accounts: () => fake.accounts,
   institutions: () => [],
   envelope_groups: () => [],
   budget: () => fake.budget,
@@ -149,6 +153,7 @@ const spaceDataFunctions: Record<string, () => unknown> = {
   goals: () => fake.goals,
   create_envelope_group: () => 'grp-new',
   cash_flow: () => fake.cashFlow,
+  goal_allocations: () => fake.allocations,
   daily_balance: () => fake.dailyBalance,
   create_envelope: () => 'env-new',
   household_month: () => fake.householdMonth,
@@ -192,6 +197,8 @@ export const fake: FakeState = {
   householdMonth: [],
   goals: [],
   cashFlow: [],
+  allocations: [],
+  accounts: [],
   dailyBalance: [],
 }
 
@@ -223,6 +230,8 @@ export function resetFake(overrides: Partial<FakeState> = {}) {
   fake.householdMonth = []
   fake.goals = []
   fake.cashFlow = []
+  fake.allocations = []
+  fake.accounts = []
   fake.dailyBalance = []
   nextInvite = 1
   Object.assign(fake, overrides)

@@ -8,9 +8,13 @@ import { useAccounts, type Account } from '@/features/accounts/api'
 import { AccountDialog } from '@/features/accounts/components/AccountDialog'
 import { AccountList } from '@/features/accounts/components/AccountList'
 import { PocketCard } from '@/features/accounts/components/PocketCard'
+import { splitAccount, useGoalAllocations } from '@/features/goals/api'
+import { AllocationDialog } from '@/features/goals/components/AllocationDialog'
 import { PageTitle } from '@/features/help/components/PageTitle'
 import { useActiveSpace } from '@/features/space/active-space'
 import { errorMessage } from '@/lib/api-error'
+import { cn } from '@/lib/cn'
+import { formatMoney } from '@/lib/money'
 
 const sum = (accounts: Account[]) => accounts.reduce((total, account) => total + account.balance, 0)
 
@@ -19,6 +23,8 @@ export function AccountsPage() {
   const { space } = useActiveSpace()
   const accounts = useAccounts(space.id)
   const [editing, setEditing] = useState<Account | 'new' | null>(null)
+  const allocations = useGoalAllocations(space.id)
+  const [splitting, setSplitting] = useState<Account | null>(null)
 
   if (accounts.isPending) return <PageLoading />
   if (accounts.isError) {
@@ -39,7 +45,7 @@ export function AccountsPage() {
     <>
       <header className="flex items-center justify-between gap-3">
         <PageTitle topic="accounts">Cuentas</PageTitle>
-        <Button onClick={() => setEditing('new')}>
+        <Button className="shrink-0 whitespace-nowrap" onClick={() => setEditing('new')}>
           <Icon name="plus" size={18} />
           Nueva cuenta
         </Button>
@@ -76,6 +82,60 @@ export function AccountsPage() {
       )}
 
       <PocketCard spaceId={space.id} pocket={pocket} />
+
+      {/* Finan-037: cuentas que financian metas y cómo está repartido su saldo. */}
+      {open.some((account) => allocations.data?.some((x) => x.account_id === account.id)) && (
+        <Card as="section" aria-labelledby="split-title">
+          <h2 id="split-title" className="m-0 text-base font-extrabold">
+            Ahorro repartido en metas
+          </h2>
+          <ul className="m-0 flex list-none flex-col p-0">
+            {open.map((account) => {
+              const goals = allocations.data?.filter((x) => x.account_id === account.id) ?? []
+              if (goals.length === 0) return null
+              const split = splitAccount(account.balance, goals)
+              return (
+                <li
+                  key={account.id}
+                  className="flex items-center gap-3 border-t border-line py-3 first:border-t-0"
+                >
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate font-bold">{account.name}</span>
+                    <span
+                      className={cn(
+                        'text-[13px] text-muted',
+                        split.unassigned < 0 && 'font-bold text-over',
+                      )}
+                    >
+                      {goals.length === 1 ? '1 meta' : `${goals.length} metas`} ·{' '}
+                      {split.unassigned < 0
+                        ? `asignaste ${formatMoney(-split.unassigned, 'CLP')} de más`
+                        : split.unassigned > 0
+                          ? `sin asignar ${formatMoney(split.unassigned, 'CLP')}`
+                          : 'todo repartido'}
+                    </span>
+                  </span>
+                  <Button
+                    variant="secondary"
+                    className="shrink-0"
+                    aria-label={`Repartir ${account.name}`}
+                    onClick={() => setSplitting(account)}
+                  >
+                    Repartir
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
+      )}
+      {splitting && (
+        <AllocationDialog
+          account={splitting}
+          goals={allocations.data?.filter((x) => x.account_id === splitting.id) ?? []}
+          onClose={() => setSplitting(null)}
+        />
+      )}
 
       {closed.length > 0 && (
         <Card as="section" aria-labelledby="closed-title">

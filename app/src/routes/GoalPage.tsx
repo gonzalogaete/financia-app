@@ -6,12 +6,15 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { ProgressBar } from '@/components/ui/ProgressBar'
+import { useAccounts } from '@/features/accounts/api'
 import {
   useDeleteContribution,
   useGoalContributions,
+  useGoalAllocations,
   useGoalMembers,
   useGoals,
 } from '@/features/goals/api'
+import { AllocationDialog } from '@/features/goals/components/AllocationDialog'
 import { ContributionDialog } from '@/features/goals/components/ContributionDialog'
 import { ContributionHelp } from '@/features/goals/components/ContributionHelp'
 import { DepositDialog } from '@/features/goals/components/DepositDialog'
@@ -30,7 +33,9 @@ export function GoalPage({ goalId }: { goalId: string }) {
   const members = useGoalMembers(space.id, goalId)
   const contributions = useGoalContributions(space.id, goalId)
   const removeContribution = useDeleteContribution()
-  const [dialog, setDialog] = useState<'edit' | 'add' | 'use' | 'help' | null>(null)
+  const [dialog, setDialog] = useState<'edit' | 'add' | 'use' | 'help' | 'split' | null>(null)
+  const accounts = useAccounts(space.id)
+  const allocations = useGoalAllocations(space.id)
   const shared = space.kind === 'shared'
 
   if (goals.isPending) return <PageLoading />
@@ -52,6 +57,9 @@ export function GoalPage({ goalId }: { goalId: string }) {
   const target = targetText(goal)
   // Con cuenta ligada, el dinero se mueve de verdad (transferencias); sin ella, se aparta.
   const linked = Boolean(goal.account_id)
+  // Finan-037: si la cuenta financia varias metas, se muestra el reparto.
+  const linkedAccount = accounts.data?.find((account) => account.id === goal.account_id)
+  const siblings = allocations.data?.filter((x) => x.account_id === goal.account_id) ?? []
   const inAccount = goal.saved - (members.data ?? []).reduce((sum, m) => sum + m.saved, 0)
 
   return (
@@ -60,7 +68,9 @@ export function GoalPage({ goalId }: { goalId: string }) {
         ‹ Ahorros
       </Link>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="m-0 font-display text-3xl font-bold tracking-tight">{goal.name}</h1>
+        <h1 className="m-0 min-w-0 font-display text-3xl font-bold tracking-tight break-words">
+          {goal.name}
+        </h1>
         <Button variant="secondary" onClick={() => setDialog('edit')}>
           Editar meta
         </Button>
@@ -109,6 +119,23 @@ export function GoalPage({ goalId }: { goalId: string }) {
           </Button>
         </div>
       </Card>
+
+      {linkedAccount && siblings.length > 1 && (
+        <Card className="flex-row items-center gap-3">
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-sm font-bold">
+              {linkedAccount.name} financia {siblings.length} metas
+            </span>
+            <span className="text-[13px] text-muted">
+              Esta meta tiene {formatMoney(goal.saved, 'CLP')} de los{' '}
+              {formatMoney(linkedAccount.balance, 'CLP')} de la cuenta.
+            </span>
+          </span>
+          <Button variant="secondary" className="shrink-0" onClick={() => setDialog('split')}>
+            Repartir
+          </Button>
+        </Card>
+      )}
 
       <Card as="section" aria-labelledby="projection-title">
         <h2 id="projection-title" className="m-0 text-base font-extrabold">
@@ -203,6 +230,13 @@ export function GoalPage({ goalId }: { goalId: string }) {
         <ContributionHelp
           shared={shared}
           accountName={goal.account_name}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'split' && linkedAccount && (
+        <AllocationDialog
+          account={linkedAccount}
+          goals={siblings}
           onClose={() => setDialog(null)}
         />
       )}

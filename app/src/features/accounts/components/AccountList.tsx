@@ -35,7 +35,7 @@ export function AccountList({
             </span>
             <Amount
               value={account.balance}
-              className={cn('font-extrabold', account.balance < 0 && 'text-over')}
+              className={cn('shrink-0 font-extrabold', account.balance < 0 && 'text-over')}
             />
           </>
         )

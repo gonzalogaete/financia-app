@@ -77,7 +77,7 @@ export const HELP: Record<HelpTopic, HelpContent> = {
       },
       {
         title: '¿Me pasé?',
-        body: 'Toca un sobre para ver sus gastos y cómo te fue los últimos 6 meses. Desde ahí también lo editas o lo eliminas; si tiene gastos, eliges qué hacer con ellos.',
+        body: 'Toca un sobre para ver sus gastos y cómo te fue los últimos 6 meses. Desde ahí también lo editas o lo eliminas; si tiene gastos, eliges qué hacer con ellos. Para ordenarlos, mantén apretado un sobre y arrástralo, incluso a otro grupo; para mover un grupo entero, mantén apretado su nombre.',
       },
       {
         title: 'Pagos de una vez al mes',
@@ -119,7 +119,7 @@ export const HELP: Record<HelpTopic, HelpContent> = {
       },
       {
         title: 'Cómo avanza',
-        body: 'Si la ligas a una cuenta (por ejemplo Fintual), avanza con su saldo: Depositar y Retirar registran la transferencia desde o hacia tus cuentas, y queda en Movimientos. Si no tiene cuenta, avanza con lo que apartas: el dinero sigue en tu cuenta, marcado para la meta. Dentro de la meta, el botón ⓘ lo explica con ejemplos.',
+        body: 'Si la ligas a una cuenta (por ejemplo Fintual), avanza con su saldo: Depositar y Retirar registran la transferencia desde o hacia tus cuentas, y queda en Movimientos. Una misma cuenta puede financiar varias metas: con "Repartir" decides cuánto es de cada una y cuál recibe el resto, sin contar el dinero dos veces. Si la meta no tiene cuenta, avanza con lo que apartas: el dinero sigue en tu cuenta, marcado para la meta.',
       },
       {
         title: '¿Cuándo llego?',
