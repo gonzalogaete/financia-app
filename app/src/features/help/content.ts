@@ -113,6 +113,10 @@ export const HELP: Record<HelpTopic, HelpContent> = {
         body: 'Una compra en cuotas aparece una vez, el día que la hiciste y por el total. Cada mes con cuota, "Cuotas de este mes" muestra la que se factura, y "Salió" cuenta solo esa cuota, igual que tu presupuesto.',
       },
       {
+        title: 'Descargar en Excel',
+        body: '"Descargar Excel del mes" arma en tu teléfono o computador un archivo con 4 hojas: el resumen, el gasto por sobre comparado con el mes anterior, todos los movimientos y las cuotas. No pasa por ningún servidor.',
+      },
+      {
         title: 'Clasificar después',
         body: 'Si estás apurado, registra el gasto sin sobre: Inicio te avisa y lo clasificas cuando puedas. Si te falta el sobre, créalo en el mismo registro con "+ Nuevo sobre".',
       },
