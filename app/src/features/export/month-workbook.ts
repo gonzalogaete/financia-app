@@ -1,6 +1,6 @@
 import type { BudgetLine, EnvelopeGroup } from '@/features/budget/api'
 import type { Installment, Transaction } from '@/features/transactions/api'
-import { addMonths, monthLabel, type Month } from '@/lib/month'
+import { addMonths, fullDateLabel, monthLabel, shortMonthLabel, type Month } from '@/lib/month'
 
 /** Datos de un mes que van al Excel; los del mes anterior son solo para comparar. */
 export interface MonthData {
@@ -21,20 +21,40 @@ export interface MonthExportInput {
 }
 
 export type CellFormat = 'money' | 'percent' | 'date'
+/** good = verde (entra, baja el gasto); bad = rojo (sale, se pasa del presupuesto). */
+export type Tone = 'good' | 'bad'
 /** Celda: texto, número, o número/fecha con formato. Las fechas van como 'AAAA-MM-DD'. */
-export type Cell = string | number | null | { value: number | string; format: CellFormat }
+export type Cell =
+  string | number | null | { value: number | string; format: CellFormat; tone?: Tone }
+
+/** Cómo se ve la fila: el estilo lo pone `write-xlsx`. */
+export type RowRole = 'title' | 'subtitle' | 'section' | 'header' | 'body' | 'total' | 'note'
+
+export interface Row {
+  role: RowRole
+  cells: Cell[]
+}
 
 export interface SheetSpec {
   name: string
-  rows: Cell[][]
+  rows: Row[]
   /** Ancho de cada columna, en caracteres. */
   widths: number[]
+  /** Filas fijas arriba al desplazarse (el encabezado de la tabla). */
+  sticky?: number
 }
 
-const money = (value: number): Cell => ({ value, format: 'money' })
+const toneOf = (value: number, positiveIsGood = true): Tone | undefined =>
+  value === 0 ? undefined : value > 0 === positiveIsGood ? 'good' : 'bad'
+const money = (value: number, tone?: Tone): Cell => ({ value, format: 'money', tone })
 const date = (value: string): Cell => ({ value, format: 'date' })
-const percent = (value: number | null): Cell =>
-  value == null ? null : { value, format: 'percent' }
+const percent = (value: number | null, tone?: Tone): Cell =>
+  value == null ? null : { value, format: 'percent', tone }
+
+const row = (role: RowRole, ...cells: Cell[]): Row => ({ role, cells })
+/** '2026-11' → 'nov 2026'. */
+const shortMonth = (month: string) => `${shortMonthLabel(month)} ${month.slice(0, 4)}`
+const blank: Row = { role: 'note', cells: [] }
 
 /** Cuotas que se facturan en el mes. */
 const billed = (data: MonthData) => data.installments.filter((item) => item.installment_no != null)
@@ -87,6 +107,7 @@ export function buildMonthWorkbook(input: MonthExportInput): SheetSpec[] {
   const now = monthTotals(current)
   const before = monthTotals(previous)
   const prevLabel = monthLabel(addMonths(input.month, -1))
+  const title = row('title', `Financia · ${input.spaceName}`)
 
   const groupOrder = new Map(input.groups.map((g) => [g.id, g]))
   const prevSpent = new Map(previous.budget.map((line) => [line.envelope_id, line.spent]))
@@ -104,53 +125,74 @@ export function buildMonthWorkbook(input: MonthExportInput): SheetSpec[] {
     .sort((a, b) => b.spent - a.spent)
     .slice(0, 5)
 
+  const incomeChange = change(now.income, before.income)
+  const expenseChange = change(now.expense, before.expense)
   const resumen: SheetSpec = {
     name: 'Resumen',
-    widths: [28, 18, 18, 12],
+    widths: [30, 18, 18, 12],
     rows: [
-      [`Financia · ${input.spaceName}`],
-      [`Resumen de ${monthLabel(input.month)}`],
-      [],
-      ['', monthLabel(input.month), prevLabel, 'Cambio'],
-      [
+      title,
+      row('subtitle', `Resumen de ${monthLabel(input.month)}`),
+      blank,
+      row('header', '', monthLabel(input.month), prevLabel, 'Cambio'),
+      row(
+        'body',
         'Entró',
-        money(now.income),
+        money(now.income, 'good'),
         money(before.income),
-        percent(change(now.income, before.income)),
-      ],
-      [
+        percent(incomeChange, incomeChange == null ? undefined : toneOf(incomeChange)),
+      ),
+      row(
+        'body',
         'Salió',
-        money(now.expense),
+        money(now.expense, 'bad'),
         money(before.expense),
-        percent(change(now.expense, before.expense)),
-      ],
-      ['Quedó', money(now.left), money(before.left), null],
-      [],
-      ['Dónde más gastaste', 'Gastado', '% del gasto'],
-      ...top.map((line) => [line.name, money(line.spent), percent(share(line.spent))]),
-      [],
-      ['Las compras en cuotas cuentan solo con la cuota que se factura en el mes.'],
-      [`Generado el ${input.today}.`],
+        percent(expenseChange, expenseChange == null ? undefined : toneOf(expenseChange, false)),
+      ),
+      row('total', 'Quedó', money(now.left, toneOf(now.left)), money(before.left), null),
+      blank,
+      row('section', 'Dónde más gastaste'),
+      row('header', 'Sobre', 'Gastado', '% del gasto'),
+      ...top.map((line) => row('body', line.name, money(line.spent), percent(share(line.spent)))),
+      blank,
+      row('note', 'Las compras en cuotas cuentan solo con la cuota que se factura en el mes.'),
+      row('note', `Generado el ${fullDateLabel(input.today)}.`),
     ],
   }
 
   const porSobre: SheetSpec = {
     name: 'Por sobre',
-    widths: [20, 24, 14, 14, 14, 11, 16],
+    widths: [20, 24, 15, 15, 15, 12, 20],
+    sticky: 3,
     rows: [
-      ['Grupo', 'Sobre', 'Presupuestado', 'Gastado', 'Disponible', '% del gasto', prevLabel],
-      ...lines.map((line) => [
-        groupOrder.get(line.group_id)?.name ?? '',
-        line.name,
-        money(line.budgeted),
-        money(line.spent),
-        money(line.available),
-        percent(share(line.spent)),
-        money(prevSpent.get(line.envelope_id) ?? 0),
-      ]),
+      title,
+      row('subtitle', `Gasto por sobre · ${monthLabel(input.month)}`),
+      row(
+        'header',
+        'Grupo',
+        'Sobre',
+        'Presupuestado',
+        'Gastado',
+        'Disponible',
+        '% del gasto',
+        prevLabel,
+      ),
+      ...lines.map((line) =>
+        row(
+          'body',
+          groupOrder.get(line.group_id)?.name ?? '',
+          line.name,
+          money(line.budgeted),
+          money(line.spent),
+          money(line.available, line.available < 0 ? 'bad' : undefined),
+          percent(share(line.spent)),
+          money(prevSpent.get(line.envelope_id) ?? 0),
+        ),
+      ),
       ...(sinSobre > 0 || prevSinSobre > 0
         ? [
-            [
+            row(
+              'body',
               '',
               'Sin sobre',
               null,
@@ -158,10 +200,11 @@ export function buildMonthWorkbook(input: MonthExportInput): SheetSpec[] {
               null,
               percent(share(sinSobre)),
               money(prevSinSobre),
-            ],
+            ),
           ]
         : []),
-      [
+      row(
+        'total',
         'Total',
         '',
         money(lines.reduce((sum, line) => sum + line.budgeted, 0)),
@@ -169,7 +212,7 @@ export function buildMonthWorkbook(input: MonthExportInput): SheetSpec[] {
         money(lines.reduce((sum, line) => sum + line.available, 0)),
         null,
         money(before.expense),
-      ],
+      ),
     ],
   }
 
@@ -178,9 +221,13 @@ export function buildMonthWorkbook(input: MonthExportInput): SheetSpec[] {
   )
   const movimientos: SheetSpec = {
     name: 'Movimientos',
-    widths: [12, 14, 28, 22, 20, 14, 16, 30, ...(input.shared ? [18] : [])],
+    widths: [12, 14, 28, 22, 20, 14, 20, 30, ...(input.shared ? [18] : [])],
+    sticky: 3,
     rows: [
-      [
+      title,
+      row('subtitle', `Movimientos · ${monthLabel(input.month)}`),
+      row(
+        'header',
         'Fecha',
         'Tipo',
         'Comercio o descripción',
@@ -190,26 +237,35 @@ export function buildMonthWorkbook(input: MonthExportInput): SheetSpec[] {
         'Cuotas',
         'Nota',
         ...(input.shared ? ['Registró'] : []),
-      ],
-      ...movements.map((t) => [
-        date(t.date),
-        KIND_LABEL[t.kind],
-        describe(t),
-        t.kind === 'expense' ? (t.envelope_name ?? 'Sin sobre') : (t.envelope_name ?? ''),
-        t.account_name,
-        money(t.amount),
-        t.installments ? `${t.installments} cuotas desde ${t.installments_from ?? ''}` : '',
-        t.notes ?? '',
-        ...(input.shared ? [t.created_by_name ?? ''] : []),
-      ]),
+      ),
+      ...movements.map((t) =>
+        row(
+          'body',
+          date(t.date),
+          KIND_LABEL[t.kind],
+          describe(t),
+          t.kind === 'expense' ? (t.envelope_name ?? 'Sin sobre') : (t.envelope_name ?? ''),
+          t.account_name,
+          money(t.amount, t.kind === 'income' ? 'good' : t.kind === 'expense' ? 'bad' : undefined),
+          t.installments
+            ? `${t.installments} cuotas desde ${t.installments_from ? shortMonth(t.installments_from) : ''}`
+            : '',
+          t.notes ?? '',
+          ...(input.shared ? [t.created_by_name ?? ''] : []),
+        ),
+      ),
     ],
   }
 
   const cuotas: SheetSpec = {
     name: 'Cuotas',
     widths: [12, 26, 22, 20, 14, 9, 14, 14, 16, 12],
+    sticky: 3,
     rows: [
-      [
+      title,
+      row('subtitle', `Cuotas que se facturan en ${monthLabel(input.month)}`),
+      row(
+        'header',
         'Compra',
         'Comercio',
         'Sobre',
@@ -220,19 +276,22 @@ export function buildMonthWorkbook(input: MonthExportInput): SheetSpec[] {
         'Facturado',
         'Queda por pagar',
         'Última',
-      ],
-      ...billed(current).map((item) => [
-        date(item.date),
-        item.payee_name ?? item.notes ?? '',
-        item.envelope_name ?? 'Sin sobre',
-        item.account_name,
-        money(item.total),
-        `${item.installment_no}/${item.installments}`,
-        money(item.month_amount),
-        money(item.billed),
-        money(item.remaining),
-        item.last_month,
-      ]),
+      ),
+      ...billed(current).map((item) =>
+        row(
+          'body',
+          date(item.date),
+          item.payee_name ?? item.notes ?? '',
+          item.envelope_name ?? 'Sin sobre',
+          item.account_name,
+          money(item.total),
+          `${item.installment_no}/${item.installments}`,
+          money(item.month_amount),
+          money(item.billed),
+          money(item.remaining),
+          shortMonth(item.last_month),
+        ),
+      ),
     ],
   }
 
