@@ -2,6 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PageError, PageLoading } from '@/components/layout/PageStatus'
 import { Amount } from '@/components/ui/Amount'
+import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
 import { Icon } from '@/components/ui/Icon'
@@ -9,6 +10,7 @@ import { MonthNav } from '@/components/ui/MonthNav'
 import { SelectField } from '@/components/ui/SelectField'
 import { useAccounts } from '@/features/accounts/api'
 import { useBudget } from '@/features/budget/api'
+import { useMonthExport } from '@/features/export/use-month-export'
 import { PageTitle } from '@/features/help/components/PageTitle'
 import { useMySalary } from '@/features/home/api'
 import { useActiveSpace } from '@/features/space/active-space'
@@ -62,6 +64,7 @@ export function MovementsPage({ search }: { search: MovementsSearch }) {
   })
 
   const installments = useInstallments(space.id, month)
+  const exportMonth = useMonthExport(space)
 
   const all = transactions.data ?? []
   const rows = kind === 'all' ? all : all.filter((t) => t.kind === kind)
@@ -127,6 +130,20 @@ export function MovementsPage({ search }: { search: MovementsSearch }) {
             <Icon name="trend" size={18} />
             Registrar sueldo
           </Link>
+        )}
+        <Button
+          variant="secondary"
+          className="w-full sm:w-auto sm:self-start"
+          disabled={exportMonth.isPending}
+          onClick={() => exportMonth.mutate(month)}
+        >
+          <Icon name="download" size={18} />
+          {exportMonth.isPending ? 'Preparando el Excel…' : 'Descargar Excel del mes'}
+        </Button>
+        {exportMonth.isError && (
+          <p role="alert" className="m-0 rounded-tile bg-warn-soft p-3 text-sm text-warn-ink">
+            No se pudo generar el Excel: {errorMessage(exportMonth.error)}
+          </p>
         )}
       </Card>
 

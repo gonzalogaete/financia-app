@@ -58,12 +58,16 @@ export interface EnvelopeInput {
 export const groupsKey = (spaceId: string) => spaceQueryKey(spaceId, 'envelope-groups')
 export const budgetKey = (spaceId: string, month: string) => spaceQueryKey(spaceId, 'budget', month)
 
-export function useEnvelopeGroups(spaceId: string) {
-  return useQuery({
+export function envelopeGroupsQueryOptions(spaceId: string) {
+  return {
     queryKey: groupsKey(spaceId),
     queryFn: async (): Promise<EnvelopeGroup[]> =>
       unwrap(await api().rpc('envelope_groups', { p_space_id: spaceId })),
-  })
+  }
+}
+
+export function useEnvelopeGroups(spaceId: string) {
+  return useQuery(envelopeGroupsQueryOptions(spaceId))
 }
 
 export function budgetQueryOptions(spaceId: string, month: string) {
