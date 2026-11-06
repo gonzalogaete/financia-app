@@ -45,8 +45,8 @@ export const transactionsKey = (spaceId: string, filters: TransactionFilters = {
   spaceQueryKey(spaceId, 'transactions', filters)
 
 /** Movimientos del espacio, los más recientes primero (`api.transactions`). */
-export function useTransactions(spaceId: string, filters: TransactionFilters = {}) {
-  return useQuery({
+export function transactionsQueryOptions(spaceId: string, filters: TransactionFilters = {}) {
+  return {
     queryKey: transactionsKey(spaceId, filters),
     queryFn: async (): Promise<Transaction[]> =>
       unwrap(
@@ -59,7 +59,11 @@ export function useTransactions(spaceId: string, filters: TransactionFilters = {
           p_limit: filters.limit,
         }),
       ).map((row) => ({ ...row, kind: toKind(row.kind) })),
-  })
+  }
+}
+
+export function useTransactions(spaceId: string, filters: TransactionFilters = {}) {
+  return useQuery(transactionsQueryOptions(spaceId, filters))
 }
 
 export function usePayees(spaceId: string) {
@@ -138,12 +142,16 @@ export interface Installment {
 }
 
 /** Compras en cuotas vigentes en `month`: ya compradas y con alguna cuota ese mes o después. */
-export function useInstallments(spaceId: string, month: string) {
-  return useQuery({
+export function installmentsQueryOptions(spaceId: string, month: string) {
+  return {
     queryKey: spaceQueryKey(spaceId, 'installments', month),
     queryFn: async (): Promise<Installment[]> =>
       unwrap(await api().rpc('installments', { p_space_id: spaceId, p_month: month })),
-  })
+  }
+}
+
+export function useInstallments(spaceId: string, month: string) {
+  return useQuery(installmentsQueryOptions(spaceId, month))
 }
 
 export function useCreateTransaction(spaceId: string) {
