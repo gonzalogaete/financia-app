@@ -8,7 +8,7 @@ import {
   type MonthData,
   type MonthExportInput,
 } from './month-workbook'
-import { toWorkbook } from './write-xlsx'
+import { toSheets } from './write-xlsx'
 
 const tx = (over: Partial<Transaction>): Transaction => ({
   id: crypto.randomUUID(),
@@ -88,6 +88,11 @@ const input = (over: Partial<MonthExportInput>): MonthExportInput => ({
 
 const sheet = (sheets: ReturnType<typeof buildMonthWorkbook>, name: string) =>
   sheets.find((s) => s.name === name)!
+/** Filas de la tabla de una hoja (encabezado y cuerpo), solo las celdas. */
+const table = (sheets: ReturnType<typeof buildMonthWorkbook>, name: string) =>
+  sheet(sheets, name)
+    .rows.filter((r) => r.role === 'header' || r.role === 'body' || r.role === 'total')
+    .map((r) => r.cells)
 
 describe('monthTotals', () => {
   it('una compra en cuotas pesa solo con su cuota y las transferencias no son gasto', () => {
@@ -117,10 +122,11 @@ describe('buildMonthWorkbook', () => {
         },
       }),
     )
-    const rows = sheet(sheets, 'Por sobre').rows
-    expect(rows.find((r) => r[1] === 'Sin sobre')?.[3]).toEqual({ value: 15000, format: 'money' })
-    expect(rows.at(-1)?.[3]).toEqual({ value: 35000, format: 'money' })
-    const salio = sheet(sheets, 'Resumen').rows.find((r) => r[0] === 'Salió')
+    const rows = table(sheets, 'Por sobre')
+    expect(rows.find((r) => r[1] === 'Sin sobre')?.[3]).toMatchObject({ value: 15000 })
+    expect(rows.at(-1)?.[3]).toMatchObject({ value: 35000 })
+    const salio = table(sheets, 'Resumen').find((r) => r[0] === 'Salió')
+    expect(salio?.[1]).toMatchObject({ value: 35000, tone: 'bad' })
     expect(salio?.[3]).toBeNull()
   })
 
@@ -144,7 +150,7 @@ describe('buildMonthWorkbook', () => {
         },
       }),
     )
-    const rows = sheet(sheets, 'Movimientos').rows
+    const rows = table(sheets, 'Movimientos')
     expect(rows[0]).not.toContain('Registró')
     expect(rows[1]?.slice(1, 4)).toEqual(['Transferencia', 'A Visa', ''])
     expect(rows[2]?.[2]).toBe('Lider')
@@ -154,7 +160,7 @@ describe('buildMonthWorkbook', () => {
     const sheets = buildMonthWorkbook(
       input({ shared: true, current: { ...empty, transactions: [tx({})] } }),
     )
-    const rows = sheet(sheets, 'Movimientos').rows
+    const rows = table(sheets, 'Movimientos')
     expect(rows[0]?.at(-1)).toBe('Registró')
     expect(rows[1]?.at(-1)).toBe('Gonzalo')
   })
@@ -168,22 +174,37 @@ describe('archivo', () => {
     expect(workbookFileName('!!!', '2026-10')).toBe('Financia_espacio_2026-10.xlsx')
   })
 
-  it('las fechas y montos quedan como números con formato de Excel', async () => {
-    const { book } = await toWorkbook([
+  it('la tabla lleva bordes en todo su ancho, cebra y montos en color según el tono', () => {
+    const [hoja] = toSheets([
       {
         name: 'Hoja',
-        widths: [12, 12],
+        widths: [12, 12, 12],
         rows: [
-          [
-            { value: '2026-10-01', format: 'date' },
-            { value: -4990, format: 'money' },
-          ],
+          { role: 'title', cells: ['Financia'] },
+          { role: 'header', cells: ['Fecha', 'Monto', 'Nota'] },
+          {
+            role: 'body',
+            cells: [
+              { value: '2026-10-01', format: 'date' },
+              { value: -4990, format: 'money', tone: 'bad' },
+            ],
+          },
+          { role: 'body', cells: ['', { value: 1000, format: 'money' }] },
         ],
       },
     ])
-    const ws = book.Sheets.Hoja!
-    expect(ws.A1).toMatchObject({ t: 'n', v: 46296, z: 'dd-mm-yyyy' })
-    expect(ws.B1).toMatchObject({ t: 'n', v: -4990 })
-    expect(ws['!ref']).toBe('A1:B1')
+    const [title, header, first, second] = hoja!.data
+    expect(title).toHaveLength(1)
+    expect(header).toHaveLength(3)
+    expect(header?.[1]).toMatchObject({
+      value: 'Monto',
+      align: 'right',
+      backgroundColor: '#5B3FD9',
+    })
+    expect(first?.[0]).toMatchObject({ value: new Date(Date.UTC(2026, 9, 1)), type: Date })
+    expect(first?.[1]).toMatchObject({ value: -4990, textColor: '#9A2A1C', borderStyle: 'thin' })
+    expect(first?.[2]).toMatchObject({ borderStyle: 'thin' })
+    expect(first?.[0]).not.toHaveProperty('backgroundColor')
+    expect(second?.[0]).toMatchObject({ backgroundColor: '#F8F7FC' })
   })
 })
