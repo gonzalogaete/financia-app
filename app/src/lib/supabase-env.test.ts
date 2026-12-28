@@ -1,6 +1,6 @@
 import { readSupabaseEnv } from './supabase-env'
 
-const URL_OK = 'https://tftxngfkzevgaejtxcte.supabase.co'
+const URL_OK = 'https://abcdefghijklmnopqrst.supabase.co'
 
 describe('readSupabaseEnv', () => {
   it('acepta URL de proyecto y publishable key', () => {

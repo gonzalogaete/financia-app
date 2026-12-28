@@ -44,7 +44,7 @@ Gonzalo (QA) prueba a mano el funcionamiento estándar. Los tests automáticos d
 2. Rama `feat/<n° issue>-<slug>` desde `develop`.
 3. Antes del PR: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test` y `npm run build`, todo en verde.
 4. PR a `develop` con: qué hiciste, capturas o pasos para verlo, y qué quedó fuera. Comentas en el issue el enlace al PR.
-5. **No haces merge.** El PM revisa; Gonzalo prueba en `develop.financia-bp3.pages.dev`; con su visto bueno, el PM hace merge.
+5. **No haces merge.** El PM revisa; Gonzalo prueba en la URL de develop; con su visto bueno, el PM hace merge.
 6. Si algo de la especificación no cuadra o tienes una duda de producto: **paras** y comentas en el issue. No decides por tu cuenta.
 
 ## Nunca
